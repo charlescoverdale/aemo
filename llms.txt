@@ -457,7 +457,7 @@ Python library for NEM data. Use it if you’re in Python.
 |----|----|
 | [`cer`](https://github.com/charlescoverdale/cer) | Australian Clean Energy Regulator (ACCUs, Safeguard, NGER, LRET, SRES) |
 | [`carbondata`](https://github.com/charlescoverdale/carbondata) | Global carbon markets (EU ETS, UK ETS, RGGI, California, Verra, Gold Standard) |
-| [`climatekit`](https://github.com/charlescoverdale/climatekit) | 35 climate indices (temperature, precipitation, drought) |
+| [`climatekit`](https://github.com/charlescoverdale/climatekit) | 54 climate indices (temperature, precipitation, drought) |
 | [`readnoaa`](https://github.com/charlescoverdale/readnoaa) | NOAA climate and weather data |
 | [`ato`](https://github.com/charlescoverdale/ato) | Australian Taxation Office data (Australian gov data peer) |
 | [`inflationkit`](https://github.com/charlescoverdale/inflationkit) | Inflation analysis (real-terms electricity prices) |
