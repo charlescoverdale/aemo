@@ -65,7 +65,7 @@ try({
 #> # aemo_tbl: NEM participants + DUIDs (MMSDM, 2026-12)
 #> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-12 15:50 UTC 
+#> # Retrieved: 2026-12-12 16:34 UTC 
 #> # Rows: 3,101  Cols: 10
 #> 
 #>       participantid participantclassid

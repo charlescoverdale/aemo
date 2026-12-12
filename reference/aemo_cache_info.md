@@ -25,7 +25,7 @@ Other configuration:
 op <- options(aemo.cache_dir = tempdir())
 aemo_cache_info()
 #> $dir
-#> [1] "/tmp/RtmpZ3yDdI"
+#> [1] "/tmp/RtmpIHGVEw"
 #> 
 #> $n_files
 #> [1] 2
@@ -38,8 +38,8 @@ aemo_cache_info()
 #> 
 #> $files
 #>                                     name size_bytes            modified
-#> 1 bslib-212b6d9daf40e18d5f9f1b3279be9899       4096 2026-12-12 15:49:25
-#> 2                                downlit       4096 2026-12-12 15:49:27
+#> 1 bslib-212b6d9daf40e18d5f9f1b3279be9899       4096 2026-12-12 16:33:45
+#> 2                                downlit       4096 2026-12-12 16:33:47
 #> 
 options(op)
 # }
