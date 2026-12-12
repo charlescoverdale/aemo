@@ -89,39 +89,30 @@ try({
 #> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
 #> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
 #> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
-#> 
 #> # aemo_tbl: AEMO predispatch NSW1
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-12 16:34 UTC 
-#> # Rows: 3  Cols: 20
+#> # Retrieved: 2026-12-12 16:48 UTC 
+#> # Rows: 2  Cols: 20
 #> 
 #>   predispatchseqno runno solutionstatus spdversion nonphysicallosses
-#> 1       2026121243     1              3       <NA>                 0
-#> 2       2026121244     1              2       <NA>                 0
-#> 3       2026121245     1              1       <NA>                 0
+#> 1       2026121244     1              2       <NA>                 0
+#> 2       2026121245     1              1       <NA>                 0
 #>   totalobjective totalareagenviolation totalinterconnectorviolation
-#> 1     -431549159                     0                            0
-#> 2     -433502310                     0                            0
-#> 3     -414184420                     0                            0
+#> 1     -433502310                     0                            0
+#> 2     -414184420                     0                            0
 #>   totalgenericviolation totalramprateviolation totalunitmwcapacityviolation
 #> 1                     0                      0                       35.000
-#> 2                     0                      0                       35.000
-#> 3                     0                      0                       33.691
+#> 2                     0                      0                       33.691
 #>   total5minviolation totalregviolation total6secviolation total60secviolation
 #> 1               <NA>              <NA>               <NA>                <NA>
 #> 2               <NA>              <NA>               <NA>                <NA>
-#> 3               <NA>              <NA>               <NA>                <NA>
 #>   totalasprofileviolation totalenergyconstrviolation totalenergyofferviolation
 #> 1                       0                          0                         0
 #> 2                       0                          0                         0
-#> 3                       0                          0                         0
 #>           lastchanged intervention
-#> 1 2026/12/13 01:01:34            0
-#> 2 2026/12/13 01:31:35            0
-#> 3 2026/12/13 02:01:21            0
+#> 1 2026/12/13 01:31:35            0
+#> 2 2026/12/13 02:01:21            0
 options(op)
 # }
 ```
