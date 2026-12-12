@@ -2,7 +2,8 @@ Package: aemo
 Title: Download Australian Energy Market Operator Data
 Version: 0.4.3.9000
 Authors@R:
-    person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"))
+    person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
+      comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Fetch Australian Energy Market Operator (AEMO)
     public data from 'NEMweb'
     <https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>
