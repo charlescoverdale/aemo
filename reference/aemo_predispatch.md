@@ -92,18 +92,18 @@ try({
 #> # aemo_tbl: AEMO predispatch NSW1
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-02 20:22 UTC 
+#> # Retrieved: 2026-12-12 15:50 UTC 
 #> # Rows: 2  Cols: 20
 #> 
 #>   predispatchseqno runno solutionstatus spdversion nonphysicallosses
-#> 1       2026120303     1              5       <NA>                 0
-#> 2       2026120304     1              4       <NA>                 0
+#> 1       2026121242     1              1       <NA>                 0
+#> 2       2026121243     1              3       <NA>                 0
 #>   totalobjective totalareagenviolation totalinterconnectorviolation
-#> 1     4612033033                     0                            0
-#> 2     4689734682                     0                            0
+#> 1     -445860536                     0                            0
+#> 2     -431549159                     0                            0
 #>   totalgenericviolation totalramprateviolation totalunitmwcapacityviolation
-#> 1                     0                      0                        634.2
-#> 2                     0                      0                        637.8
+#> 1                     0                      0                           35
+#> 2                     0                      0                           35
 #>   total5minviolation totalregviolation total6secviolation total60secviolation
 #> 1               <NA>              <NA>               <NA>                <NA>
 #> 2               <NA>              <NA>               <NA>                <NA>
@@ -111,8 +111,8 @@ try({
 #> 1                       0                          0                         0
 #> 2                       0                          0                         0
 #>           lastchanged intervention
-#> 1 2026/12/03 05:01:37            0
-#> 2 2026/12/03 05:31:38            0
+#> 1 2026/12/13 00:31:33            0
+#> 2 2026/12/13 01:01:34            0
 options(op)
 # }
 ```

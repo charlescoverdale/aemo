@@ -86,16 +86,16 @@ try({
 #> # aemo_tbl: AEMO FCAS enablement volumes (DISPATCHLOAD)
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-02 20:22 UTC 
+#> # Retrieved: 2026-12-12 15:49 UTC 
 #> # Rows: 6  Cols: 1
 #> 
 #>        settlementdate
-#> 1 2026-12-03 05:25:00
-#> 2 2026-12-03 05:30:00
-#> 3 2026-12-03 05:35:00
-#> 4 2026-12-03 05:40:00
-#> 5 2026-12-03 05:45:00
-#> 6 2026-12-03 05:50:00
+#> 1 2026-12-13 00:50:00
+#> 2 2026-12-13 00:55:00
+#> 3 2026-12-13 01:00:00
+#> 4 2026-12-13 01:05:00
+#> 5 2026-12-13 01:10:00
+#> 6 2026-12-13 01:15:00
 options(op)
 # }
 ```

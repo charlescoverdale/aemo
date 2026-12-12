@@ -68,7 +68,7 @@ try({
 #> # aemo_tbl: NEM Distribution Loss Factors (DLF)
 #> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-02 20:22 UTC 
+#> # Retrieved: 2026-12-12 15:49 UTC 
 #> # Rows: 6  Cols: 7
 #> 
 #>     effectivedate versionno interconnectorid regionid demandcoefficient

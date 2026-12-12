@@ -73,15 +73,15 @@ try({
 #> # aemo_tbl: AEMO rooftop PV actual NSW1
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-02 20:22 UTC 
+#> # Retrieved: 2026-12-12 15:50 UTC 
 #> # Rows: 2  Cols: 7
 #> 
-#>     interval_datetime regionid   power  qi        type         lastchanged
-#> 1 2026-12-03 05:30:00     NSW1 248.065   1 MEASUREMENT 2026/12/03 05:49:00
-#> 2 2026-12-03 05:30:00     NSW1 406.323 0.6   SATELLITE 2026/12/03 05:50:19
+#>     interval_datetime regionid power  qi        type         lastchanged
+#> 1 2026-12-13 01:00:00     NSW1     0   1 MEASUREMENT 2026/12/13 01:19:18
+#> 2 2026-12-13 01:00:00     NSW1     0 0.6   SATELLITE 2026/12/13 01:20:24
 #>        settlementdate
-#> 1 2026-12-03 05:30:00
-#> 2 2026-12-03 05:30:00
+#> 1 2026-12-13 01:00:00
+#> 2 2026-12-13 01:00:00
 options(op)
 # }
 ```
