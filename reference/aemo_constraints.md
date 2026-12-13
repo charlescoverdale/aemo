@@ -124,36 +124,33 @@ try({
 #> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
 #> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
 #> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
 #> # aemo_tbl: AEMO dispatch constraints (shadow prices)
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-12 16:48 UTC 
+#> # Retrieved: 2026-12-13 12:27 UTC 
 #> # Rows: 6  Cols: 13
 #> 
 #>        settlementdate runno       constraintid dispatchinterval intervention
-#> 1 2026-12-13 01:50:00     1  F_I+NIL_APD_TL_L5      20261212262            0
-#> 2 2026-12-13 01:50:00     1  F_I+NIL_APD_TL_L6      20261212262            0
-#> 3 2026-12-13 01:50:00     1 F_I+NIL_APD_TL_L60      20261212262            0
-#> 4 2026-12-13 01:50:00     1      F_I+NIL_MG_R1      20261212262            0
-#> 5 2026-12-13 01:50:00     1      F_I+NIL_MG_R5      20261212262            0
-#> 6 2026-12-13 01:50:00     1      F_I+NIL_MG_R6      20261212262            0
+#> 1 2026-12-13 21:30:00     1  F_I+NIL_APD_TL_L5      20261213210            0
+#> 2 2026-12-13 21:30:00     1  F_I+NIL_APD_TL_L6      20261213210            0
+#> 3 2026-12-13 21:30:00     1 F_I+NIL_APD_TL_L60      20261213210            0
+#> 4 2026-12-13 21:30:00     1      F_I+NIL_MG_R1      20261213210            0
+#> 5 2026-12-13 21:30:00     1      F_I+NIL_MG_R5      20261213210            0
+#> 6 2026-12-13 21:30:00     1      F_I+NIL_MG_R6      20261213210            0
 #>         rhs marginalvalue violationdegree         lastchanged duid
-#> 1 542.55543          0.01               0 2026/12/13 01:45:02 <NA>
-#> 2 364.36763          0.01               0 2026/12/13 01:45:02 <NA>
-#> 3 469.18174          0.01               0 2026/12/13 01:45:02 <NA>
-#> 4 282.87444          0.01               0 2026/12/13 01:45:02 <NA>
-#> 5 655.49223          0.01               0 2026/12/13 01:45:02 <NA>
-#> 6 582.11853          0.02               0 2026/12/13 01:45:02 <NA>
+#> 1  536.2437          0.01               0 2026/12/13 21:25:01 <NA>
+#> 2 313.22193          0.01               0 2026/12/13 21:25:01 <NA>
+#> 3 444.40871          0.01               0 2026/12/13 21:25:01 <NA>
+#> 4 234.27556          0.01               0 2026/12/13 21:25:01 <NA>
+#> 5 645.74927          0.01               0 2026/12/13 21:25:01 <NA>
+#> 6 553.91429          0.02               0 2026/12/13 21:25:01 <NA>
 #>   genconid_effectivedate genconid_versionno       lhs
-#> 1             2024-07-11                  1 542.55543
-#> 2             2024-07-11                  1 364.36763
-#> 3             2024-07-11                  1 469.18174
-#> 4             2025-02-17                  1 282.87444
-#> 5             2022-08-11                  1 655.49223
-#> 6             2022-08-11                  1 582.11853
+#> 1             2024-07-11                  1  536.2437
+#> 2             2024-07-11                  1 313.22193
+#> 3             2024-07-11                  1 444.40871
+#> 4             2025-02-17                  1 234.27555
+#> 5             2022-08-11                  1 645.74927
+#> 6             2022-08-11                  1 553.91429
 options(op)
 # }
 ```
