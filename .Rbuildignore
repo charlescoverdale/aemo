@@ -12,3 +12,4 @@
 ^llms-full\.txt$
 ^Rplots\.pdf$
 ^\.[^/]+$
+^llms\.txt$
