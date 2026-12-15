@@ -80,31 +80,28 @@ try({
   head(s)
 })
 #> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✖ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
 #> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
 #> 
 #> # aemo_tbl: NEM SPDINTERCONNECTORCONSTRAINT (SPD constraint coefficients)
 #> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-13 12:27 UTC 
+#> # Retrieved: 2026-12-15 20:03 UTC 
 #> # Rows: 6  Cols: 6
 #> 
-#>   interconnectorid effectivedate versionno        genconid factor
-#> 1         NSW1-SA1    2026-10-01         1     I_SV_SN_750     -1
-#> 2             V-SA    2026-10-01         1     I_SV_SN_750     -1
-#> 3         NSW1-SA1    2026-10-01         1 I_SV_SN_750_DYN     -1
-#> 4             V-SA    2026-10-01         1 I_SV_SN_750_DYN     -1
-#> 5         NSW1-SA1    2026-10-01         1     I_SV_SN_800     -1
-#> 6             V-SA    2026-10-01         1     I_SV_SN_800     -1
+#>   interconnectorid effectivedate versionno            genconid factor
+#> 1        NSW1-QLD1    2026-11-01         1 #R037457_001_RAMP_F     -1
+#> 2        NSW1-QLD1    2026-11-01         1 #R037457_001_RAMP_V     -1
+#> 3        V-S-MNSP1    2026-11-01         1 #R037457_002_RAMP_V     -1
+#> 4             V-SA    2026-11-01         1 #R037457_002_RAMP_V     -1
+#> 5        V-S-MNSP1    2026-11-01         1 #R037457_002_RAMP_F     -1
+#> 6             V-SA    2026-11-01         1 #R037457_002_RAMP_F     -1
 #>           lastchanged
-#> 1 2026/10/01 00:06:09
-#> 2 2026/10/01 00:06:09
-#> 3 2026/10/01 00:06:09
-#> 4 2026/10/01 00:06:09
-#> 5 2026/10/01 00:06:09
-#> 6 2026/10/01 00:06:09
+#> 1 2026/11/01 19:26:38
+#> 2 2026/11/01 19:26:38
+#> 3 2026/11/01 19:26:39
+#> 4 2026/11/01 19:26:39
+#> 5 2026/11/01 19:26:39
+#> 6 2026/11/01 19:26:39
 options(op)
 # }
 ```

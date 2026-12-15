@@ -35,9 +35,9 @@ print(x)
 #> # aemo_tbl: Demo
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-13 12:28 UTC 
+#> # Retrieved: 2026-12-15 20:03 UTC 
 #> # Rows: 1  Cols: 3
 #> 
 #>        settlementdate region rrp
-#> 1 2026-12-13 12:28:00   NSW1  80
+#> 1 2026-12-15 20:03:34   NSW1  80
 ```

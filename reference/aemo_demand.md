@@ -72,43 +72,40 @@ try({
   d <- aemo_demand("VIC1", now - 3600, now)
   head(d)
 })
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
 #> # aemo_tbl: AEMO demand VIC1 (operational)
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-13 12:27 UTC 
+#> # Retrieved: 2026-12-15 20:01 UTC 
 #> # Rows: 6  Cols: 127
 #> 
 #>        settlementdate runno regionid dispatchinterval intervention totaldemand
-#> 1 2026-12-13 21:30:00     1     VIC1      20261213210            0     5660.10
-#> 2 2026-12-13 21:35:00     1     VIC1      20261213211            0     5599.52
-#> 3 2026-12-13 21:40:00     1     VIC1      20261213212            0     5524.44
-#> 4 2026-12-13 21:45:00     1     VIC1      20261213213            0     5543.36
-#> 5 2026-12-13 21:50:00     1     VIC1      20261213214            0     5505.50
-#> 6 2026-12-13 21:55:00     1     VIC1      20261213215            0     5471.50
+#> 1 2026-12-16 05:05:00     1     VIC1      20261216013            0     4932.17
+#> 2 2026-12-16 05:10:00     1     VIC1      20261216014            0     5009.91
+#> 3 2026-12-16 05:15:00     1     VIC1      20261216015            0     5055.09
+#> 4 2026-12-16 05:20:00     1     VIC1      20261216016            0     5036.12
+#> 5 2026-12-16 05:25:00     1     VIC1      20261216017            0     5102.83
+#> 6 2026-12-16 05:30:00     1     VIC1      20261216018            0     5090.69
 #>   availablegeneration availableload demandforecast dispatchablegeneration
-#> 1           10351.796          2069            -34                6451.30
-#> 2           10213.418          2069            -33                6320.67
-#> 3           10181.172          1829            -35                6282.42
-#> 4           10073.842          1829            -38                6131.84
-#> 5           10027.843          1829            -37                6075.84
-#> 6            9969.073          1829            -34                6093.07
+#> 1            9290.087          2152             23                4936.09
+#> 2            9281.439          2152             22                5013.44
+#> 3            9204.551          2152             28                4939.55
+#> 4            9186.286          2152             29                4890.29
+#> 5            9214.965          2152             29                4989.97
+#> 6            9234.718          2152             27                4882.72
 #>   dispatchableload netinterchange excessgeneration lower5mindispatch
-#> 1                0         791.19                0              <NA>
-#> 2                0         721.15                0              <NA>
-#> 3                0         757.98                0              <NA>
-#> 4                0         588.48                0              <NA>
-#> 5                0         570.35                0              <NA>
-#> 6                0         621.57                0              <NA>
+#> 1                0           3.92                0              <NA>
+#> 2                0           3.53                0              <NA>
+#> 3                0        -115.54                0              <NA>
+#> 4                2        -147.83                0              <NA>
+#> 5                0        -112.87                0              <NA>
+#> 6                0        -207.97                0              <NA>
 #>   lower5minimport lower5minlocaldispatch lower5minlocalprice lower5minlocalreq
-#> 1            <NA>                     20                <NA>              <NA>
-#> 2            <NA>                    131                <NA>              <NA>
-#> 3            <NA>                     19                <NA>              <NA>
-#> 4            <NA>                    122                <NA>              <NA>
-#> 5            <NA>                     16                <NA>              <NA>
-#> 6            <NA>                     13                <NA>              <NA>
+#> 1            <NA>                     78                <NA>              <NA>
+#> 2            <NA>                     78                <NA>              <NA>
+#> 3            <NA>                     83                <NA>              <NA>
+#> 4            <NA>                     83                <NA>              <NA>
+#> 5            <NA>                     82                <NA>              <NA>
+#> 6            <NA>                     82                <NA>              <NA>
 #>   lower5minprice lower5minreq lower5minsupplyprice lower60secdispatch
 #> 1           <NA>         <NA>                 <NA>               <NA>
 #> 2           <NA>         <NA>                 <NA>               <NA>
@@ -117,12 +114,12 @@ try({
 #> 5           <NA>         <NA>                 <NA>               <NA>
 #> 6           <NA>         <NA>                 <NA>               <NA>
 #>   lower60secimport lower60seclocaldispatch lower60seclocalprice
-#> 1             <NA>                   34.00                 <NA>
-#> 2             <NA>                   34.00                 <NA>
-#> 3             <NA>                   30.00                 <NA>
-#> 4             <NA>                   83.25                 <NA>
-#> 5             <NA>                  122.33                 <NA>
-#> 6             <NA>                   32.00                 <NA>
+#> 1             <NA>                      87                 <NA>
+#> 2             <NA>                      87                 <NA>
+#> 3             <NA>                      97                 <NA>
+#> 4             <NA>                      97                 <NA>
+#> 5             <NA>                      97                 <NA>
+#> 6             <NA>                      97                 <NA>
 #>   lower60seclocalreq lower60secprice lower60secreq lower60secsupplyprice
 #> 1               <NA>            <NA>          <NA>                  <NA>
 #> 2               <NA>            <NA>          <NA>                  <NA>
@@ -131,12 +128,12 @@ try({
 #> 5               <NA>            <NA>          <NA>                  <NA>
 #> 6               <NA>            <NA>          <NA>                  <NA>
 #>   lower6secdispatch lower6secimport lower6seclocaldispatch lower6seclocalprice
-#> 1              <NA>            <NA>                  25.00                <NA>
-#> 2              <NA>            <NA>                  22.00                <NA>
-#> 3              <NA>            <NA>                  18.00                <NA>
-#> 4              <NA>            <NA>                  47.68                <NA>
-#> 5              <NA>            <NA>                  17.00                <NA>
-#> 6              <NA>            <NA>                  22.38                <NA>
+#> 1              <NA>            <NA>                  77.14                <NA>
+#> 2              <NA>            <NA>                  80.00                <NA>
+#> 3              <NA>            <NA>                  65.52                <NA>
+#> 4              <NA>            <NA>                  87.00                <NA>
+#> 5              <NA>            <NA>                  86.00                <NA>
+#> 6              <NA>            <NA>                  86.00                <NA>
 #>   lower6seclocalreq lower6secprice lower6secreq lower6secsupplyprice
 #> 1              <NA>           <NA>         <NA>                 <NA>
 #> 2              <NA>           <NA>         <NA>                 <NA>
@@ -145,12 +142,12 @@ try({
 #> 5              <NA>           <NA>         <NA>                 <NA>
 #> 6              <NA>           <NA>         <NA>                 <NA>
 #>   raise5mindispatch raise5minimport raise5minlocaldispatch raise5minlocalprice
-#> 1              <NA>            <NA>                  92.75                <NA>
-#> 2              <NA>            <NA>                  91.34                <NA>
-#> 3              <NA>            <NA>                  67.00                <NA>
-#> 4              <NA>            <NA>                  90.00                <NA>
-#> 5              <NA>            <NA>                  87.00                <NA>
-#> 6              <NA>            <NA>                  89.00                <NA>
+#> 1              <NA>            <NA>                 122.74                <NA>
+#> 2              <NA>            <NA>                 190.00                <NA>
+#> 3              <NA>            <NA>                 163.12                <NA>
+#> 4              <NA>            <NA>                 138.95                <NA>
+#> 5              <NA>            <NA>                 178.19                <NA>
+#> 6              <NA>            <NA>                 196.23                <NA>
 #>   raise5minlocalreq raise5minprice raise5minreq raise5minsupplyprice
 #> 1              <NA>           <NA>         <NA>                 <NA>
 #> 2              <NA>           <NA>         <NA>                 <NA>
@@ -159,12 +156,12 @@ try({
 #> 5              <NA>           <NA>         <NA>                 <NA>
 #> 6              <NA>           <NA>         <NA>                 <NA>
 #>   raise60secdispatch raise60secimport raise60seclocaldispatch
-#> 1               <NA>             <NA>                      76
-#> 2               <NA>             <NA>                      65
-#> 3               <NA>             <NA>                      66
-#> 4               <NA>             <NA>                      66
-#> 5               <NA>             <NA>                      58
-#> 6               <NA>             <NA>                      62
+#> 1               <NA>             <NA>                   64.00
+#> 2               <NA>             <NA>                   64.00
+#> 3               <NA>             <NA>                  116.00
+#> 4               <NA>             <NA>                  116.00
+#> 5               <NA>             <NA>                   95.00
+#> 6               <NA>             <NA>                   99.85
 #>   raise60seclocalprice raise60seclocalreq raise60secprice raise60secreq
 #> 1                 <NA>               <NA>            <NA>          <NA>
 #> 2                 <NA>               <NA>            <NA>          <NA>
@@ -180,12 +177,12 @@ try({
 #> 5                  <NA>              <NA>            <NA>
 #> 6                  <NA>              <NA>            <NA>
 #>   raise6seclocaldispatch raise6seclocalprice raise6seclocalreq raise6secprice
-#> 1                     48                <NA>              <NA>           <NA>
-#> 2                     39                <NA>              <NA>           <NA>
-#> 3                     38                <NA>              <NA>           <NA>
-#> 4                     50                <NA>              <NA>           <NA>
-#> 5                     36                <NA>              <NA>           <NA>
-#> 6                     32                <NA>              <NA>           <NA>
+#> 1                     43                <NA>              <NA>           <NA>
+#> 2                     36                <NA>              <NA>           <NA>
+#> 3                     90                <NA>              <NA>           <NA>
+#> 4                     86                <NA>              <NA>           <NA>
+#> 5                     68                <NA>              <NA>           <NA>
+#> 6                     81                <NA>              <NA>           <NA>
 #>   raise6secreq raise6secsupplyprice aggegatedispatcherror
 #> 1         <NA>                 <NA>                  <NA>
 #> 2         <NA>                 <NA>                  <NA>
@@ -194,26 +191,26 @@ try({
 #> 5         <NA>                 <NA>                  <NA>
 #> 6         <NA>                 <NA>                  <NA>
 #>   aggregatedispatcherror         lastchanged initialsupply clearedsupply
-#> 1               34.18278 2026/12/13 21:25:01    5802.75095       5795.83
-#> 2               38.37111 2026/12/13 21:30:03    5731.12947       5727.29
-#> 3                0.00000 2026/12/13 21:35:03    5700.34854       5661.15
-#> 4               36.33187 2026/12/13 21:40:02     5679.8977       5677.08
-#> 5               39.91356 2026/12/13 21:45:03    5645.12832       5631.77
-#> 6               42.77579 2026/12/13 21:50:02    5592.63602       5605.88
+#> 1                2.08746 2026/12/16 05:00:02    4932.62536       4958.56
+#> 2                8.35380 2026/12/16 05:05:03    5006.36476       5032.32
+#> 3                8.43237 2026/12/16 05:10:02    5051.57311       5082.48
+#> 4               15.12006 2026/12/16 05:15:02    5024.61052       5065.79
+#> 5               20.05567 2026/12/16 05:20:01    5084.42486       5133.54
+#> 6               17.00105 2026/12/16 05:25:01    5079.67682       5110.88
 #>   lowerregimport lowerreglocaldispatch lowerreglocalreq lowerregreq
-#> 1           <NA>                    26             <NA>        <NA>
-#> 2           <NA>                    15             <NA>        <NA>
-#> 3           <NA>                    15             <NA>        <NA>
-#> 4           <NA>                    10             <NA>        <NA>
-#> 5           <NA>                    15             <NA>        <NA>
-#> 6           <NA>                    15             <NA>        <NA>
+#> 1           <NA>                    25             <NA>        <NA>
+#> 2           <NA>                    28             <NA>        <NA>
+#> 3           <NA>                    10             <NA>        <NA>
+#> 4           <NA>                    40             <NA>        <NA>
+#> 5           <NA>                    40             <NA>        <NA>
+#> 6           <NA>                    20             <NA>        <NA>
 #>   raiseregimport raisereglocaldispatch raisereglocalreq raiseregreq
-#> 1           <NA>                100.00             <NA>        <NA>
-#> 2           <NA>                 50.00             <NA>        <NA>
-#> 3           <NA>                 50.00             <NA>        <NA>
-#> 4           <NA>                117.00             <NA>        <NA>
-#> 5           <NA>                 50.01             <NA>        <NA>
-#> 6           <NA>                119.00             <NA>        <NA>
+#> 1           <NA>                     4             <NA>        <NA>
+#> 2           <NA>                    73             <NA>        <NA>
+#> 3           <NA>                     0             <NA>        <NA>
+#> 4           <NA>                    70             <NA>        <NA>
+#> 5           <NA>                    55             <NA>        <NA>
+#> 6           <NA>                   128             <NA>        <NA>
 #>   raise5minlocalviolation raisereglocalviolation raise60seclocalviolation
 #> 1                    <NA>                   <NA>                     <NA>
 #> 2                    <NA>                   <NA>                     <NA>
@@ -250,54 +247,54 @@ try({
 #> 5              <NA>                <NA>               <NA>
 #> 6              <NA>                <NA>               <NA>
 #>   raise6secactualavailability raise60secactualavailability
-#> 1                   1041.0000                    1043.0000
-#> 2                    999.0009                    1001.0009
-#> 3                   1001.0000                    1002.0000
-#> 4                    971.0009                     973.0009
-#> 5                   1000.0009                    1002.0009
-#> 6                    973.0009                     976.0009
+#> 1                        1120                         1100
+#> 2                        1110                         1089
+#> 3                        1203                         1139
+#> 4                        1150                         1113
+#> 5                        1178                         1117
+#> 6                        1129                         1081
 #>   raise5minactualavailability raiseregactualavailability
-#> 1                   1042.0000                      964.9
-#> 2                   1001.0009                      898.9
-#> 3                   1002.0000                      910.0
-#> 4                    973.0009                      914.0
-#> 5                   1002.0009                      937.0
-#> 6                    974.0009                      859.0
+#> 1                        1061                   910.4372
+#> 2                        1088                   871.9000
+#> 3                        1105                   843.4591
+#> 4                        1084                   920.2211
+#> 5                        1079                   821.2000
+#> 6                        1057                   852.1000
 #>   lower6secactualavailability lower60secactualavailability
-#> 1                         794                          835
-#> 2                         908                          949
-#> 3                         790                          831
-#> 4                         804                          825
-#> 5                         903                          944
-#> 6                         904                          945
+#> 1                         770                          792
+#> 2                         828                          849
+#> 3                         927                          969
+#> 4                         928                          969
+#> 5                         927                          969
+#> 6                         927                          969
 #>   lower5minactualavailability lowerregactualavailability lorsurplus lrcsurplus
-#> 1                         844                   1571.550       <NA>       <NA>
-#> 2                         958                   1938.548       <NA>       <NA>
-#> 3                         840                   1630.650       <NA>       <NA>
-#> 4                         834                   1838.805       <NA>       <NA>
-#> 5                         954                   1923.315       <NA>       <NA>
-#> 6                         954                   2089.115       <NA>       <NA>
-#>   totalintermittentgeneration demand_and_nonschedgen       uigf
-#> 1                    146.6196               5942.450 1315.79556
-#> 2                    144.5870               5871.877 1175.41812
-#> 3                    140.7320               5801.882 1149.17206
-#> 4                    124.4888               5801.569 1041.84247
-#> 5                    114.4408               5746.211  995.84289
-#> 6                    107.5011               5713.381  937.07349
+#> 1                         802                   1666.298       <NA>       <NA>
+#> 2                         859                   1911.798       <NA>       <NA>
+#> 3                         979                   1932.397       <NA>       <NA>
+#> 4                         979                   1883.897       <NA>       <NA>
+#> 5                         978                   1923.153       <NA>       <NA>
+#> 6                         978                   1885.785       <NA>       <NA>
+#>   totalintermittentgeneration demand_and_nonschedgen      uigf
+#> 1                    43.31774               5001.878 765.08695
+#> 2                    41.68942               5074.009 759.43879
+#> 3                    42.11701               5124.597  733.5508
+#> 4                    41.47208               5107.262 723.28629
+#> 5                    43.08101               5176.621 775.96539
+#> 6                    45.04067               5155.921  801.7177
 #>   semischedule_clearedmw semischedule_compliancemw ss_solar_uigf ss_wind_uigf
-#> 1              1315.7956                         0             0   1315.79556
-#> 2              1175.4181                         0             0   1175.41812
-#> 3              1149.1721                         0             0   1149.17206
-#> 4              1041.8425                         0             0   1041.84247
-#> 5               995.8429                         0             0    995.84289
-#> 6               937.0735                         0             0    937.07349
+#> 1               765.0870                         0       5.20368    759.88327
+#> 2               759.4388                         0      12.55308    746.88571
+#> 3               733.5508                         0      23.04773    710.50307
+#> 4               723.2863                         0      41.86681    681.41948
+#> 5               775.9654                         0      72.29004    703.67535
+#> 6               801.7177                         0     111.85965    689.85805
 #>   ss_solar_clearedmw ss_wind_clearedmw ss_solar_compliancemw
-#> 1                  0         1315.7956                     0
-#> 2                  0         1175.4181                     0
-#> 3                  0         1149.1721                     0
-#> 4                  0         1041.8425                     0
-#> 5                  0          995.8429                     0
-#> 6                  0          937.0735                     0
+#> 1            5.20368          759.8833                     0
+#> 2           12.55308          746.8857                     0
+#> 3           23.04773          710.5031                     0
+#> 4           41.86681          681.4195                     0
+#> 5           72.29004          703.6753                     0
+#> 6          111.85965          689.8581                     0
 #>   ss_wind_compliancemw wdr_initialmw wdr_available wdr_dispatched
 #> 1                    0             0             0              0
 #> 2                    0             0             0              0
@@ -306,33 +303,33 @@ try({
 #> 5                    0             0             0              0
 #> 6                    0             0             0              0
 #>   raise1seclocaldispatch lower1seclocaldispatch raise1secactualavailability
-#> 1                      5                      1                    532.0000
-#> 2                      4                      1                    491.0009
-#> 3                      5                      1                    492.0000
-#> 4                      2                      1                    478.0009
-#> 5                      2                      1                    492.0009
-#> 6                      2                      1                    480.0009
+#> 1                 112.06                  16.36                         628
+#> 2                 107.80                  16.30                         617
+#> 3                 148.94                  16.27                         695
+#> 4                 109.88                  16.43                         642
+#> 5                 147.00                  16.38                         672
+#> 6                 159.00                  16.35                         636
 #>   lower1secactualavailability ss_solar_availability ss_wind_availability
-#> 1                         556                     0            1315.7956
-#> 2                         670                     0            1175.4181
-#> 3                         554                     0            1149.1721
-#> 4                         658                     0            1041.8425
-#> 5                         668                     0             995.8429
-#> 6                         668                     0             937.0735
+#> 1                         677               5.20368             759.8833
+#> 2                         719              12.55308             746.8857
+#> 3                         729              23.04773             710.5031
+#> 4                         729              41.86681             681.4195
+#> 5                         729              72.29004             703.6753
+#> 6                         729             111.85965             689.8581
 #>   bdu_energy_storage bdu_min_avail bdu_max_avail bdu_clearedmw_gen
-#> 1        3106.024810          2069          1841               360
-#> 2        3071.545310          2069          1841        436.999080
-#> 3        3035.042560          1829          1841               462
-#> 4        2994.008320          1829          1841        473.999080
-#> 5        2961.324850          1829          1841        463.999080
-#> 6        2928.163520          1829          1841        539.999080
+#> 1          1633.8785          2152          1667               318
+#> 2        1600.773670          2152          1664               391
+#> 3        1568.484450          2152          1613               338
+#> 4        1541.110250          2152          1607               289
+#> 5        1515.026790          2152          1583               326
+#> 6        1494.018390          2152          1577               188
 #>   bdu_clearedmw_load bdu_initial_energy_storage demand_mw
-#> 1                  0                3143.692080   5660.10
-#> 2                  0                3108.956690   5599.52
-#> 3                  0                3076.514940   5524.44
-#> 4                  0                3040.241850   5543.36
-#> 5                  0                3005.651590   5505.50
-#> 6                  0                2976.154390   5471.50
+#> 1                  0                1653.658510   4932.17
+#> 2                  0                1632.842530   5009.91
+#> 3                  0                1600.166230   5055.09
+#> 4                  2                  1568.9220   5036.12
+#> 5                  0                1542.455620   5102.83
+#> 6                  0                1517.491670   5090.69
 options(op)
 # }
 ```
