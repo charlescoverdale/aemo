@@ -1,5 +1,12 @@
 # aemo (development version)
 
+## Bug fixes
+
+* `aemo_clear_cache()` deletes only files that aemo downloaded. If you had
+  pointed `options(aemo.cache_dir = )` at a folder that held your own work,
+  it deleted everything in it, including subfolders. The default cache
+  folder was never affected. `aemo_cache_info()` counts the same files.
+
 * Documentation links to the NEMweb home page now point at AEMO's
   NEMweb market data page
   (<https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>).

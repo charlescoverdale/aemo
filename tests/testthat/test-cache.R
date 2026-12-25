@@ -20,7 +20,7 @@ test_that("aemo_cache_info counts files", {
   op <- options(aemo.cache_dir = tmp)
   on.exit(options(op), add = TRUE)
   dir.create(tmp, recursive = TRUE)
-  writeLines("a", file.path(tmp, "a.zip"))
+  writeLines("a", file.path(tmp, "0123456789abcdef.zip"))
   info <- aemo_cache_info()
   expect_equal(info$n_files, 1L)
 })
@@ -30,9 +30,9 @@ test_that("aemo_clear_cache removes files", {
   op <- options(aemo.cache_dir = tmp)
   on.exit(options(op), add = TRUE)
   dir.create(tmp, recursive = TRUE)
-  writeLines("x", file.path(tmp, "x.zip"))
+  writeLines("x", file.path(tmp, "0123456789abcdef.zip"))
   expect_invisible(aemo_clear_cache())
-  expect_false(file.exists(file.path(tmp, "x.zip")))
+  expect_false(file.exists(file.path(tmp, "0123456789abcdef.zip")))
 })
 
 test_that("aemo_throttle validates and round-trips", {

@@ -14,7 +14,7 @@ Inspect the local aemo cache
 }
 \examples{
 \donttest{
-op <- options(aemo.cache_dir = tempdir())
+op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_cache_info()
 options(op)
 }

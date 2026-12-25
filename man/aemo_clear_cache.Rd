@@ -10,11 +10,12 @@ aemo_clear_cache()
 Invisibly returns \code{NULL}.
 }
 \description{
-Clear the aemo cache
+In a folder set with \code{options(aemo.cache_dir = )}, only files that aemo
+downloaded are deleted. Anything else there is left alone.
 }
 \examples{
 \donttest{
-op <- options(aemo.cache_dir = tempdir())
+op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_clear_cache()
 options(op)
 }
