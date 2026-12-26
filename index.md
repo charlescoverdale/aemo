@@ -474,15 +474,13 @@ gross up by 1.10 as appropriate.
 
 ## References
 
-Methodology choices in this package follow the design conventions of the
-established NEM literature. Where a design decision is non-obvious, the
-docs cite the original:
+Open-source tools for NEM data, whose table and vintage conventions this
+package follows where they apply:
 
 - Gorman, N., Haghdadi, N., Bruce, A., & MacGill, I. (2018). *NEMOSIS:
   NEM Open Source Information Service: open-source access to Australian
   National Electricity Market Data*. Asia-Pacific Solar Research
-  Conference. The authoritative reference for NEM data-model
-  conventions.
+  Conference.
 - Gorman, N., Bruce, A., & MacGill, I. (2022). *Nempy: A Python package
   for modelling the Australian National Electricity Market dispatch
   procedure*. Journal of Open Source Software 7(70), 3596.
@@ -493,15 +491,14 @@ docs cite the original:
   [doi:10.21105/joss.05883](https://doi.org/10.21105/joss.05883). The
   `aemo_predispatch(run_datetime =)` vintage pattern follows NEMSEER.
 
-Academic uses of NEM data this package is designed to support:
+Recent papers on the NEM:
 
 - Gonçalves, R. & Menezes, F. (2022). *The price impacts of the exit of
-  the Hazelwood coal power plant*. Energy Economics 113, 106398.
+  the Hazelwood coal power plant*. Energy Economics 116, 106398.
   [doi:10.1016/j.eneco.2022.106398](https://doi.org/10.1016/j.eneco.2022.106398).
-  Uses DISPATCHLOAD + BIDPEROFFER_D + DISPATCHPRICE at 5-min resolution.
 - Mountain, B. (2025). *The exercise of market power in Australia’s
   National Electricity Market following the closure of the Hazelwood
-  Power Station*. Victoria Energy Policy Centre working paper.
+  Power Station*. SSRN working paper.
   [doi:10.2139/ssrn.5285882](https://doi.org/10.2139/ssrn.5285882).
 - Nelson, T., Easton, L., Wand, M., Gilmore, J. & Nolan, T. (2024).
   *Electricity contract design and wholesale market outcomes in
@@ -510,18 +507,18 @@ Academic uses of NEM data this package is designed to support:
   [doi:10.1111/1467-8489.12588](https://doi.org/10.1111/1467-8489.12588).
 - Rangarajan, S., Svec, J., Foley, S. & Trück, S. (2025). *Revisiting
   the crisis: An empirical analysis of the NEM suspension*. Energy
-  Economics 141.
+  Economics 141, 107983.
   [doi:10.1016/j.eneco.2024.107983](https://doi.org/10.1016/j.eneco.2024.107983).
-  Uses MARKETNOTICEDATA + DISPATCHPRICE with `INTERVENTION = 1`.
-- Simshauser, P. & Wild, P. (2024). *Rooftop Solar PV, Coal Plant
-  Inflexibility and the Minimum Load Problem*. The Energy Journal.
+- Simshauser, P. & Wild, P. (2025). *Rooftop Solar PV, Coal Plant
+  Inflexibility and the Minimum Load Problem*. The Energy Journal 46(1),
+  93-118.
   [doi:10.1177/01956574241283732](https://doi.org/10.1177/01956574241283732).
-- Simshauser, P. & Gilmore, J. (2025). *Demand Shocks From the Gas
+- Simshauser, P. & Gilmore, J. (2026). *Demand Shocks From the Gas
   Turbine Fleet in Australia’s National Electricity Market*. Australian
-  Journal of Agricultural and Resource Economics.
+  Journal of Agricultural and Resource Economics 70(1), 3-21.
   [doi:10.1111/1467-8489.70065](https://doi.org/10.1111/1467-8489.70065).
-- Australian Energy Regulator (2025). *State of the Energy Market 2025,
-  Chapter 2: National Electricity Market*.
+- Australian Energy Regulator (2025). [*State of the energy market
+  2025*](https://www.aer.gov.au/publications/reports/performance/state-energy-market-2025).
 
 ## Citation
 

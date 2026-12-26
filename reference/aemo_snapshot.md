@@ -68,7 +68,7 @@ aemo_snapshot(x)
 #>   title                source                           licence
 #> 1  Demo https://nemweb.com.au AEMO Copyright Permissions Notice
 #>             retrieved rows cols
-#> 1 2026-12-15 20:03:30    1    3
+#> 1 2026-12-26 18:25:45    1    3
 #>                                                             sha256
-#> 1 ca88e10a0cdf948e0d614a502f0cd1e4c20794e79b517860455ea577790cce79
+#> 1 2ab7c08f483e26cfbfa65feada68b7905fd26895820ff3cd3494409cf31c1577
 ```

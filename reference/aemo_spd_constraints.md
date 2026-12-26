@@ -85,7 +85,7 @@ try({
 #> # aemo_tbl: NEM SPDINTERCONNECTORCONSTRAINT (SPD constraint coefficients)
 #> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-15 20:03 UTC 
+#> # Retrieved: 2026-12-26 18:25 UTC 
 #> # Rows: 6  Cols: 6
 #> 
 #>   interconnectorid effectivedate versionno            genconid factor

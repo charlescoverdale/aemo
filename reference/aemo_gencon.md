@@ -80,7 +80,7 @@ try({
 #> # aemo_tbl: NEM generic constraint equations (GENCONDATA)
 #> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-15 20:01 UTC 
+#> # Retrieved: 2026-12-26 18:23 UTC 
 #> # Rows: 0  Cols: 29
 #> 
 #>  [1] effectivedate           versionno               genconid               

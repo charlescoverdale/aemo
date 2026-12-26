@@ -95,21 +95,21 @@ try({
 #> # aemo_tbl: AEMO predispatch NSW1
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-15 20:03 UTC 
+#> # Retrieved: 2026-12-26 18:25 UTC 
 #> # Rows: 3  Cols: 20
 #> 
 #>   predispatchseqno runno solutionstatus spdversion nonphysicallosses
-#> 1       2026121602     1              1       <NA>                 0
-#> 2       2026121603     1              2       <NA>                 0
-#> 3       2026121604     1              5       <NA>                 0
+#> 1       2026122647     1              2       <NA>                 0
+#> 2       2026122648     1              2       <NA>                 0
+#> 3       2026122701     1              2       <NA>                 0
 #>   totalobjective totalareagenviolation totalinterconnectorviolation
-#> 1      397617974                     0                            0
-#> 2      659801630                     0                            0
-#> 3      196390050                     0                            0
+#> 1     -365927449                     0                            0
+#> 2      -51139302                     0                            0
+#> 3     -310789168                     0                            0
 #>   totalgenericviolation totalramprateviolation totalunitmwcapacityviolation
-#> 1                    20                      0                           50
-#> 2                    30                      0                           50
-#> 3                    20                      0                           50
+#> 1                    20                      0                            0
+#> 2                    20                      0                            0
+#> 3                    20                      0                            0
 #>   total5minviolation totalregviolation total6secviolation total60secviolation
 #> 1               <NA>              <NA>               <NA>                <NA>
 #> 2               <NA>              <NA>               <NA>                <NA>
@@ -119,9 +119,9 @@ try({
 #> 2                       0                          0                         0
 #> 3                       0                          0                         0
 #>           lastchanged intervention
-#> 1 2026/12/16 04:31:20            0
-#> 2 2026/12/16 05:01:24            0
-#> 3 2026/12/16 05:31:22            0
+#> 1 2026/12/27 03:01:48            0
+#> 2 2026/12/27 03:31:48            0
+#> 3 2026/12/27 04:01:39            0
 options(op)
 # }
 ```

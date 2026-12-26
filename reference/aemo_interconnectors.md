@@ -34,7 +34,7 @@ aemo_interconnectors()
 #> # aemo_tbl: NEM interconnectors
 #> # Source:   https://nemweb.com.au
 #> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-15 20:01 UTC 
+#> # Retrieved: 2026-12-26 18:23 UTC 
 #> # Rows: 7  Cols: 5
 #> 
 #>   interconnector_id from_region to_region                         name
