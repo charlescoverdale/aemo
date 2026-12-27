@@ -68,7 +68,7 @@ avg <- tapply(both$rrp, list(both$hour, both$regionid), mean)
 
 matplot(0:23, avg[, c("NSW1", "SA1")], type = "l", lty = 1, lwd = 2.5,
         col = c("#7F8C8D", "#C0392B"), xlab = "Hour beginning (market time)",
-        ylab = "AUD per MWh", ylim = c(-10, 140), las = 1, bty = "n", xaxt = "n",
+        ylab = "AUD per MWh", ylim = c(-10, 150), las = 1, bty = "l", xaxt = "n",
         main = "Average spot price, November 2026")
 axis(1, at = seq(0, 21, 3))
 abline(h = 0, col = "grey70")
