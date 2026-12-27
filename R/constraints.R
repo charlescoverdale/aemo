@@ -114,7 +114,8 @@ aemo_constraints <- function(start, end, constraint_id = NULL,
 #' - Given nothing, it returns everything in the newest month's file.
 #'
 #' Definitions last changed before January 2015 are not available as separate
-#' files. A warning says which could not be found.
+#' files, and those changed in the last few weeks are not out yet. A warning
+#' says which could not be found.
 #'
 #' @param constraint_id The result of [aemo_constraints()], or a character
 #'   vector of constraint names, or `NULL`.
@@ -270,6 +271,8 @@ aemo_definitions <- function(table, key, id_col, ids, months, quiet = FALSE) {
       }
     }
     missing <- unique(want$id[left])
+    fresh <- any(as.Date(want$date[left], tz = AEMO_TIMEZONE) >=
+                   aemo_next_month(newest$month), na.rm = TRUE)
   } else {
     ids <- aemo_validate_ids(ids, "constraint_id", upper = FALSE)
     missing <- ids
@@ -291,7 +294,9 @@ aemo_definitions <- function(table, key, id_col, ids, months, quiet = FALSE) {
   if (length(missing) > 0L && !quiet) {
     cli::cli_warn(c(
       "No definition was found for {length(missing)} constraint{?s}: {.val {missing}}.",
-      "i" = if (is.data.frame(ids)) {
+      "i" = if (is.data.frame(ids) && fresh) {
+        "AEMO's newest file is for {format(newest$month, '%Y-%m')}. Later changes appear about a week after their month ends."
+      } else if (is.data.frame(ids)) {
         "Those last changed before January 2015 are not in AEMO's monthly files."
       } else {
         "Searched {months} month{?s} back from {format(newest$month, '%Y-%m')}. Raise {.arg months} to look further."

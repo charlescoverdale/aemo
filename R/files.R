@@ -267,7 +267,12 @@ aemo_run_window <- function(name, start, end, run_datetime = NULL) {
         "i" = "With {.arg run_datetime} you can leave both out."
       ), class = "aemo_bad_argument", call = NULL)
     }
-    return(list(start = run - aemo_report(name)$step * 60, end = run))
+    step <- aemo_report(name)$step
+    if (as.numeric(run) %% (step * 60) != 0) {
+      cli::cli_abort("Runs are labelled every {step} minutes, on the hour and after.",
+                     class = "aemo_bad_argument", call = NULL)
+    }
+    return(list(start = run - step * 60, end = run))
   }
   when %||% aemo_latest_run(name)
 }

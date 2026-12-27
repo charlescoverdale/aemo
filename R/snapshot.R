@@ -49,7 +49,8 @@ aemo_snapshot_row <- function(x) {
     retrieved = attr(x, "aemo_retrieved") %||% as.POSIXct(NA),
     rows = nrow(x),
     cols = ncol(x),
-    sha256 = as.character(openssl::sha256(
+    # paste0() drops the class that openssl gives its text.
+    sha256 = paste0(openssl::sha256(
       charToRaw(enc2utf8(paste(body, collapse = "\n"))))),
     stringsAsFactors = FALSE
   )

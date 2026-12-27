@@ -11,7 +11,8 @@ aemo_snapshot(x)
 }
 \value{
 A data frame with one row per table: \code{title}, \code{source} (the first
-file read), \code{n_files}, \code{licence}, \code{retrieved} (when it was read), \code{rows},
+file read), \code{n_files}, \code{licence}, \code{retrieved} (when it was read;
+missing for tables that come with the package), \code{rows},
 \code{cols} and \code{sha256}. The addresses of all the files are in
 \code{attr(x, "aemo_source")}.
 }

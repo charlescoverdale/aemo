@@ -12,8 +12,8 @@
 devtools::load_all(".", quiet = TRUE)
 source("tests/testthat/helper-nemweb.R")
 out <- "tests/testthat/fixtures/nemweb"
-now <- as.POSIXct(format(Sys.time(), "%Y-%m-%d %H:%M:00", tz = AEMO_TIMEZONE),
-                  tz = AEMO_TIMEZONE)
+# The moment the tests take to be now. Files newer than this are ignored.
+now <- as.POSIXct("2026-12-27 10:44:00", tz = AEMO_TIMEZONE)
 
 # Each request, with a pattern for the rows to keep. A third item picks the
 # rows to compare, where the cut files hold only part of the answer.
@@ -55,8 +55,8 @@ cases <- list(
   # Units
   list(quote(aemo_dispatch_units(c("BW01", "HPR1"), "2026-12-20 23:45", "2026-12-21 00:15", "both")),
        "2026/12/2(0 23:[45]|1 00:[01]).*,(BW01|HPR1),"),
-  list(quote(aemo_fcas_enablement(c("BW01", "HPR1"), "2026-12-20 23:45", "2026-12-21 00:15")),
-       "2026/12/2(0 23:[45]|1 00:[01]).*,(BW01|HPR1),"),
+  list(quote(aemo_fcas_enablement(c("BW01", "LDBESS1"), "2026-12-20 23:45", "2026-12-21 00:15")),
+       "2026/12/2(0 23:[45]|1 00:[01]).*,(BW01|LDBESS1),"),
   # Offers
   list(quote(aemo_bids("HPR1", "2026-12-20 23:45", "2026-12-21 00:15", "joined")),
        "HPR1,.*(BIDDAY|2026/12/2(0 23:[45]|1 00:[01])|DAILY|REBID)"),
@@ -99,6 +99,22 @@ cases <- list(
        "2026/10/15 00:00:00\"?,[0-9]+,[1-6],"),
   # Gas
   list(quote(aemo_gas("sttm", start = "2026-12-14", end = "2026-12-27")), "."),
+  # Constraint definitions, filed by the month they were written
+  list(quote(aemo_gencon(data.frame(
+    constraintid = "F_T_NIL_MINP_R6", genconid_versionno = 1,
+    genconid_effectivedate = aemo_parse_time("2026-05-01")))),
+       "F_T_NIL_MINP_R6"),
+  list(quote(aemo_gencon("N^^N_NIL_LTWG")), "N\\^\\^N_NIL_LTWG,"),
+  list(quote(aemo_spd_constraints("region", data.frame(
+    constraintid = "F_T_NIL_MINP_R6", genconid_versionno = 1,
+    genconid_effectivedate = aemo_parse_time("2026-05-01")))),
+       "F_T_NIL_MINP_R6"),
+  # Loss factors from the monthly files of changes
+  list(quote(aemo_mlf("2018-19")), "NBAY1",
+       function(x) x[x$connectionpointid == "NBAY1", ]),
+  # A day whose first settlement runs were never filed
+  list(quote(aemo_settlement("residues", "2024-03-15", "2024-03-15 00:30")),
+       "2024/03/15 00:00:00\"?,[0-9]+,[1-6],"),
   list(quote(aemo_gas("dwgm", start = "2026-12-20", end = "2026-12-27")),
        "^(2[0-7] Dec 2026|0[1-3] Dec 2025)")
 )
@@ -119,6 +135,18 @@ pages <- list()
 patterns <- list()
 windows <- list()
 expected <- list()
+found <- character(0) # monthly files looked for, whether or not they were read
+monthly <- aemo_mmsdm_files
+note_monthly <- function(...) {
+  x <- monthly(...)
+  found <<- unique(c(found, x$url))
+  x
+}
+listing <- aemo_parse_listing
+up_to_now <- function(...) {
+  x <- listing(...)
+  x[is.na(x$modified) | x$modified <= now, , drop = FALSE]
+}
 forget <- function() rm(list = ls(.aemo_listings, all.names = TRUE), envir = .aemo_listings)
 
 for (i in seq_along(cases)) {
@@ -132,6 +160,8 @@ for (i in seq_along(cases)) {
                         warning = function(w) cat("  warning:", conditionMessage(w), "\n")),
     aemo_now = function() now,
     aemo_download_cached = read,
+    aemo_parse_listing = up_to_now,
+    aemo_mmsdm_files = note_monthly,
     .package = "aemo"))
   for (key in ls(.aemo_listings)) {
     path <- sub(paste0(aemo_base_url(), aemo_mmsdm_base()), "", key, fixed = TRUE)
@@ -241,7 +271,7 @@ listed <- do.call(rbind, lapply(names(pages), function(p) {
   d <- pages[[p]]
   d <- d[!d$is_dir, , drop = FALSE]
   if (nrow(d) == 0L) return(NULL)
-  hit <- which(tolower(d$url) %in% tolower(index$url))
+  hit <- which(tolower(d$url) %in% tolower(c(index$url, found)))
   near <- unique(unlist(lapply(hit, function(h) (h - 3L):(h + 3L))))
   near <- sort(near[near >= 1L & near <= nrow(d)])
   # The first and last show how far the folder reaches.
