@@ -59,11 +59,11 @@ try({
 #> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DUALLOC%23FILE01%23202611010000.zip>
 #> Downloading
 #> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23GENUNITS%23FILE01%23202611010000.zip>
-#> # NEM participants and their units on 2026-12-27
+#> # NEM participants and their units on 2026-12-28
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23PARTICIPANT%23FILE01%23202611010000.zip
 #> #          and 1 more file
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:27 UTC
+#> # Read:    2026-12-27 15:14 UTC
 #> # 46 rows, 3 columns
 #> 
 #>                                  name     duid

@@ -130,30 +130,30 @@ try({
   now <- Sys.time()
   aemo_dispatch_units("BW01", now - 3600, now)
 })
-#> Downloading 12 files from NEMweb (52.3 KB).
-#> Reading NEMweb files ■■■■■■■■■                         25% | ETA:  4s
-#> Reading NEMweb files ■■■■■■■■■■■■■                     42% | ETA:  5s
+#> Downloading 12 files from NEMweb (45.0 KB).
+#> Reading NEMweb files ■■■■■■                            17% | ETA:  6s
+#> Reading NEMweb files ■■■■■■■■■■■                       33% | ETA:  5s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■             67% | ETA:  3s
-#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■     92% | ETA:  1s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■        83% | ETA:  2s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
 #> # Unit output
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/Dispatch_SCADA/PUBLIC_DISPATCHSCADA_202612271130_0000000556331984.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/Dispatch_SCADA/PUBLIC_DISPATCHSCADA_202612280015_0000000556430641.zip
 #> #          and 11 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:26 UTC
+#> # Read:    2026-12-27 15:13 UTC
 #> # 12 rows, 3 columns
 #> 
 #>         settlementdate duid scadavalue
-#> 1  2026-12-27 11:30:00 BW01   266.8376
-#> 2  2026-12-27 11:35:00 BW01   264.4450
-#> 3  2026-12-27 11:40:00 BW01   264.1276
-#> 4  2026-12-27 11:45:00 BW01   258.5367
-#> 5  2026-12-27 11:50:00 BW01   265.9342
-#> 6  2026-12-27 11:55:00 BW01   268.7663
-#> 7  2026-12-27 12:00:00 BW01   262.0523
-#> 8  2026-12-27 12:05:00 BW01   260.8560
-#> 9  2026-12-27 12:10:00 BW01   258.6587
-#> 10 2026-12-27 12:15:00 BW01   259.6109
+#> 1  2026-12-28 00:15:00 BW01   508.5405
+#> 2  2026-12-28 00:20:00 BW01   523.9948
+#> 3  2026-12-28 00:25:00 BW01   519.2340
+#> 4  2026-12-28 00:30:00 BW01   507.2465
+#> 5  2026-12-28 00:35:00 BW01   511.0063
+#> 6  2026-12-28 00:40:00 BW01   505.3422
+#> 7  2026-12-28 00:45:00 BW01   493.1106
+#> 8  2026-12-28 00:50:00 BW01   508.1743
+#> 9  2026-12-28 00:55:00 BW01   510.7378
+#> 10 2026-12-28 01:00:00 BW01   497.2854
 #> # ... 2 more rows
 options(op)
 # }

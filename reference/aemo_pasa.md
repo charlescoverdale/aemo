@@ -90,18 +90,18 @@ try({
   head(p[, c("interval_datetime", "demand50", "surplusreserve")])
 })
 #> # Short-term outlook (PASA)
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/Short_Term_PASA_Reports/PUBLIC_STPASA_202612271200_0000000556338327.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/Short_Term_PASA_Reports/PUBLIC_STPASA_202612280000_0000000556430925.zip
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:27 UTC
+#> # Read:    2026-12-27 15:15 UTC
 #> # 6 rows, 3 columns
 #> 
 #>     interval_datetime demand50 surplusreserve
-#> 1 2026-12-28 04:30:00     6090        5751.17
-#> 2 2026-12-28 05:00:00     6059        5764.07
-#> 3 2026-12-28 05:30:00     6035        5760.22
-#> 4 2026-12-28 06:00:00     5898        6143.01
-#> 5 2026-12-28 06:30:00     5798        6417.06
-#> 6 2026-12-28 07:00:00     5673        6522.03
+#> 1 2026-12-29 04:30:00     6623        5433.83
+#> 2 2026-12-29 05:00:00     6662        5402.75
+#> 3 2026-12-29 05:30:00     6700        5044.70
+#> 4 2026-12-29 06:00:00     6603        5126.82
+#> 5 2026-12-29 06:30:00     6552        5082.60
+#> 6 2026-12-29 07:00:00     6495        5075.50
 options(op)
 # }
 ```

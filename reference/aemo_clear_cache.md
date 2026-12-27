@@ -25,7 +25,7 @@ Other configuration:
 # \donttest{
 op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_clear_cache()
-#> Removed 0 cached files from /tmp/RtmpUqBllQ/aemo.
+#> Removed 0 cached files from /tmp/RtmpljOmgg/aemo.
 options(op)
 # }
 ```

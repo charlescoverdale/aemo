@@ -119,28 +119,28 @@ try({
   d <- aemo_demand("VIC1", now - 3600, now)
   d[, c("settlementdate", "regionid", "demand_mw")]
 })
-#> Downloading 6 files from NEMweb (119.9 KB).
-#> Reading NEMweb files ■■■■■■                            15% | ETA:  7s
+#> Downloading 6 files from NEMweb (112.1 KB).
+#> Reading NEMweb files ■■■■■■■■■■                        31% | ETA:  6s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■                   46% | ETA:  6s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
 #> # Total demand, VIC1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271130_0000000556331979.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612280015_0000000556430636.zip
 #> #          and 12 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:26 UTC
+#> # Read:    2026-12-27 15:13 UTC
 #> # 12 rows, 3 columns
 #> 
 #>         settlementdate regionid demand_mw
-#> 1  2026-12-27 11:30:00     VIC1   3092.32
-#> 2  2026-12-27 11:35:00     VIC1   3110.19
-#> 3  2026-12-27 11:40:00     VIC1   3091.59
-#> 4  2026-12-27 11:45:00     VIC1   3108.80
-#> 5  2026-12-27 11:50:00     VIC1   3065.20
-#> 6  2026-12-27 11:55:00     VIC1   3046.57
-#> 7  2026-12-27 12:00:00     VIC1   3060.86
-#> 8  2026-12-27 12:05:00     VIC1   2979.61
-#> 9  2026-12-27 12:10:00     VIC1   3033.64
-#> 10 2026-12-27 12:15:00     VIC1   3043.58
+#> 1  2026-12-28 00:15:00     VIC1   4824.24
+#> 2  2026-12-28 00:20:00     VIC1   4798.49
+#> 3  2026-12-28 00:25:00     VIC1   4787.40
+#> 4  2026-12-28 00:30:00     VIC1   4777.03
+#> 5  2026-12-28 00:35:00     VIC1   4754.51
+#> 6  2026-12-28 00:40:00     VIC1   4728.42
+#> 7  2026-12-28 00:45:00     VIC1   4705.57
+#> 8  2026-12-28 00:50:00     VIC1   4680.71
+#> 9  2026-12-28 00:55:00     VIC1   4660.84
+#> 10 2026-12-28 01:00:00     VIC1   4638.04
 #> # ... 2 more rows
 options(op)
 # }

@@ -25,7 +25,7 @@ Other configuration:
 op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_cache_info()
 #> $dir
-#> [1] "/tmp/RtmpUqBllQ/aemo"
+#> [1] "/tmp/RtmpljOmgg/aemo"
 #> 
 #> $n_files
 #> [1] 0

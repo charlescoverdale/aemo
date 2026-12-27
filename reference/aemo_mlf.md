@@ -104,7 +104,7 @@ try({
 #> # NEM marginal loss factors
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DUDETAILSUMMARY%23FILE01%23202611010000.zip
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:26 UTC
+#> # Read:    2026-12-27 15:14 UTC
 #> # 3 rows, 7 columns
 #> 
 #>   financial_year connectionpointid  duid regionid    mlf secondary_mlf

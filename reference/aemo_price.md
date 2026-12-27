@@ -123,23 +123,23 @@ try({
   p[, c("settlementdate", "regionid", "rrp")]
 })
 #> # 5min energy prices, NSW1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271130_0000000556331979.zip
-#> #          and 12 more files
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612280020_0000000556431280.zip
+#> #          and 11 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:27 UTC
+#> # Read:    2026-12-27 15:15 UTC
 #> # 12 rows, 3 columns
 #> 
 #>         settlementdate regionid      rrp
-#> 1  2026-12-27 11:30:00     NSW1  1.03000
-#> 2  2026-12-27 11:35:00     NSW1 -6.01000
-#> 3  2026-12-27 11:40:00     NSW1 -5.25648
-#> 4  2026-12-27 11:45:00     NSW1 -3.58493
-#> 5  2026-12-27 11:50:00     NSW1  1.28000
-#> 6  2026-12-27 11:55:00     NSW1  0.00025
-#> 7  2026-12-27 12:00:00     NSW1 -4.67731
-#> 8  2026-12-27 12:05:00     NSW1 -3.47597
-#> 9  2026-12-27 12:10:00     NSW1 -2.31691
-#> 10 2026-12-27 12:15:00     NSW1 -4.98518
+#> 1  2026-12-28 00:20:00     NSW1 112.5782
+#> 2  2026-12-28 00:25:00     NSW1 118.0200
+#> 3  2026-12-28 00:30:00     NSW1 118.0200
+#> 4  2026-12-28 00:35:00     NSW1 141.0106
+#> 5  2026-12-28 00:40:00     NSW1 114.5400
+#> 6  2026-12-28 00:45:00     NSW1 139.6562
+#> 7  2026-12-28 00:50:00     NSW1 131.7299
+#> 8  2026-12-28 00:55:00     NSW1 114.3282
+#> 9  2026-12-28 01:00:00     NSW1 109.1664
+#> 10 2026-12-28 01:05:00     NSW1 109.0152
 #> # ... 2 more rows
 options(op)
 # }

@@ -150,7 +150,7 @@ try({
 #> # Offers (day), BW01
 #> # Source:  https://nemweb.com.au/Reports/CURRENT/Bidmove_Complete/PUBLIC_BIDMOVE_COMPLETE_20261225_0000000556102389.zip
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:26 UTC
+#> # Read:    2026-12-27 15:13 UTC
 #> # 1 row, 3 columns
 #> 
 #>   settlementdate priceband1 priceband10

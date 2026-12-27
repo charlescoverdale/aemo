@@ -75,7 +75,7 @@ try({
 #> # Constraint terms, by interconnector
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23SPDINTERCONNECTORCONSTRAINT%23FILE01%23202611010000.zip
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:28 UTC
+#> # Read:    2026-12-27 15:15 UTC
 #> # 6 rows, 6 columns
 #> 
 #>              genconid effectivedate versionno interconnectorid factor

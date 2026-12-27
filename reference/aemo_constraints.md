@@ -126,25 +126,23 @@ try({
   b <- b[order(-abs(b$marginalvalue)), ]
   head(b[, c("settlementdate", "constraintid", "marginalvalue", "rhs")])
 })
-#> Downloading 7 files from NEMweb (138.2 KB).
-#> Reading NEMweb files ■■■■■■■■■■                        29% | ETA:  4s
-#> Reading NEMweb files ■■■■■■■■■■■■■■                    43% | ETA:  4s
-#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■       86% | ETA:  1s
+#> Downloading 7 files from NEMweb (129.5 KB).
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■                57% | ETA:  2s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
 #> # Binding dispatch constraints
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271200_0000000556335742.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612280045_0000000556434310.zip
 #> #          and 6 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:26 UTC
+#> # Read:    2026-12-27 15:13 UTC
 #> # 6 rows, 4 columns
 #> 
 #>         settlementdate constraintid marginalvalue rhs
-#> 11 2026-12-27 12:00:00    SVML_ZERO     -26912000   0
-#> 24 2026-12-27 12:05:00    SVML_ZERO     -26912000   0
-#> 39 2026-12-27 12:10:00    SVML_ZERO     -26912000   0
-#> 54 2026-12-27 12:15:00    SVML_ZERO     -26912000   0
-#> 65 2026-12-27 12:20:00    VSML_ZERO     -26912000   0
-#> 77 2026-12-27 12:25:00    SVML_ZERO     -26912000   0
+#> 13 2026-12-28 00:45:00    SVML_ZERO     -26912000   0
+#> 25 2026-12-28 00:50:00    SVML_ZERO     -26912000   0
+#> 36 2026-12-28 00:55:00    SVML_ZERO     -26912000   0
+#> 48 2026-12-28 01:00:00    SVML_ZERO     -26912000   0
+#> 59 2026-12-28 01:05:00    SVML_ZERO     -26912000   0
+#> 72 2026-12-28 01:10:00    SVML_ZERO     -26912000   0
 options(op)
 # }
 ```

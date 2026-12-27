@@ -105,7 +105,7 @@ try({
 #> # Source:  https://nemweb.com.au/Reports/Current/STTM/int651_v1_ex_ante_market_price_rpt_1.csv
 #> #          and 2 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 02:26 UTC
+#> # Read:    2026-12-27 15:14 UTC
 #> # 7 rows, 7 columns
 #> 
 #>     gas_date hub hub_name ex_ante_market_price ex_post_imbalance_price
