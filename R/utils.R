@@ -222,12 +222,34 @@ aemo_types <- function(df) {
 }
 
 #' Read AEMO's timestamps.
+#'
+#' Market time is always UTC+10, so the sum can be done on numbers, which is
+#' many times faster than `strptime()` for the millions of times in a big file.
+#' R's Brisbane zone had summer time for three years to 1992, so older dates
+#' take the slow way.
 #' @noRd
 aemo_parse_col_time <- function(x) {
-  x <- gsub("/", "-", as.character(x), fixed = TRUE)
-  bare <- !is.na(x) & nchar(x) == 10L
-  x[bare] <- paste0(x[bare], " 00:00:00")
-  as.POSIXct(x, format = "%Y-%m-%d %H:%M:%S", tz = AEMO_TIMEZONE)
+  x <- as.character(x)
+  day <- substr(x, 1L, 10L)
+  u <- unique(day)
+  date <- as.Date(gsub("/", "-", u, fixed = TRUE), format = "%Y-%m-%d")
+  at <- match(day, u)
+  part <- function(i) {
+    v <- suppressWarnings(as.integer(substr(x, i, i + 1L)))
+    v[!is.na(x) & nchar(x) == 10L] <- 0L
+    v
+  }
+  secs <- as.numeric(date)[at] * 86400 + part(12L) * 3600 + part(15L) * 60 +
+    part(18L) - 36000
+  out <- as.POSIXct(secs, origin = "1970-01-01", tz = AEMO_TIMEZONE)
+  old <- which(date[at] < as.Date("1993-01-01"))
+  if (length(old) > 0L) {
+    text <- gsub("/", "-", x[old], fixed = TRUE)
+    bare <- nchar(text) == 10L
+    text[bare] <- paste(text[bare], "00:00:00")
+    out[old] <- as.POSIXct(text, format = "%Y-%m-%d %H:%M:%S", tz = AEMO_TIMEZONE)
+  }
+  out
 }
 
 #' Stack typed data frames, keeping every column.

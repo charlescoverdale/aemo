@@ -106,3 +106,13 @@ test_that("large requests stop before downloading", {
   expect_error(quietly(aemo_price("SA1", "2026-11-15 14:00", "2026-11-15 15:00")),
                class = "aemo_too_large")
 })
+
+test_that("AEMO's timestamps are read as R reads them", {
+  x <- c("2026/11/15 14:30:05", "2026/11/15", "2999/12/31 00:00:00", "1998/12/07 04:05:00",
+         "1990/01/01 00:00:00", "1900/01/01 00:00:00", "2024/02/29 23:59:59", NA)
+  slow <- as.POSIXct(ifelse(nchar(x) == 10L, paste(x, "00:00:00"), x),
+                     format = "%Y/%m/%d %H:%M:%S", tz = "Australia/Brisbane")
+  expect_equal(aemo_parse_col_time(x), slow)
+  expect_equal(attr(aemo_parse_col_time(x), "tzone"), "Australia/Brisbane")
+  expect_true(is.na(aemo_parse_col_time("2026/02/30 00:00:00")))
+})
