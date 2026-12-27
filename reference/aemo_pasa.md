@@ -17,7 +17,7 @@ aemo_pasa(
 ## Source
 
 AEMO, `STPASA_REGIONSOLUTION` and `MTPASA_REGIONRESULT` tables, from
-<https://nemweb.com.au>.
+`nemweb.com.au`.
 
 ## Arguments
 
@@ -90,18 +90,18 @@ try({
   head(p[, c("interval_datetime", "demand50", "surplusreserve")])
 })
 #> # Short-term outlook (PASA)
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/Short_Term_PASA_Reports/PUBLIC_STPASA_202612271100_0000000556330376.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/Short_Term_PASA_Reports/PUBLIC_STPASA_202612271200_0000000556338327.zip
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:46 UTC
+#> # Read:    2026-12-27 02:27 UTC
 #> # 6 rows, 3 columns
 #> 
 #>     interval_datetime demand50 surplusreserve
-#> 1 2026-12-28 04:30:00     6081        5760.23
-#> 2 2026-12-28 05:00:00     6050        5773.11
-#> 3 2026-12-28 05:30:00     6024        5771.92
-#> 4 2026-12-28 06:00:00     5886        6155.32
-#> 5 2026-12-28 06:30:00     5785        6431.80
-#> 6 2026-12-28 07:00:00     5662        6531.69
+#> 1 2026-12-28 04:30:00     6090        5751.17
+#> 2 2026-12-28 05:00:00     6059        5764.07
+#> 3 2026-12-28 05:30:00     6035        5760.22
+#> 4 2026-12-28 06:00:00     5898        6143.01
+#> 5 2026-12-28 06:30:00     5798        6417.06
+#> 6 2026-12-28 07:00:00     5673        6522.03
 options(op)
 # }
 ```

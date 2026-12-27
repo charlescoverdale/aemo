@@ -83,20 +83,14 @@
 </ul></div>
 <div class="section level3">
 <h3 id="other-changes-you-may-notice-development-version">Other changes you may notice<a class="anchor" aria-label="anchor" href="#other-changes-you-may-notice-development-version"></a></h3>
-<ul><li>
-<strong>Periods.</strong> <code>start</code> and <code>end</code> now give the intervals that end after <code>start</code>, up to and including <code>end</code>. Before, the interval that ended at <code>start</code> was included, so an hour had 13 five-minute prices.</li>
-<li>
-<strong>Columns.</strong> Each function returns a fixed set of columns, listed in its help page, in the same order for every year. Numbers are numbers, and codes stay text.</li>
-<li>
-<strong>Missing data.</strong> A gap in the period gives a warning that says where. If a file does not hold the table asked for, that is an error. Before, you got the first table in the file.</li>
-<li>
-<strong>Large requests</strong> stop and say how big they are if they need more than 500 MB. Change this with <code>options(aemo.max_download_mb = )</code>.</li>
-<li>
-<strong>Errors</strong> have classes, such as <code>aemo_no_data</code> and <code>aemo_bad_argument</code>.</li>
-<li>
-<code>aemo_outages(element_id = )</code> is now <code>equipment_id</code>.</li>
-<li>
-<code><a href="../reference/aemo_snapshot.html">aemo_snapshot()</a></code> gives a fingerprint that is the same on every computer and version of R. Fingerprints from 0.4.3 will not match.</li>
+<ul><li><p>Links to NEMweb open its folder of current files. The site’s bare address now redirects to a page on AEMO’s website.</p></li>
+<li><p><strong>Periods.</strong> <code>start</code> and <code>end</code> now give the intervals that end after <code>start</code>, up to and including <code>end</code>. Before, the interval that ended at <code>start</code> was included, so an hour had 13 five-minute prices.</p></li>
+<li><p><strong>Columns.</strong> Each function returns a fixed set of columns, listed in its help page, in the same order for every year. Numbers are numbers, and codes stay text.</p></li>
+<li><p><strong>Missing data.</strong> A gap in the period gives a warning that says where. If a file does not hold the table asked for, that is an error. Before, you got the first table in the file.</p></li>
+<li><p><strong>Large requests</strong> stop and say how big they are if they need more than 500 MB. Change this with <code>options(aemo.max_download_mb = )</code>.</p></li>
+<li><p><strong>Errors</strong> have classes, such as <code>aemo_no_data</code> and <code>aemo_bad_argument</code>.</p></li>
+<li><p><code>aemo_outages(element_id = )</code> is now <code>equipment_id</code>.</p></li>
+<li><p><code><a href="../reference/aemo_snapshot.html">aemo_snapshot()</a></code> gives a fingerprint that is the same on every computer and version of R. Fingerprints from 0.4.3 will not match.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-development-version">New<a class="anchor" aria-label="anchor" href="#new-development-version"></a></h3>

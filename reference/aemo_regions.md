@@ -10,9 +10,9 @@ aemo_regions()
 
 ## Source
 
-AEMO, `REGION` table, from <https://nemweb.com.au>. Dates: Australian
-Energy Regulator (2008), *State of the energy market 2008*, chapter 2;
-AEMO (2024), *Interconnector Capabilities*.
+AEMO, `REGION` table, from `nemweb.com.au`. Dates: Australian Energy
+Regulator (2008), *State of the energy market 2008*, chapter 2; AEMO
+(2024), *Interconnector Capabilities*.
 
 ## Value
 

@@ -13,8 +13,8 @@ aemo_gas(market = c("sttm", "dwgm"), hub = NULL, start, end)
 ## Source
 
 AEMO, reports INT651 and INT657 (Short Term Trading Market) and INT310
-(Victoria), from <https://nemweb.com.au>. Column meanings are from
-AEMO's *STTM Reports Specifications*, version 18 (2019).
+(Victoria), from `nemweb.com.au`. Column meanings are from AEMO's *STTM
+Reports Specifications*, version 18 (2019).
 
 ## Arguments
 
@@ -105,7 +105,7 @@ try({
 #> # Source:  https://nemweb.com.au/Reports/Current/STTM/int651_v1_ex_ante_market_price_rpt_1.csv
 #> #          and 2 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:45 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 7 rows, 7 columns
 #> 
 #>     gas_date hub hub_name ex_ante_market_price ex_post_imbalance_price

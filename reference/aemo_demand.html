@@ -56,7 +56,7 @@
     <div class="section level2">
     <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
     <p>AEMO, <code>DISPATCHREGIONSUM</code> and <code>DEMANDOPERATIONALACTUAL</code> tables and
-operational demand reports, from <a href="https://nemweb.com.au" class="external-link">https://nemweb.com.au</a>. Definitions:
+operational demand reports, from <code>nemweb.com.au</code>. Definitions:
 AEMO (2024), <em>Demand Terms in EMMS Data Model</em>.</p>
     </div>
     <div class="section level2">
@@ -152,28 +152,28 @@ that is longer.</p>
 <span class="r-in"><span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">aemo_demand</span><span class="op">(</span><span class="st">"VIC1"</span>, <span class="va">now</span> <span class="op">-</span> <span class="fl">3600</span>, <span class="va">now</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">d</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"settlementdate"</span>, <span class="st">"regionid"</span>, <span class="st">"demand_mw"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Downloading 6 files from NEMweb (120.5 KB).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Downloading 6 files from NEMweb (119.9 KB).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■                          </span>  15% | ETA:  7s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■                   </span>  38% | ETA:  6s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■                 </span>  46% | ETA:  6s</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span> 100% | ETA:  0s</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Total demand, VIC1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271045_0000000556326454.zip</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271130_0000000556331979.zip</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #          and 12 more files</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Licence: AEMO Copyright Permissions Notice</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Read:    2026-12-27 01:44 UTC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Read:    2026-12-27 02:26 UTC</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # 12 rows, 3 columns</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         settlementdate regionid demand_mw</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  2026-12-27 10:45:00     VIC1   3197.32</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2026-12-27 10:50:00     VIC1   3173.60</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  2026-12-27 10:55:00     VIC1   3140.04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  2026-12-27 11:00:00     VIC1   3105.68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  2026-12-27 11:05:00     VIC1   3066.89</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  2026-12-27 11:10:00     VIC1   3080.54</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  2026-12-27 11:15:00     VIC1   3102.01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  2026-12-27 11:20:00     VIC1   3109.73</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  2026-12-27 11:25:00     VIC1   3043.47</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 2026-12-27 11:30:00     VIC1   3092.32</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  2026-12-27 11:30:00     VIC1   3092.32</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2026-12-27 11:35:00     VIC1   3110.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  2026-12-27 11:40:00     VIC1   3091.59</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  2026-12-27 11:45:00     VIC1   3108.80</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  2026-12-27 11:50:00     VIC1   3065.20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  2026-12-27 11:55:00     VIC1   3046.57</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  2026-12-27 12:00:00     VIC1   3060.86</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  2026-12-27 12:05:00     VIC1   2979.61</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  2026-12-27 12:10:00     VIC1   3033.64</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 2026-12-27 12:15:00     VIC1   3043.58</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # ... 2 more rows</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

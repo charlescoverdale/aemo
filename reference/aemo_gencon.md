@@ -82,14 +82,14 @@ try({
   top <- b[which.max(abs(b$marginalvalue)), ]
   aemo_gencon(top)[, c("genconid", "description", "reason")]
 })
-#> Warning: No definition was found for 1 constraint: "SVML_ZERO".
+#> Warning: No definition was found for 1 constraint: "VSML_ZERO".
 #> ℹ Those last changed before January 2015 are not in AEMO's monthly files.
 #> Downloading
 #> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23GENCONDATA%23FILE01%23202611010000.zip>
 #> # Constraint definitions
 #> # Source:  https://nemweb.com.au
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:45 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 0 rows, 3 columns
 #> 
 #> [1] genconid    description reason     

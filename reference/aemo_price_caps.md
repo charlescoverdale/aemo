@@ -13,8 +13,8 @@ aemo_price_caps()
 ## Source
 
 AEMO, `MARKET_PRICE_THRESHOLDS` and `REGIONAPCINTERVALS` tables, from
-<https://nemweb.com.au>. The start of the AUD 300 administered cap is
-from the [AEMC's 2008
+`nemweb.com.au`. The start of the AUD 300 administered cap is from the
+[AEMC's 2008
 determination](https://www.aemc.gov.au/markets-reviews-advice/determination-of-schedule-for-the-administered-pri).
 AEMO's [guide to administered
 pricing](https://www.aemo.com.au/-/media/files/electricity/nem/security_and_reliability/dispatch/policy_and_process/guide-to-administered-pricing.pdf)

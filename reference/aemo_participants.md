@@ -12,7 +12,7 @@ aemo_participants(as_of = NULL)
 
 AEMO, `PARTICIPANT` table and those in
 [`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md),
-from <https://nemweb.com.au>.
+from `nemweb.com.au`.
 
 ## Arguments
 
@@ -63,7 +63,7 @@ try({
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23PARTICIPANT%23FILE01%23202611010000.zip
 #> #          and 1 more file
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:46 UTC
+#> # Read:    2026-12-27 02:27 UTC
 #> # 46 rows, 3 columns
 #> 
 #>                                  name     duid

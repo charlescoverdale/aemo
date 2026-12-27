@@ -12,7 +12,7 @@ aemo_units(as_of = NULL)
 ## Source
 
 AEMO, `DUDETAILSUMMARY`, `DUDETAIL`, `DUALLOC`, `GENUNITS`, `STATION`
-and `PARTICIPANT` tables, from <https://nemweb.com.au>.
+and `PARTICIPANT` tables, from `nemweb.com.au`.
 
 ## Arguments
 
@@ -132,7 +132,7 @@ try({
 #> # NEM units on 2022-01-01
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DUDETAILSUMMARY%23FILE01%23202611010000.zip
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:46 UTC
+#> # Read:    2026-12-27 02:28 UTC
 #> # 5 rows, 3 columns
 #> 
 #>        duid           stationname maxcapacity

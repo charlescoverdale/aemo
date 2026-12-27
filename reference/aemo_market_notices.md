@@ -13,7 +13,7 @@ aemo_market_notices(start, end, notice_type = NULL, region = NULL)
 ## Source
 
 AEMO, `MARKETNOTICEDATA` table and market notice reports, from
-<https://nemweb.com.au>.
+`nemweb.com.au`.
 
 ## Arguments
 

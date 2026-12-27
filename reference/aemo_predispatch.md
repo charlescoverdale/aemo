@@ -19,7 +19,7 @@ aemo_predispatch(
 ## Source
 
 AEMO, `PREDISPATCHPRICE`, `PREDISPATCHREGIONSUM` and
-`P5MIN_REGIONSOLUTION` tables, from <https://nemweb.com.au>.
+`P5MIN_REGIONSOLUTION` tables, from `nemweb.com.au`.
 
 ## Arguments
 
@@ -122,18 +122,18 @@ try({
   head(p[, c("run_datetime", "interval_datetime", "rrp")])
 })
 #> # Price forecasts, half-hourly, NSW1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBLIC_PREDISPATCHIS_202612271200_20261227113121.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBLIC_PREDISPATCHIS_202612271230_20261227120122.zip
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:46 UTC
+#> # Read:    2026-12-27 02:27 UTC
 #> # 6 rows, 3 columns
 #> 
 #>          run_datetime   interval_datetime      rrp
-#> 1 2026-12-27 12:00:00 2026-12-27 12:00:00  0.94769
-#> 2 2026-12-27 12:00:00 2026-12-27 12:30:00  0.41439
-#> 3 2026-12-27 12:00:00 2026-12-27 13:00:00 -3.38536
-#> 4 2026-12-27 12:00:00 2026-12-27 13:30:00 -6.51000
-#> 5 2026-12-27 12:00:00 2026-12-27 14:00:00 -6.78043
-#> 6 2026-12-27 12:00:00 2026-12-27 14:30:00 -6.23548
+#> 1 2026-12-27 12:30:00 2026-12-27 12:30:00 -0.16346
+#> 2 2026-12-27 12:30:00 2026-12-27 13:00:00  0.75011
+#> 3 2026-12-27 12:30:00 2026-12-27 13:30:00 -2.09053
+#> 4 2026-12-27 12:30:00 2026-12-27 14:00:00 -4.94821
+#> 5 2026-12-27 12:30:00 2026-12-27 14:30:00 -5.32300
+#> 6 2026-12-27 12:30:00 2026-12-27 15:00:00 -6.00714
 options(op)
 # }
 ```

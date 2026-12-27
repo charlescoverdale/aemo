@@ -17,8 +17,8 @@ aemo_demand(
 ## Source
 
 AEMO, `DISPATCHREGIONSUM` and `DEMANDOPERATIONALACTUAL` tables and
-operational demand reports, from <https://nemweb.com.au>. Definitions:
-AEMO (2024), *Demand Terms in EMMS Data Model*.
+operational demand reports, from `nemweb.com.au`. Definitions: AEMO
+(2024), *Demand Terms in EMMS Data Model*.
 
 ## Arguments
 
@@ -119,28 +119,28 @@ try({
   d <- aemo_demand("VIC1", now - 3600, now)
   d[, c("settlementdate", "regionid", "demand_mw")]
 })
-#> Downloading 6 files from NEMweb (120.5 KB).
+#> Downloading 6 files from NEMweb (119.9 KB).
 #> Reading NEMweb files ■■■■■■                            15% | ETA:  7s
-#> Reading NEMweb files ■■■■■■■■■■■■■                     38% | ETA:  6s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■                   46% | ETA:  6s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
 #> # Total demand, VIC1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271045_0000000556326454.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271130_0000000556331979.zip
 #> #          and 12 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:44 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 12 rows, 3 columns
 #> 
 #>         settlementdate regionid demand_mw
-#> 1  2026-12-27 10:45:00     VIC1   3197.32
-#> 2  2026-12-27 10:50:00     VIC1   3173.60
-#> 3  2026-12-27 10:55:00     VIC1   3140.04
-#> 4  2026-12-27 11:00:00     VIC1   3105.68
-#> 5  2026-12-27 11:05:00     VIC1   3066.89
-#> 6  2026-12-27 11:10:00     VIC1   3080.54
-#> 7  2026-12-27 11:15:00     VIC1   3102.01
-#> 8  2026-12-27 11:20:00     VIC1   3109.73
-#> 9  2026-12-27 11:25:00     VIC1   3043.47
-#> 10 2026-12-27 11:30:00     VIC1   3092.32
+#> 1  2026-12-27 11:30:00     VIC1   3092.32
+#> 2  2026-12-27 11:35:00     VIC1   3110.19
+#> 3  2026-12-27 11:40:00     VIC1   3091.59
+#> 4  2026-12-27 11:45:00     VIC1   3108.80
+#> 5  2026-12-27 11:50:00     VIC1   3065.20
+#> 6  2026-12-27 11:55:00     VIC1   3046.57
+#> 7  2026-12-27 12:00:00     VIC1   3060.86
+#> 8  2026-12-27 12:05:00     VIC1   2979.61
+#> 9  2026-12-27 12:10:00     VIC1   3033.64
+#> 10 2026-12-27 12:15:00     VIC1   3043.58
 #> # ... 2 more rows
 options(op)
 # }

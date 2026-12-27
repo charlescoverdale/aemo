@@ -96,20 +96,29 @@ If you have used it for anything that matters, run it again.
 
 ### Other changes you may notice
 
+- Links to NEMweb open its folder of current files. The site’s bare
+  address now redirects to a page on AEMO’s website.
+
 - **Periods.** `start` and `end` now give the intervals that end after
   `start`, up to and including `end`. Before, the interval that ended at
   `start` was included, so an hour had 13 five-minute prices.
+
 - **Columns.** Each function returns a fixed set of columns, listed in
   its help page, in the same order for every year. Numbers are numbers,
   and codes stay text.
+
 - **Missing data.** A gap in the period gives a warning that says where.
   If a file does not hold the table asked for, that is an error. Before,
   you got the first table in the file.
+
 - **Large requests** stop and say how big they are if they need more
   than 500 MB. Change this with `options(aemo.max_download_mb = )`.
+
 - **Errors** have classes, such as `aemo_no_data` and
   `aemo_bad_argument`.
+
 - `aemo_outages(element_id = )` is now `equipment_id`.
+
 - [`aemo_snapshot()`](https://charlescoverdale.github.io/aemo/reference/aemo_snapshot.md)
   gives a fingerprint that is the same on every computer and version
   of R. Fingerprints from 0.4.3 will not match.

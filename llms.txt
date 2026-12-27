@@ -18,12 +18,13 @@ Electricity Market, which joins Queensland, New South Wales, the ACT,
 Victoria, South Australia and Tasmania, and the gas markets of the east
 coast.
 
-AEMO puts these files on [NEMweb](https://nemweb.com.au). The same
-figures sit in small files for the last few days, in daily or weekly
-bundles for about a year, and in monthly archives back to 2015. A file
-can hold several tables, one after another. You ask for a table and a
-period. The package finds the files that cover it, reads the right
-table, and warns you if anything in the period is missing.
+AEMO puts these files on
+[NEMweb](https://nemweb.com.au/Reports/Current/). The same figures sit
+in small files for the last few days, in daily or weekly bundles for
+about a year, and in monthly archives back to 2015. A file can hold
+several tables, one after another. You ask for a table and a period. The
+package finds the files that cover it, reads the right table, and warns
+you if anything in the period is missing.
 
 ## Installation
 

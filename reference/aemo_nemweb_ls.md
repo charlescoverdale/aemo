@@ -12,7 +12,7 @@ aemo_nemweb_ls(path)
 
 ## Source
 
-AEMO NEMweb, <https://nemweb.com.au>.
+AEMO NEMweb, `nemweb.com.au`.
 
 ## Arguments
 
@@ -64,11 +64,11 @@ try({
 })
 #>                                                  name            modified  size
 #> 1                                           DUPLICATE 2026-10-12 21:02:00    NA
-#> 2 PUBLIC_DISPATCHIS_202612251150_0000000555969378.zip 2026-12-25 11:45:00 20210
-#> 3 PUBLIC_DISPATCHIS_202612251155_0000000555970061.zip 2026-12-25 11:50:00 19710
-#> 4 PUBLIC_DISPATCHIS_202612251200_0000000555970629.zip 2026-12-25 11:55:00 19735
-#> 5 PUBLIC_DISPATCHIS_202612251205_0000000555971222.zip 2026-12-25 12:01:00 19792
-#> 6 PUBLIC_DISPATCHIS_202612251210_0000000555971923.zip 2026-12-25 12:05:00 19781
+#> 2 PUBLIC_DISPATCHIS_202612251230_0000000555974470.zip 2026-12-25 12:26:00 19726
+#> 3 PUBLIC_DISPATCHIS_202612251235_0000000555975029.zip 2026-12-25 12:30:00 19830
+#> 4 PUBLIC_DISPATCHIS_202612251240_0000000555975682.zip 2026-12-25 12:35:00 19632
+#> 5 PUBLIC_DISPATCHIS_202612251245_0000000555976326.zip 2026-12-25 12:40:00 19680
+#> 6 PUBLIC_DISPATCHIS_202612251250_0000000555976962.zip 2026-12-25 12:47:00 19678
 #>   is_dir
 #> 1   TRUE
 #> 2  FALSE
@@ -78,11 +78,11 @@ try({
 #> 6  FALSE
 #>                                                                                                            url
 #> 1                                           https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/DUPLICATE
-#> 2 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251150_0000000555969378.zip
-#> 3 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251155_0000000555970061.zip
-#> 4 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251200_0000000555970629.zip
-#> 5 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251205_0000000555971222.zip
-#> 6 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251210_0000000555971923.zip
+#> 2 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251230_0000000555974470.zip
+#> 3 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251235_0000000555975029.zip
+#> 4 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251240_0000000555975682.zip
+#> 5 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251245_0000000555976326.zip
+#> 6 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251250_0000000555976962.zip
 options(op)
 # }
 ```

@@ -18,7 +18,7 @@ aemo_fcas_enablement(
 
 ## Source
 
-AEMO, `DISPATCHLOAD` table, from <https://nemweb.com.au>.
+AEMO, `DISPATCHLOAD` table, from `nemweb.com.au`.
 
 ## Arguments
 
@@ -88,7 +88,7 @@ try({
 #> # Source:  https://nemweb.com.au/Reports/CURRENT/Next_Day_Dispatch/PUBLIC_NEXT_DAY_DISPATCH_20261223_0000000555731455.zip
 #> #          and 1 more file
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:45 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 288 rows, 4 columns
 #> 
 #>         settlementdate duid raisereg intervention

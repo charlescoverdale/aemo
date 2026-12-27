@@ -20,7 +20,7 @@ aemo_constraints(
 
 ## Source
 
-AEMO, `DISPATCHCONSTRAINT` table, from <https://nemweb.com.au>.
+AEMO, `DISPATCHCONSTRAINT` table, from `nemweb.com.au`.
 
 ## Arguments
 
@@ -126,24 +126,25 @@ try({
   b <- b[order(-abs(b$marginalvalue)), ]
   head(b[, c("settlementdate", "constraintid", "marginalvalue", "rhs")])
 })
-#> Downloading 7 files from NEMweb (140.5 KB).
+#> Downloading 7 files from NEMweb (138.2 KB).
 #> Reading NEMweb files ■■■■■■■■■■                        29% | ETA:  4s
-#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■            71% | ETA:  2s
+#> Reading NEMweb files ■■■■■■■■■■■■■■                    43% | ETA:  4s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■       86% | ETA:  1s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
 #> # Binding dispatch constraints
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271115_0000000556330135.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271200_0000000556335742.zip
 #> #          and 6 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:44 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 6 rows, 4 columns
 #> 
-#>          settlementdate constraintid marginalvalue rhs
-#> 20  2026-12-27 11:15:00    SVML_ZERO     -26912000   0
-#> 42  2026-12-27 11:20:00    SVML_ZERO     -26912000   0
-#> 61  2026-12-27 11:25:00    SVML_ZERO     -26912000   0
-#> 81  2026-12-27 11:30:00    SVML_ZERO     -26912000   0
-#> 96  2026-12-27 11:35:00    SVML_ZERO     -26912000   0
-#> 111 2026-12-27 11:40:00    SVML_ZERO     -26912000   0
+#>         settlementdate constraintid marginalvalue rhs
+#> 11 2026-12-27 12:00:00    SVML_ZERO     -26912000   0
+#> 24 2026-12-27 12:05:00    SVML_ZERO     -26912000   0
+#> 39 2026-12-27 12:10:00    SVML_ZERO     -26912000   0
+#> 54 2026-12-27 12:15:00    SVML_ZERO     -26912000   0
+#> 65 2026-12-27 12:20:00    VSML_ZERO     -26912000   0
+#> 77 2026-12-27 12:25:00    SVML_ZERO     -26912000   0
 options(op)
 # }
 ```

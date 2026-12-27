@@ -12,7 +12,7 @@ aemo_interconnectors()
 ## Source
 
 AEMO, `INTERCONNECTOR` and `DISPATCHINTERCONNECTORRES` tables, from
-<https://nemweb.com.au>, and AEMO (2024), *Interconnector Capabilities*.
+`nemweb.com.au`, and AEMO (2024), *Interconnector Capabilities*.
 
 ## Value
 

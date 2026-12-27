@@ -67,8 +67,8 @@ interval is named by the time it ends. See
 
 ## Data source
 
-AEMO publishes the files on NEMweb, <https://nemweb.com.au>, under its
-[copyright
+AEMO publishes the files on NEMweb,
+<https://nemweb.com.au/Reports/Current/>, under its [copyright
 permissions](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions).
 This package is not made or endorsed by AEMO.
 

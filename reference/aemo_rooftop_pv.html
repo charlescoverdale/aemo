@@ -59,7 +59,7 @@ region, or its forecasts.</p>
     <div class="section level2">
     <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
     <p>AEMO, <code>ROOFTOP_PV_ACTUAL</code> and <code>ROOFTOP_PV_FORECAST</code> tables, from
-<a href="https://nemweb.com.au" class="external-link">https://nemweb.com.au</a>.</p>
+<code>nemweb.com.au</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
@@ -144,31 +144,32 @@ so an hour of forecasts already holds many rows.</p>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Downloading 22 files from NEMweb (10.5 KB).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■                            </span>   9% | ETA: 12s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■                          </span>  18% | ETA: 12s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■                           </span>  14% | ETA: 15s</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■                       </span>  27% | ETA: 13s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■                 </span>  45% | ETA: 10s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■                   </span>  41% | ETA: 12s</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■               </span>  55% | ETA:  9s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span>  73% | ETA:  6s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■           </span>  68% | ETA:  7s</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■      </span>  82% | ETA:  4s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  </span>  95% | ETA:  1s</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Reading NEMweb files <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span> 100% | ETA:  0s</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Rooftop solar actuals, NSW1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Source:  https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_ROOFTOP_PV_ACTUAL_MEASUREMENT_20261227063000_0000000556296342.zip</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Source:  https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_ROOFTOP_PV_ACTUAL_MEASUREMENT_20261227070000_0000000556299695.zip</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #          and 21 more files</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Licence: AEMO Copyright Permissions Notice</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Read:    2026-12-27 01:46 UTC</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Read:    2026-12-27 02:28 UTC</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # 11 rows, 5 columns</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         settlementdate regionid    power        type qi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  2026-12-27 06:00:00     NSW1  570.459 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2026-12-27 06:30:00     NSW1 1158.553 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  2026-12-27 07:00:00     NSW1 1842.711 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  2026-12-27 07:30:00     NSW1 2458.637 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  2026-12-27 08:00:00     NSW1 2825.593 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  2026-12-27 08:30:00     NSW1 3433.195 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  2026-12-27 09:00:00     NSW1 4241.295 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  2026-12-27 09:30:00     NSW1 5143.529 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  2026-12-27 10:00:00     NSW1 5562.454 MEASUREMENT  1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 2026-12-27 10:30:00     NSW1 5779.584 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  2026-12-27 06:30:00     NSW1 1158.553 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2026-12-27 07:00:00     NSW1 1842.711 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  2026-12-27 07:30:00     NSW1 2458.637 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  2026-12-27 08:00:00     NSW1 2825.593 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  2026-12-27 08:30:00     NSW1 3433.195 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  2026-12-27 09:00:00     NSW1 4241.295 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  2026-12-27 09:30:00     NSW1 5143.529 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  2026-12-27 10:00:00     NSW1 5562.454 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  2026-12-27 10:30:00     NSW1 5779.584 MEASUREMENT  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 2026-12-27 11:00:00     NSW1 5847.018 MEASUREMENT  1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # ... 1 more row</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

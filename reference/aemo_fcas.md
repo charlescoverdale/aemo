@@ -12,7 +12,7 @@ aemo_fcas(region, start, end, service = NULL, intervention = FALSE)
 
 ## Source
 
-AEMO, `DISPATCHPRICE` table, from <https://nemweb.com.au>.
+AEMO, `DISPATCHPRICE` table, from `nemweb.com.au`.
 
 ## Arguments
 
@@ -70,23 +70,23 @@ try({
   aemo_fcas("NSW1", now - 3600, now, service = "RAISEREG")
 })
 #> # 5min FCAS prices, NSW1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271050_0000000556326980.zip
-#> #          and 11 more files
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271130_0000000556331979.zip
+#> #          and 12 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:45 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 12 rows, 4 columns
 #> 
 #>         settlementdate regionid raiseregrrp intervention
-#> 1  2026-12-27 10:50:00     NSW1        4.65            0
-#> 2  2026-12-27 10:55:00     NSW1        2.38            0
-#> 3  2026-12-27 11:00:00     NSW1        2.64            0
-#> 4  2026-12-27 11:05:00     NSW1        2.40            0
-#> 5  2026-12-27 11:10:00     NSW1        2.40            0
-#> 6  2026-12-27 11:15:00     NSW1        2.40            0
-#> 7  2026-12-27 11:20:00     NSW1        2.64            0
-#> 8  2026-12-27 11:25:00     NSW1        4.65            0
-#> 9  2026-12-27 11:30:00     NSW1        4.65            0
-#> 10 2026-12-27 11:35:00     NSW1        1.05            0
+#> 1  2026-12-27 11:30:00     NSW1        4.65            0
+#> 2  2026-12-27 11:35:00     NSW1        1.05            0
+#> 3  2026-12-27 11:40:00     NSW1        1.05            0
+#> 4  2026-12-27 11:45:00     NSW1        1.05            0
+#> 5  2026-12-27 11:50:00     NSW1        2.00            0
+#> 6  2026-12-27 11:55:00     NSW1        2.34            0
+#> 7  2026-12-27 12:00:00     NSW1        2.34            0
+#> 8  2026-12-27 12:05:00     NSW1        2.00            0
+#> 9  2026-12-27 12:10:00     NSW1        2.00            0
+#> 10 2026-12-27 12:15:00     NSW1        2.00            0
 #> # ... 2 more rows
 options(op)
 # }

@@ -11,7 +11,7 @@ aemo_interconnector(flow = NULL, start, end, intervention = FALSE)
 
 ## Source
 
-AEMO, `DISPATCHINTERCONNECTORRES` table, from <https://nemweb.com.au>.
+AEMO, `DISPATCHINTERCONNECTORRES` table, from `nemweb.com.au`.
 
 ## Arguments
 
@@ -112,23 +112,23 @@ try({
   f[, c("settlementdate", "meteredmwflow", "exportlimit", "importlimit")]
 })
 #> # Interconnector flows, NSW1-QLD1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271050_0000000556326980.zip
-#> #          and 11 more files
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271130_0000000556331979.zip
+#> #          and 12 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:45 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 12 rows, 4 columns
 #> 
 #>         settlementdate meteredmwflow exportlimit importlimit
-#> 1  2026-12-27 10:50:00    -1093.6875    941.6176   -949.1588
-#> 2  2026-12-27 10:55:00     -890.5938    950.0000   -910.8995
-#> 3  2026-12-27 11:00:00     -890.3906    950.0000   -739.2297
-#> 4  2026-12-27 11:05:00     -891.0000    950.0000   -749.6385
-#> 5  2026-12-27 11:10:00     -810.2891    950.0000   -858.2336
-#> 6  2026-12-27 11:15:00     -948.7969    950.0000   -768.0686
-#> 7  2026-12-27 11:20:00     -737.1875    950.0000   -739.2136
-#> 8  2026-12-27 11:25:00     -782.0938    950.0000   -849.8996
-#> 9  2026-12-27 11:30:00     -888.2969    950.0000   -853.4306
-#> 10 2026-12-27 11:35:00     -939.0938    950.0000   -775.2596
+#> 1  2026-12-27 11:30:00     -888.2969    950.0000   -853.4306
+#> 2  2026-12-27 11:35:00     -939.0938    950.0000   -775.2596
+#> 3  2026-12-27 11:40:00     -644.1953    912.3320   -985.2486
+#> 4  2026-12-27 11:45:00     -843.0000    940.5055   -981.3853
+#> 5  2026-12-27 11:50:00    -1144.5938    950.0000   -980.0765
+#> 6  2026-12-27 11:55:00    -1034.9844    876.7636   -994.4652
+#> 7  2026-12-27 12:00:00     -916.4922    854.6856  -1033.8387
+#> 8  2026-12-27 12:05:00     -923.4922    941.8352   -906.6554
+#> 9  2026-12-27 12:10:00     -907.6953    731.7466  -1090.3613
+#> 10 2026-12-27 12:15:00     -884.5938    854.6984   -949.3287
 #> # ... 2 more rows
 options(op)
 # }

@@ -18,7 +18,7 @@ aemo_dispatch_units(
 ## Source
 
 AEMO, `DISPATCH_UNIT_SCADA` and `DISPATCHLOAD` tables, from
-<https://nemweb.com.au>.
+`nemweb.com.au`.
 
 ## Arguments
 
@@ -130,30 +130,30 @@ try({
   now <- Sys.time()
   aemo_dispatch_units("BW01", now - 3600, now)
 })
-#> Downloading 13 files from NEMweb (56.5 KB).
-#> Reading NEMweb files ■■■■■■■■                          23% | ETA:  5s
-#> Reading NEMweb files ■■■■■■■■■■■■■■■                   46% | ETA:  5s
-#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■               62% | ETA:  4s
+#> Downloading 12 files from NEMweb (52.3 KB).
+#> Reading NEMweb files ■■■■■■■■■                         25% | ETA:  4s
+#> Reading NEMweb files ■■■■■■■■■■■■■                     42% | ETA:  5s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■             67% | ETA:  3s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■     92% | ETA:  1s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
 #> # Unit output
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/Dispatch_SCADA/PUBLIC_DISPATCHSCADA_202612271045_0000000556326459.zip
-#> #          and 12 more files
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/Dispatch_SCADA/PUBLIC_DISPATCHSCADA_202612271130_0000000556331984.zip
+#> #          and 11 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:45 UTC
+#> # Read:    2026-12-27 02:26 UTC
 #> # 12 rows, 3 columns
 #> 
 #>         settlementdate duid scadavalue
-#> 1  2026-12-27 10:45:00 BW01   259.6353
-#> 2  2026-12-27 10:50:00 BW01   260.2945
-#> 3  2026-12-27 10:55:00 BW01   264.2008
-#> 4  2026-12-27 11:00:00 BW01   263.1754
-#> 5  2026-12-27 11:05:00 BW01   262.4430
-#> 6  2026-12-27 11:10:00 BW01   270.2800
-#> 7  2026-12-27 11:15:00 BW01   260.0992
-#> 8  2026-12-27 11:20:00 BW01   258.9517
-#> 9  2026-12-27 11:25:00 BW01   269.7673
-#> 10 2026-12-27 11:30:00 BW01   266.8376
+#> 1  2026-12-27 11:30:00 BW01   266.8376
+#> 2  2026-12-27 11:35:00 BW01   264.4450
+#> 3  2026-12-27 11:40:00 BW01   264.1276
+#> 4  2026-12-27 11:45:00 BW01   258.5367
+#> 5  2026-12-27 11:50:00 BW01   265.9342
+#> 6  2026-12-27 11:55:00 BW01   268.7663
+#> 7  2026-12-27 12:00:00 BW01   262.0523
+#> 8  2026-12-27 12:05:00 BW01   260.8560
+#> 9  2026-12-27 12:10:00 BW01   258.6587
+#> 10 2026-12-27 12:15:00 BW01   259.6109
 #> # ... 2 more rows
 options(op)
 # }

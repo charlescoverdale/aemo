@@ -14,8 +14,8 @@ aemo_outages(start, end, equipment_id = NULL, region = NULL, withdrawn = FALSE)
 ## Source
 
 AEMO, `NETWORK_OUTAGEDETAIL`, `NETWORK_SUBSTATIONDETAIL` and
-`NETWORK_EQUIPMENTDETAIL` tables, from <https://nemweb.com.au>. The full
-list, back to 2003, is one file of about 25 MB.
+`NETWORK_EQUIPMENTDETAIL` tables, from `nemweb.com.au`. The full list,
+back to 2003, is one file of about 25 MB.
 
 ## Arguments
 
@@ -153,7 +153,7 @@ try({
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23NETWORK_OUTAGEDETAIL%23FILE01%23202611010000.zip
 #> #          and 1 more file
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:46 UTC
+#> # Read:    2026-12-27 02:27 UTC
 #> # 8 rows, 3 columns
 #> 
 #>              starttime             endtime                          equipment

@@ -18,7 +18,7 @@ aemo_rooftop_pv(
 ## Source
 
 AEMO, `ROOFTOP_PV_ACTUAL` and `ROOFTOP_PV_FORECAST` tables, from
-<https://nemweb.com.au>.
+`nemweb.com.au`.
 
 ## Arguments
 
@@ -103,31 +103,32 @@ try({
 })
 #> Downloading 22 files from NEMweb (10.5 KB).
 #> Reading NEMweb files ■■■■                               9% | ETA: 12s
-#> Reading NEMweb files ■■■■■■                            18% | ETA: 12s
+#> Reading NEMweb files ■■■■■                             14% | ETA: 15s
 #> Reading NEMweb files ■■■■■■■■■                         27% | ETA: 13s
-#> Reading NEMweb files ■■■■■■■■■■■■■■■                   45% | ETA: 10s
+#> Reading NEMweb files ■■■■■■■■■■■■■                     41% | ETA: 12s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■                 55% | ETA:  9s
-#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■           73% | ETA:  6s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■             68% | ETA:  7s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■        82% | ETA:  4s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■    95% | ETA:  1s
 #> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
 #> # Rooftop solar actuals, NSW1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_ROOFTOP_PV_ACTUAL_MEASUREMENT_20261227063000_0000000556296342.zip
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_ROOFTOP_PV_ACTUAL_MEASUREMENT_20261227070000_0000000556299695.zip
 #> #          and 21 more files
 #> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:46 UTC
+#> # Read:    2026-12-27 02:28 UTC
 #> # 11 rows, 5 columns
 #> 
 #>         settlementdate regionid    power        type qi
-#> 1  2026-12-27 06:00:00     NSW1  570.459 MEASUREMENT  1
-#> 2  2026-12-27 06:30:00     NSW1 1158.553 MEASUREMENT  1
-#> 3  2026-12-27 07:00:00     NSW1 1842.711 MEASUREMENT  1
-#> 4  2026-12-27 07:30:00     NSW1 2458.637 MEASUREMENT  1
-#> 5  2026-12-27 08:00:00     NSW1 2825.593 MEASUREMENT  1
-#> 6  2026-12-27 08:30:00     NSW1 3433.195 MEASUREMENT  1
-#> 7  2026-12-27 09:00:00     NSW1 4241.295 MEASUREMENT  1
-#> 8  2026-12-27 09:30:00     NSW1 5143.529 MEASUREMENT  1
-#> 9  2026-12-27 10:00:00     NSW1 5562.454 MEASUREMENT  1
-#> 10 2026-12-27 10:30:00     NSW1 5779.584 MEASUREMENT  1
+#> 1  2026-12-27 06:30:00     NSW1 1158.553 MEASUREMENT  1
+#> 2  2026-12-27 07:00:00     NSW1 1842.711 MEASUREMENT  1
+#> 3  2026-12-27 07:30:00     NSW1 2458.637 MEASUREMENT  1
+#> 4  2026-12-27 08:00:00     NSW1 2825.593 MEASUREMENT  1
+#> 5  2026-12-27 08:30:00     NSW1 3433.195 MEASUREMENT  1
+#> 6  2026-12-27 09:00:00     NSW1 4241.295 MEASUREMENT  1
+#> 7  2026-12-27 09:30:00     NSW1 5143.529 MEASUREMENT  1
+#> 8  2026-12-27 10:00:00     NSW1 5562.454 MEASUREMENT  1
+#> 9  2026-12-27 10:30:00     NSW1 5779.584 MEASUREMENT  1
+#> 10 2026-12-27 11:00:00     NSW1 5847.018 MEASUREMENT  1
 #> # ... 1 more row
 options(op)
 # }
