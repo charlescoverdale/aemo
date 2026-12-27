@@ -18,7 +18,7 @@
 #'   }
 #'   An empty folder gives no rows.
 #'
-#' @source AEMO NEMweb, <https://nemweb.com.au>.
+#' @source AEMO NEMweb, `nemweb.com.au`.
 #'
 #' @family low-level
 #' @export

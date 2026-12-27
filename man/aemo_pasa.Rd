@@ -5,7 +5,7 @@
 \title{Outlook for supply and reserves (PASA)}
 \source{
 AEMO, \code{STPASA_REGIONSOLUTION} and \code{MTPASA_REGIONRESULT} tables,
-from \url{https://nemweb.com.au}.
+from \code{nemweb.com.au}.
 }
 \usage{
 aemo_pasa(

@@ -5,7 +5,7 @@
 \title{Offers from generators, batteries and loads}
 \source{
 AEMO, \code{BIDDAYOFFER_D} and \code{BIDPEROFFER_D} tables, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_bids(

@@ -45,7 +45,7 @@
 #'   }
 #'
 #' @source AEMO, `MARKETNOTICEDATA` table and market notice reports, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family dispatch
 #' @export

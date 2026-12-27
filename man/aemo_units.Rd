@@ -5,7 +5,7 @@
 \title{Generating units, batteries and loads}
 \source{
 AEMO, \code{DUDETAILSUMMARY}, \code{DUDETAIL}, \code{DUALLOC}, \code{GENUNITS},
-\code{STATION} and \code{PARTICIPANT} tables, from \url{https://nemweb.com.au}.
+\code{STATION} and \code{PARTICIPANT} tables, from \code{nemweb.com.au}.
 }
 \usage{
 aemo_units(as_of = NULL)

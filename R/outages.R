@@ -57,7 +57,7 @@
 #'   }
 #'
 #' @source AEMO, `NETWORK_OUTAGEDETAIL`, `NETWORK_SUBSTATIONDETAIL` and
-#'   `NETWORK_EQUIPMENTDETAIL` tables, from <https://nemweb.com.au>. The full
+#'   `NETWORK_EQUIPMENTDETAIL` tables, from `nemweb.com.au`. The full
 #'   list, back to 2003, is one file of about 25 MB.
 #'
 #' @family dispatch

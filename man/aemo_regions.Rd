@@ -4,7 +4,7 @@
 \alias{aemo_regions}
 \title{Regions of the National Electricity Market}
 \source{
-AEMO, \code{REGION} table, from \url{https://nemweb.com.au}. Dates:
+AEMO, \code{REGION} table, from \code{nemweb.com.au}. Dates:
 Australian Energy Regulator (2008), \emph{State of the energy market 2008},
 chapter 2; AEMO (2024), \emph{Interconnector Capabilities}.
 }

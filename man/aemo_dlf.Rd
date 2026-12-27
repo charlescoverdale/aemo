@@ -4,7 +4,7 @@
 \alias{aemo_dlf}
 \title{Distribution loss factors of units}
 \source{
-AEMO, \code{DUDETAILSUMMARY} table, from \url{https://nemweb.com.au}.
+AEMO, \code{DUDETAILSUMMARY} table, from \code{nemweb.com.au}.
 }
 \usage{
 aemo_dlf(year = NULL, connection_point_id = NULL, duid = NULL)

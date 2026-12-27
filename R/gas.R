@@ -45,7 +45,7 @@
 #'   }
 #'
 #' @source AEMO, reports INT651 and INT657 (Short Term Trading Market) and
-#'   INT310 (Victoria), from <https://nemweb.com.au>. Column meanings are from
+#'   INT310 (Victoria), from `nemweb.com.au`. Column meanings are from
 #'   AEMO's *STTM Reports Specifications*, version 18 (2019).
 #'
 #' @family gas

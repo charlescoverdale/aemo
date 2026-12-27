@@ -6,7 +6,7 @@
 \source{
 AEMO, \code{SET_ENERGY_REGION_SUMMARY}, \code{SETIRSURPLUS},
 \code{SETFCASREGIONRECOVERY} and \code{SET_ANCILLARY_SUMMARY} tables, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_settlement(

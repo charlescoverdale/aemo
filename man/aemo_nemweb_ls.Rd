@@ -4,7 +4,7 @@
 \alias{aemo_nemweb_ls}
 \title{List files in a NEMweb folder}
 \source{
-AEMO NEMweb, \url{https://nemweb.com.au}.
+AEMO NEMweb, \code{nemweb.com.au}.
 }
 \usage{
 aemo_nemweb_ls(path)

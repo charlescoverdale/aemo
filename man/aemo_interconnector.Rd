@@ -5,7 +5,7 @@
 \title{Interconnector flows}
 \source{
 AEMO, \code{DISPATCHINTERCONNECTORRES} table, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_interconnector(flow = NULL, start, end, intervention = FALSE)

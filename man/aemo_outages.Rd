@@ -5,7 +5,7 @@
 \title{Planned outages on the transmission network}
 \source{
 AEMO, \code{NETWORK_OUTAGEDETAIL}, \code{NETWORK_SUBSTATIONDETAIL} and
-\code{NETWORK_EQUIPMENTDETAIL} tables, from \url{https://nemweb.com.au}. The full
+\code{NETWORK_EQUIPMENTDETAIL} tables, from \code{nemweb.com.au}. The full
 list, back to 2003, is one file of about 25 MB.
 }
 \usage{

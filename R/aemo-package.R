@@ -31,7 +31,7 @@
 #' - `aemo.throttle_delay`: seconds between requests, set by [aemo_throttle()].
 #'
 #' @section Data source:
-#' AEMO publishes the files on NEMweb, <https://nemweb.com.au>, under its
+#' AEMO publishes the files on NEMweb, <https://nemweb.com.au/Reports/Current/>, under its
 #' [copyright permissions](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions).
 #' This package is not made or endorsed by AEMO.
 #'

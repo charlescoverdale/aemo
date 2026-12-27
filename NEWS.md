@@ -70,6 +70,9 @@ for anything that matters, run it again.
 
 ## Other changes you may notice
 
+* Links to NEMweb open its folder of current files. The site's bare address now
+  redirects to a page on AEMO's website.
+
 * **Periods.** `start` and `end` now give the intervals that end after `start`,
   up to and including `end`. Before, the interval that ended at `start` was
   included, so an hour had 13 five-minute prices.

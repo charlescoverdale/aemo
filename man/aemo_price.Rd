@@ -5,7 +5,7 @@
 \title{Wholesale electricity prices}
 \source{
 AEMO, \code{DISPATCHPRICE} and \code{TRADINGPRICE} tables, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_price(

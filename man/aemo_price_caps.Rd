@@ -5,7 +5,7 @@
 \title{Market price cap, floor and cumulative price threshold}
 \source{
 AEMO, \code{MARKET_PRICE_THRESHOLDS} and \code{REGIONAPCINTERVALS} tables,
-from \url{https://nemweb.com.au}. The start of the AUD 300 administered cap is
+from \code{nemweb.com.au}. The start of the AUD 300 administered cap is
 from the \href{https://www.aemc.gov.au/markets-reviews-advice/determination-of-schedule-for-the-administered-pri}{AEMC's 2008 determination}.
 AEMO's \href{https://www.aemo.com.au/-/media/files/electricity/nem/security_and_reliability/dispatch/policy_and_process/guide-to-administered-pricing.pdf}{guide to administered pricing}
 explains how the threshold works.

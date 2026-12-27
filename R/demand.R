@@ -51,7 +51,7 @@
 #'   Neither is included in `demand_mw`.
 #'
 #' @source AEMO, `DISPATCHREGIONSUM` and `DEMANDOPERATIONALACTUAL` tables and
-#'   operational demand reports, from <https://nemweb.com.au>. Definitions:
+#'   operational demand reports, from `nemweb.com.au`. Definitions:
 #'   AEMO (2024), *Demand Terms in EMMS Data Model*.
 #'
 #' @family demand

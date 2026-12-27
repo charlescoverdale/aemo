@@ -4,7 +4,7 @@
 \alias{aemo_fcas_enablement}
 \title{FCAS amounts enabled for each unit}
 \source{
-AEMO, \code{DISPATCHLOAD} table, from \url{https://nemweb.com.au}.
+AEMO, \code{DISPATCHLOAD} table, from \code{nemweb.com.au}.
 }
 \usage{
 aemo_fcas_enablement(

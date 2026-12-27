@@ -5,7 +5,7 @@
 \title{Companies and the units they are registered for}
 \source{
 AEMO, \code{PARTICIPANT} table and those in \code{\link[=aemo_units]{aemo_units()}}, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_participants(as_of = NULL)

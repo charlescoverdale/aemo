@@ -4,7 +4,7 @@
 \alias{aemo_constraints}
 \title{Constraints that bound in dispatch}
 \source{
-AEMO, \code{DISPATCHCONSTRAINT} table, from \url{https://nemweb.com.au}.
+AEMO, \code{DISPATCHCONSTRAINT} table, from \code{nemweb.com.au}.
 }
 \usage{
 aemo_constraints(

@@ -68,7 +68,7 @@
 #'
 #' @source AEMO, `SET_ENERGY_REGION_SUMMARY`, `SETIRSURPLUS`,
 #'   `SETFCASREGIONRECOVERY` and `SET_ANCILLARY_SUMMARY` tables, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family reference
 #' @export

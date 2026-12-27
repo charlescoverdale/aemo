@@ -51,7 +51,7 @@
 #'   When AEMO intervenes in the market, the figures are from the pricing run.
 #'
 #' @source AEMO, `PREDISPATCHPRICE`, `PREDISPATCHREGIONSUM` and
-#'   `P5MIN_REGIONSOLUTION` tables, from <https://nemweb.com.au>.
+#'   `P5MIN_REGIONSOLUTION` tables, from `nemweb.com.au`.
 #'
 #' @family forecasts
 #' @export
@@ -155,7 +155,7 @@ aemo_predispatch <- function(region, start = NULL, end = NULL,
 #'   the 10th, 50th and 90th percentiles of the capacity available.
 #'
 #' @source AEMO, `STPASA_REGIONSOLUTION` and `MTPASA_REGIONRESULT` tables,
-#'   from <https://nemweb.com.au>.
+#'   from `nemweb.com.au`.
 #'
 #' @family forecasts
 #' @export

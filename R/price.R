@@ -70,7 +70,7 @@ AEMO_FCAS_SERVICES <- c(
 #'   `marketsuspendedflag` and `price_status`, as published.
 #'
 #' @source AEMO, `DISPATCHPRICE` and `TRADINGPRICE` tables, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family price
 #' @export
@@ -228,7 +228,7 @@ aemo_mean_30min <- function(df, values) {
 #'   and `intervention`.
 #'
 #' @seealso [aemo_fcas_enablement()] for the amounts each unit provided.
-#' @source AEMO, `DISPATCHPRICE` table, from <https://nemweb.com.au>.
+#' @source AEMO, `DISPATCHPRICE` table, from `nemweb.com.au`.
 #' @family price
 #' @export
 #' @examples

@@ -37,7 +37,7 @@
 #'   }
 #'
 #' @source AEMO, `DISPATCHINTERCONNECTORRES` table, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family dispatch
 #' @export

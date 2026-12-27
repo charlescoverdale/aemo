@@ -48,7 +48,7 @@ stopping to ask you to shorten it. The default is 500.
 
 \section{Data source}{
 
-AEMO publishes the files on NEMweb, \url{https://nemweb.com.au}, under its
+AEMO publishes the files on NEMweb, \url{https://nemweb.com.au/Reports/Current/}, under its
 \href{https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions}{copyright permissions}.
 This package is not made or endorsed by AEMO.
 }

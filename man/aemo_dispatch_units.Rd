@@ -5,7 +5,7 @@
 \title{Output of each generating unit}
 \source{
 AEMO, \code{DISPATCH_UNIT_SCADA} and \code{DISPATCHLOAD} tables, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_dispatch_units(

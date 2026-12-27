@@ -65,7 +65,7 @@
 #'   `enablementmin`, `enablementmax`, `lowbreakpoint` and `highbreakpoint`.
 #'
 #' @source AEMO, `BIDDAYOFFER_D` and `BIDPEROFFER_D` tables, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family dispatch
 #' @export

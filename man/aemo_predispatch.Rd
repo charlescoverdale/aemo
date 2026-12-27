@@ -5,7 +5,7 @@
 \title{Price and demand forecasts}
 \source{
 AEMO, \code{PREDISPATCHPRICE}, \code{PREDISPATCHREGIONSUM} and
-\code{P5MIN_REGIONSOLUTION} tables, from \url{https://nemweb.com.au}.
+\code{P5MIN_REGIONSOLUTION} tables, from \code{nemweb.com.au}.
 }
 \usage{
 aemo_predispatch(

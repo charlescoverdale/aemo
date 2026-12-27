@@ -46,7 +46,7 @@
 #'   }
 #'
 #' @source AEMO, `DISPATCH_UNIT_SCADA` and `DISPATCHLOAD` tables, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family dispatch
 #' @export
@@ -122,7 +122,7 @@ aemo_unit_solution <- function(duid, start, end, intervention) {
 #'   `NA` before 9 October 2023.
 #'
 #' @seealso [aemo_fcas()] for prices.
-#' @source AEMO, `DISPATCHLOAD` table, from <https://nemweb.com.au>.
+#' @source AEMO, `DISPATCHLOAD` table, from `nemweb.com.au`.
 #' @family dispatch
 #' @export
 #' @examples

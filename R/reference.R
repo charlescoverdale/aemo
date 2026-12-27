@@ -19,7 +19,7 @@
 #'   }
 #'   A sixth region, Snowy (`SNOWY1`), was abolished on 1 July 2008.
 #'
-#' @source AEMO, `REGION` table, from <https://nemweb.com.au>. Dates:
+#' @source AEMO, `REGION` table, from `nemweb.com.au`. Dates:
 #'   Australian Energy Regulator (2008), *State of the energy market 2008*,
 #'   chapter 2; AEMO (2024), *Interconnector Capabilities*.
 #'
@@ -69,7 +69,7 @@ aemo_regions <- function() {
 #'   2026.
 #'
 #' @source AEMO, `INTERCONNECTOR` and `DISPATCHINTERCONNECTORRES` tables, from
-#'   <https://nemweb.com.au>, and AEMO (2024), *Interconnector Capabilities*.
+#'   `nemweb.com.au`, and AEMO (2024), *Interconnector Capabilities*.
 #'
 #' @family reference
 #' @export
@@ -143,7 +143,7 @@ aemo_interconnectors <- function() {
 #'   }
 #'
 #' @source AEMO, `DUDETAILSUMMARY`, `DUDETAIL`, `DUALLOC`, `GENUNITS`,
-#'   `STATION` and `PARTICIPANT` tables, from <https://nemweb.com.au>.
+#'   `STATION` and `PARTICIPANT` tables, from `nemweb.com.au`.
 #'
 #' @family reference
 #' @export
@@ -202,7 +202,7 @@ aemo_units <- function(as_of = NULL) {
 #'   group can have several names.
 #'
 #' @source AEMO, `PARTICIPANT` table and those in [aemo_units()], from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family reference
 #' @export

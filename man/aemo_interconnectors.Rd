@@ -5,7 +5,7 @@
 \title{Interconnectors between regions}
 \source{
 AEMO, \code{INTERCONNECTOR} and \code{DISPATCHINTERCONNECTORRES} tables, from
-\url{https://nemweb.com.au}, and AEMO (2024), \emph{Interconnector Capabilities}.
+\code{nemweb.com.au}, and AEMO (2024), \emph{Interconnector Capabilities}.
 }
 \usage{
 aemo_interconnectors()

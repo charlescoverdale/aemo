@@ -5,7 +5,7 @@
 \title{Rooftop solar output}
 \source{
 AEMO, \code{ROOFTOP_PV_ACTUAL} and \code{ROOFTOP_PV_FORECAST} tables, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_rooftop_pv(

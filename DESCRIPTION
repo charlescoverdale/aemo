@@ -5,7 +5,7 @@ Authors@R:
     person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
       comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Reads the public files of the Australian Energy Market
-    Operator (AEMO) from 'NEMweb' <https://nemweb.com.au> into data
+    Operator (AEMO) from 'NEMweb' <https://nemweb.com.au/Reports/Current/> into data
     frames: wholesale electricity and ancillary service prices, demand,
     generator output, interconnector flows, network constraints, rooftop
     solar, bids, forecasts, settlement, outages, market notices and

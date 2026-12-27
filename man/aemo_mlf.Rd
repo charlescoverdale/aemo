@@ -6,7 +6,7 @@
 \source{
 AEMO, daily marginal loss factor reports (from 2020-21), and the
 \code{TRANSMISSIONLOSSFACTOR} and \code{DUDETAILSUMMARY} tables, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_mlf(year = NULL, duid = NULL)

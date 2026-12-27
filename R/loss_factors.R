@@ -39,7 +39,7 @@
 #'
 #' @source AEMO, daily marginal loss factor reports (from 2020-21), and the
 #'   `TRANSMISSIONLOSSFACTOR` and `DUDETAILSUMMARY` tables, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @references
 #' AEMO (2012). *Treatment of Loss Factors in the National Electricity
@@ -100,7 +100,7 @@ aemo_mlf <- function(year = NULL, duid = NULL) {
 #'   factor changed during the year: `financial_year`, `connectionpointid`,
 #'   `duid`, `regionid`, `dlf` and `effectivedate`.
 #'
-#' @source AEMO, `DUDETAILSUMMARY` table, from <https://nemweb.com.au>.
+#' @source AEMO, `DUDETAILSUMMARY` table, from `nemweb.com.au`.
 #'
 #' @references
 #' AEMO (2012). *Treatment of Loss Factors in the National Electricity

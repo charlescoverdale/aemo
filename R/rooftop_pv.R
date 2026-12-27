@@ -33,7 +33,7 @@
 #'   }
 #'
 #' @source AEMO, `ROOFTOP_PV_ACTUAL` and `ROOFTOP_PV_FORECAST` tables, from
-#'   <https://nemweb.com.au>.
+#'   `nemweb.com.au`.
 #'
 #' @family demand
 #' @export

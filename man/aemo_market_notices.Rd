@@ -5,7 +5,7 @@
 \title{Market notices}
 \source{
 AEMO, \code{MARKETNOTICEDATA} table and market notice reports, from
-\url{https://nemweb.com.au}.
+\code{nemweb.com.au}.
 }
 \usage{
 aemo_market_notices(start, end, notice_type = NULL, region = NULL)

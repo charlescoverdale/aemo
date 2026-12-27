@@ -40,7 +40,7 @@
 #'     \item{intervention}{0 for the pricing run, 1 for the physical run.}
 #'   }
 #'
-#' @source AEMO, `DISPATCHCONSTRAINT` table, from <https://nemweb.com.au>.
+#' @source AEMO, `DISPATCHCONSTRAINT` table, from `nemweb.com.au`.
 #'
 #' @seealso [aemo_gencon()] for what each constraint means, and
 #'   [aemo_spd_constraints()] for the terms in it.

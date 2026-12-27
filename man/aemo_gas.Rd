@@ -5,7 +5,7 @@
 \title{Gas prices}
 \source{
 AEMO, reports INT651 and INT657 (Short Term Trading Market) and
-INT310 (Victoria), from \url{https://nemweb.com.au}. Column meanings are from
+INT310 (Victoria), from \code{nemweb.com.au}. Column meanings are from
 AEMO's \emph{STTM Reports Specifications}, version 18 (2019).
 }
 \usage{

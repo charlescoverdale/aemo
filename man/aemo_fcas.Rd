@@ -4,7 +4,7 @@
 \alias{aemo_fcas}
 \title{Frequency control ancillary services (FCAS) prices}
 \source{
-AEMO, \code{DISPATCHPRICE} table, from \url{https://nemweb.com.au}.
+AEMO, \code{DISPATCHPRICE} table, from \code{nemweb.com.au}.
 }
 \usage{
 aemo_fcas(region, start, end, service = NULL, intervention = FALSE)

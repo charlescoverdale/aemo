@@ -5,7 +5,7 @@
 \title{Regional electricity demand}
 \source{
 AEMO, \code{DISPATCHREGIONSUM} and \code{DEMANDOPERATIONALACTUAL} tables and
-operational demand reports, from \url{https://nemweb.com.au}. Definitions:
+operational demand reports, from \code{nemweb.com.au}. Definitions:
 AEMO (2024), \emph{Demand Terms in EMMS Data Model}.
 }
 \usage{

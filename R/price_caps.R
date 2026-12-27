@@ -25,7 +25,7 @@
 #'   `administered_price_floor_aud_per_mwh`.
 #'
 #' @source AEMO, `MARKET_PRICE_THRESHOLDS` and `REGIONAPCINTERVALS` tables,
-#'   from <https://nemweb.com.au>. The start of the AUD 300 administered cap is
+#'   from `nemweb.com.au`. The start of the AUD 300 administered cap is
 #'   from the [AEMC's 2008 determination](https://www.aemc.gov.au/markets-reviews-advice/determination-of-schedule-for-the-administered-pri).
 #'   AEMO's [guide to administered pricing](https://www.aemo.com.au/-/media/files/electricity/nem/security_and_reliability/dispatch/policy_and_process/guide-to-administered-pricing.pdf)
 #'   explains how the threshold works.
