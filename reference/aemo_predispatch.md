@@ -1,76 +1,114 @@
-# Price and demand forecasts (P5MIN, PREDISPATCH)
+# Price and demand forecasts
 
-Returns AEMO's forecast prices and demand for a NEM region. Two
-horizons:
-
-- `"p5min"`: 5-minute-ahead forecast, 12 intervals ahead, published
-  every 5 minutes.
-
-- `"predispatch"`: 40-hour-ahead predispatch at 30-minute resolution,
-  published every 30 minutes.
+AEMO's forecasts of price or demand in each region, from the runs you
+choose.
 
 ## Usage
 
 ``` r
 aemo_predispatch(
   region,
-  start,
-  end,
+  start = NULL,
+  end = NULL,
   horizon = c("predispatch", "p5min"),
-  run_datetime = NULL
+  run_datetime = NULL,
+  measure = c("price", "demand")
 )
 ```
+
+## Source
+
+AEMO, `PREDISPATCHPRICE`, `PREDISPATCHREGIONSUM` and
+`P5MIN_REGIONSOLUTION` tables, from <https://nemweb.com.au>.
 
 ## Arguments
 
 - region:
 
-  NEM region code.
+  One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`.
+  `NULL` gives all five.
 
 - start, end:
 
-  Window of forecast run-times.
+  Which runs: those with `start < run_datetime <= end`, in market time.
+  Leave both out for the newest run.
 
 - horizon:
 
-  One of `"predispatch"` (default) or `"p5min"`.
+  `"predispatch"` (default) or `"p5min"`. See **Horizons**.
 
 - run_datetime:
 
-  Optional character or `POSIXct`. A specific `RUN_DATETIME` to pin to.
-  `NULL` (default) returns every vintage issued in `[start, end]`.
+  One run, by its label, such as `"2026-11-15 15:00"`. `start` and `end`
+  are then not needed.
+
+- measure:
+
+  `"price"` (default) or `"demand"`.
 
 ## Value
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame sorted by run, interval and region, with
+`run_datetime`, `interval_datetime`, `regionid`, and:
 
-## Details
+- `measure = "price"`:
 
-The 7-day predispatch publication was retired when 5-minute settlement
-commenced; for longer horizons use
+  `rrp`, the forecast price in AUD per MWh, and the FCAS prices such as
+  `raiseregrrp` in AUD per MW per hour, as in
+  [`aemo_fcas()`](https://charlescoverdale.github.io/aemo/reference/aemo_fcas.md).
+
+- `measure = "demand"`:
+
+  `demand_mw`, forecast total demand, and the columns that follow it in
+  [`aemo_demand()`](https://charlescoverdale.github.io/aemo/reference/aemo_demand.md)
+  with `measure = "total"`.
+
+When AEMO intervenes in the market, the figures are from the pricing
+run.
+
+## Runs and times
+
+AEMO issues a new forecast every half-hour (`"predispatch"`) or every
+five minutes (`"p5min"`). Each row has two times:
+
+- `run_datetime`:
+
+  The run the forecast comes from. Runs are labelled by the end of their
+  first interval, so they come out before the time in the label: the
+  half-hourly run labelled 09:00 is published at about 08:31.
+
+- `interval_datetime`:
+
+  The end of the interval that is forecast.
+
+`start` and `end` select runs by `run_datetime`. The intervals forecast
+reach well past `end`. To compare forecasts with what happened, join
+`interval_datetime` to `settlementdate` from
+[`aemo_price()`](https://charlescoverdale.github.io/aemo/reference/aemo_price.md)
+or
+[`aemo_demand()`](https://charlescoverdale.github.io/aemo/reference/aemo_demand.md).
+
+## Horizons
+
+- `"predispatch"`:
+
+  Half-hour intervals to the end of the last market day for which offers
+  have closed. That is 32 to 79 intervals (16 to 39.5 hours), depending
+  on the time of day.
+
+- `"p5min"`:
+
+  Twelve five-minute intervals, the next hour.
+
+For days and years ahead see
 [`aemo_pasa()`](https://charlescoverdale.github.io/aemo/reference/aemo_pasa.md).
 
-**Vintages.** PREDISPATCH and P5MIN forecasts are re-issued every 30 or
-5 minutes respectively. Every vintage is archived by its `RUN_DATETIME`.
-By default (`run_datetime = NULL`) this function returns all vintages
-whose *file* timestamp falls in `[start, end]`, i.e. all the forecasts
-*issued* during the window. The `periodid` / `datetime` columns on the
-returned rows give each forecast's *target* time.
-
-For forecast-error research (comparing a forecast vintage against the
-realised dispatch) pass `run_datetime` to pin a specific vintage:
-
-    # The PREDISPATCH run issued at 15:00 on 1 June 2024 --
-    # 80 half-hour-ahead rows covering 15:30 out to 31:30 hours.
-    v <- aemo_predispatch("NSW1", start = "2024-06-01", end = "2024-06-02",
-                          run_datetime = "2024-06-01 15:00")
-
-This is the vintage-aware pattern used in Prakash (2023) *NEMSEER* (JOSS
-8(92) 5883).
+A month of half-hourly price forecasts is one file of about 5 MB; a
+month of demand forecasts or of five-minute forecasts is about 50 MB.
 
 ## See also
 
-Other forecast:
+Other forecasts:
 [`aemo_pasa()`](https://charlescoverdale.github.io/aemo/reference/aemo_pasa.md)
 
 ## Examples
@@ -79,49 +117,23 @@ Other forecast:
 # \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  now <- Sys.time()
-  p <- aemo_predispatch("NSW1", start = now - 3600, end = now)
-  head(p)
+  # The newest run
+  p <- aemo_predispatch("NSW1")
+  head(p[, c("run_datetime", "interval_datetime", "rrp")])
 })
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
+#> # Price forecasts, half-hourly, NSW1
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBLIC_PREDISPATCHIS_202612271200_20261227113121.zip
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:46 UTC
+#> # 6 rows, 3 columns
 #> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/PredispatchIS_Reports/PUBL…
-#> 
-#> # aemo_tbl: AEMO predispatch NSW1
-#> # Source:   https://nemweb.com.au
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:25 UTC 
-#> # Rows: 3  Cols: 20
-#> 
-#>   predispatchseqno runno solutionstatus spdversion nonphysicallosses
-#> 1       2026122647     1              2       <NA>                 0
-#> 2       2026122648     1              2       <NA>                 0
-#> 3       2026122701     1              2       <NA>                 0
-#>   totalobjective totalareagenviolation totalinterconnectorviolation
-#> 1     -365927449                     0                            0
-#> 2      -51139302                     0                            0
-#> 3     -310789168                     0                            0
-#>   totalgenericviolation totalramprateviolation totalunitmwcapacityviolation
-#> 1                    20                      0                            0
-#> 2                    20                      0                            0
-#> 3                    20                      0                            0
-#>   total5minviolation totalregviolation total6secviolation total60secviolation
-#> 1               <NA>              <NA>               <NA>                <NA>
-#> 2               <NA>              <NA>               <NA>                <NA>
-#> 3               <NA>              <NA>               <NA>                <NA>
-#>   totalasprofileviolation totalenergyconstrviolation totalenergyofferviolation
-#> 1                       0                          0                         0
-#> 2                       0                          0                         0
-#> 3                       0                          0                         0
-#>           lastchanged intervention
-#> 1 2026/12/27 03:01:48            0
-#> 2 2026/12/27 03:31:48            0
-#> 3 2026/12/27 04:01:39            0
+#>          run_datetime   interval_datetime      rrp
+#> 1 2026-12-27 12:00:00 2026-12-27 12:00:00  0.94769
+#> 2 2026-12-27 12:00:00 2026-12-27 12:30:00  0.41439
+#> 3 2026-12-27 12:00:00 2026-12-27 13:00:00 -3.38536
+#> 4 2026-12-27 12:00:00 2026-12-27 13:30:00 -6.51000
+#> 5 2026-12-27 12:00:00 2026-12-27 14:00:00 -6.78043
+#> 6 2026-12-27 12:00:00 2026-12-27 14:30:00 -6.23548
 options(op)
 # }
 ```

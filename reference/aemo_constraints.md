@@ -1,10 +1,10 @@
-# Binding transmission and system constraints
+# Constraints that bound in dispatch
 
-Returns the `DISPATCHCONSTRAINT` table from NEMweb: one row per binding
-(or near-binding) constraint per 5-minute dispatch interval. Each row
-records the constraint ID, the left-hand side (LHS) and right-hand side
-(RHS) values, the marginal value (shadow price on the constraint in
-AUD/MWh), and the violation degree if any.
+AEMO's dispatch run is held within limits on the network and on units,
+each written as a constraint. This returns the constraints that limited
+dispatch in each five minutes, with their shadow prices. It is the place
+to look when asking why a price was high, or why a wind farm was turned
+down.
 
 ## Usage
 
@@ -20,49 +20,90 @@ aemo_constraints(
 
 ## Source
 
-AEMO NEMweb DISPATCHIS_Reports, DISPATCHCONSTRAINT table.
+AEMO, `DISPATCHCONSTRAINT` table, from <https://nemweb.com.au>.
 
 ## Arguments
 
 - start, end:
 
-  Window (inclusive), character or POSIXct.
+  The period, as dates, date-times or text such as `"2026-11-15 14:30"`.
+  See **Times**.
 
 - constraint_id:
 
-  Optional character vector of constraint IDs (e.g. `"N>>N-NIL_1"`,
-  `"V::S_NIL_TBSE"`). `NULL` returns all binding constraints in the
-  window.
+  Optional. One or more constraint identifiers, exactly as AEMO writes
+  them. The default is all of them.
 
 - intervention:
 
-  Logical. Default `FALSE`.
+  Logical. When AEMO intervenes in the market it runs dispatch twice: a
+  pricing run, which sets the price, and a physical run, which sets what
+  units are told to do. `FALSE` (default) returns the pricing run.
+  `TRUE` returns both, told apart by the `intervention` column (0 for
+  pricing, 1 for physical). It applies to five-minute prices only.
 
 - min_marginal_value:
 
-  Numeric. Only return constraints with marginal value at or above this
-  threshold (AUD/MWh). `0` returns every row; the default of `0.01`
-  filters out near-zero shadow prices that are typically noise.
+  Smallest shadow price to keep, ignoring its sign. The default, 0.01,
+  keeps constraints that bound. `0` keeps every constraint AEMO
+  reported, about 1,000 in each interval.
 
 ## Value
 
-An `aemo_tbl` with columns `settlementdate`, `constraintid`, `rhs`,
-`marginalvalue`, `violationdegree`, `lhs`, plus the intervention flag.
+An `aemo_tbl` data frame sorted by time and constraint.
 
-## Details
+- settlementdate:
 
-This is the table that answers the question "why was the RRP so high at
-17:35?": the sum of marginal values across binding constraints at the
-Regional Reference Node equals the regional price component attributable
-to network limits.
+  End of the interval, in market time.
 
-Constraint equations and RHS terms (`GENCONDATA`, `GENCONSETINVOKE`) are
-published through MMSDM on a separate cadence and are not exposed
-directly by this function; use
-[`aemo_nemweb_download()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_download.md)
-on an MMSDM URL for those.
+- constraintid:
+
+  Constraint identifier.
+
+- marginalvalue:
+
+  Shadow price, AUD per MWh. See above.
+
+- rhs, lhs:
+
+  Right-hand side (the limit) and left-hand side.
+
+- violationdegree:
+
+  How far the limit was broken, MW.
+
+- genconid_effectivedate, genconid_versionno:
+
+  Which version of the definition was used.
+  [`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md)
+  looks it up.
+
+- intervention:
+
+  0 for the pricing run, 1 for the physical run.
+
+## Reading the shadow price
+
+`marginalvalue` is what one more MW on the right-hand side would have
+saved, in AUD per MWh. Its sign follows from the way the constraint is
+written: it is **negative or zero for `<=` constraints**, which most
+network limits are, positive or zero for `>=` constraints, such as
+ancillary service requirements, and either for `=` ones. Rank by
+`abs(marginalvalue)`. Values in the millions are penalty prices that the
+dispatch engine uses to keep to its most important limits; nobody pays
+them.
+
+## Download size
+
+The files hold every constraint, so this is one of the larger tables:
+about 6 MB for each day, or 180 MB for a month.
 
 ## See also
+
+[`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md)
+for what each constraint means, and
+[`aemo_spd_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_spd_constraints.md)
+for the terms in it.
 
 Other dispatch:
 [`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md),
@@ -72,7 +113,6 @@ Other dispatch:
 [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md),
 [`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md),
 [`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md),
-[`aemo_rooftop_pv()`](https://charlescoverdale.github.io/aemo/reference/aemo_rooftop_pv.md),
 [`aemo_spd_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_spd_constraints.md)
 
 ## Examples
@@ -82,78 +122,28 @@ Other dispatch:
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  c <- aemo_constraints(start = now - 3600, end = now)
-  head(c)
+  b <- aemo_constraints(now - 1800, now)
+  b <- b[order(-abs(b$marginalvalue)), ]
+  head(b[, c("settlementdate", "constraintid", "marginalvalue", "rhs")])
 })
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
+#> Downloading 7 files from NEMweb (140.5 KB).
+#> Reading NEMweb files ■■■■■■■■■■                        29% | ETA:  4s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■            71% | ETA:  2s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
+#> # Binding dispatch constraints
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271115_0000000556330135.zip
+#> #          and 6 more files
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:44 UTC
+#> # 6 rows, 4 columns
 #> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
-#> # aemo_tbl: AEMO dispatch constraints (shadow prices)
-#> # Source:   https://nemweb.com.au
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:23 UTC 
-#> # Rows: 6  Cols: 13
-#> 
-#>        settlementdate runno       constraintid dispatchinterval intervention
-#> 1 2026-12-27 03:25:00     1  F_I+NIL_APD_TL_L5      20261226281            0
-#> 2 2026-12-27 03:25:00     1  F_I+NIL_APD_TL_L6      20261226281            0
-#> 3 2026-12-27 03:25:00     1 F_I+NIL_APD_TL_L60      20261226281            0
-#> 4 2026-12-27 03:25:00     1      F_I+NIL_MG_R1      20261226281            0
-#> 5 2026-12-27 03:25:00     1      F_I+NIL_MG_R5      20261226281            0
-#> 6 2026-12-27 03:25:00     1      F_I+NIL_MG_R6      20261226281            0
-#>         rhs marginalvalue violationdegree         lastchanged duid
-#> 1 546.58031          0.01               0 2026/12/27 03:20:02 <NA>
-#> 2 400.83383          0.01               0 2026/12/27 03:20:02 <NA>
-#> 3  486.5649          0.01               0 2026/12/27 03:20:02 <NA>
-#> 4 348.84449          0.01               0 2026/12/27 03:20:02 <NA>
-#> 5 663.53648          0.01               0 2026/12/27 03:20:02 <NA>
-#> 6 603.52108          0.04               0 2026/12/27 03:20:02 <NA>
-#>   genconid_effectivedate genconid_versionno       lhs
-#> 1             2024-07-11                  1 546.58031
-#> 2             2024-07-11                  1 400.83383
-#> 3             2024-07-11                  1  486.5649
-#> 4             2025-02-17                  1 348.84449
-#> 5             2022-08-11                  1 663.53649
-#> 6             2022-08-11                  1 603.52108
+#>          settlementdate constraintid marginalvalue rhs
+#> 20  2026-12-27 11:15:00    SVML_ZERO     -26912000   0
+#> 42  2026-12-27 11:20:00    SVML_ZERO     -26912000   0
+#> 61  2026-12-27 11:25:00    SVML_ZERO     -26912000   0
+#> 81  2026-12-27 11:30:00    SVML_ZERO     -26912000   0
+#> 96  2026-12-27 11:35:00    SVML_ZERO     -26912000   0
+#> 111 2026-12-27 11:40:00    SVML_ZERO     -26912000   0
 options(op)
 # }
 ```

@@ -1,8 +1,7 @@
 # Wholesale electricity prices
 
-Returns 5-minute dispatch prices or 30-minute trading prices for a NEM
-region over a specified window. Filters intervention runs by default so
-the returned prices are the market clearing prices used in settlement.
+Five-minute dispatch prices or 30-minute trading prices for the regions
+of the National Electricity Market (NEM).
 
 ## Usage
 
@@ -19,76 +18,95 @@ aemo_price(
 
 ## Source
 
-AEMO NEMweb
-<https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>,
-AEMO Copyright Permissions Notice.
+AEMO, `DISPATCHPRICE` and `TRADINGPRICE` tables, from
+<https://nemweb.com.au>.
 
 ## Arguments
 
 - region:
 
-  One of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"`, `"VIC1"`. Accepts a
-  vector.
+  One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`.
+  `NULL` gives all five.
 
 - start, end:
 
-  Start and end times (inclusive). Character (parsed as AEST) or
-  `POSIXct`.
+  The period, as dates, date-times or text such as `"2026-11-15 14:30"`.
+  See **Times**.
 
 - interval:
 
-  One of `"5min"` (default) or `"30min"`.
+  `"5min"` (default) or `"30min"`.
 
 - market:
 
-  One of `"energy"` (default, returns RRP) or `"fcas"` (returns the FCAS
-  service RRPs).
+  `"energy"` (default), or `"fcas"` for frequency control ancillary
+  services.
 
 - intervention:
 
-  Logical. `FALSE` (default) returns only the market pricing run; `TRUE`
-  returns both market and physical runs, with the `intervention` column
-  preserved.
+  Logical. When AEMO intervenes in the market it runs dispatch twice: a
+  pricing run, which sets the price, and a physical run, which sets what
+  units are told to do. `FALSE` (default) returns the pricing run.
+  `TRUE` returns both, told apart by the `intervention` column (0 for
+  pricing, 1 for physical). It applies to five-minute prices only.
 
 ## Value
 
-An `aemo_tbl`. Key columns include `settlementdate` (POSIXct AEST),
-`regionid`, `rrp` (AUD/MWh, energy) or the FCAS service RRPs (AUD/MW),
-and `intervention`.
+An `aemo_tbl` data frame sorted by time and region.
 
-## Details
+- settlementdate:
 
-**Timestamps** are AEST (UTC+10, no daylight savings) to match AEMO's
-market clock. See the package-level documentation for the period-ending
-timestamp convention (a row stamped 00:05 is the 5-minute period ending
-at 00:05).
+  End of the interval, in market time.
 
-**Intervention.** `DISPATCHPRICE` contains both market pricing runs
-(`INTERVENTION = 0`) and physical / intervention runs
-(`INTERVENTION = 1`). The default filters to market runs. Pass
-`intervention = TRUE` to get both.
+- regionid:
 
-**30-minute settlement and the 5MS transition.** Before 1 October 2021
-the NEM settled on 30-minute trading prices from `TRADINGPRICE`
-(TRADINGIS). On 1 October 2021 five-minute settlement (5MS) commenced
-and settlement moved to native 5-minute prices. When
-`interval = "30min"`:
+  Region.
 
-- For the pre-5MS period (`start < 2021-10-01`): prices are read from
-  TRADINGIS (`TRADINGPRICE`).
+- rrp:
 
-- For the post-5MS period: prices are derived by taking the arithmetic
-  mean of the six 5-minute dispatch prices within each 30-minute trading
-  interval, consistent with how AEMO calculates the `TRADINGPRICE`
-  column in TradingIS post-5MS.
+  Energy price, AUD per MWh.
 
-**Data availability.** NEMweb holds the 5-minute dispatch files in its
-Current directory for only about two days, and daily (dispatch) or
-weekly (trading) rollups in its Archive for about 13 months. Each day of
-a query is read from an Archive rollup when one exists and from Current
-files otherwise. For queries older than the Archive window, use
-[`aemo_nemweb_download()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_download.md)
-with an MMSDM URL directly.
+- rop:
+
+  Price before any cap or override, AUD per MWh.
+
+- raise6secrrp, ...:
+
+  With `market = "fcas"`, the price of each service in AUD per MW per
+  hour. The one-second services started on 9 October 2023 and are `NA`
+  before then.
+
+Five-minute results also have `intervention`, `apcflag`,
+`marketsuspendedflag` and `price_status`, as published.
+
+## Times
+
+Every time is market time: Australian Eastern Standard Time (UTC+10) all
+year, with no daylight saving. A row is stamped with the **end** of its
+interval, so `00:05` is the five minutes from 00:00 to 00:05.
+
+`start` and `end` pick the intervals that end after `start` and up to
+`end`. One whole day is `start = "2026-11-15", end = "2026-11-16"`,
+which gives 288 five-minute intervals for each region.
+
+## Which price
+
+`rrp` is the regional reference price, the one the market settles on,
+after any cap or administered price. `rop` is the price before those
+were applied, and `apcflag` is above zero where one was.
+
+Prices come from AEMO's monthly archive when it has the month (from
+January 2015 to about a month ago), because prices there include later
+revisions. More recent ones come from NEMweb's daily files.
+
+## 30-minute prices
+
+Until 30 September 2021 the market settled on 30-minute prices, each the
+average of six five-minute ones. For that period `interval = "30min"`
+returns AEMO's own `TRADINGPRICE` table. From 1 October 2021 the market
+settles every five minutes, so 30-minute prices are worked out here as
+the plain average of the six five-minute prices. Half-hours with a
+missing five-minute price are left out, with a warning.
 
 ## See also
 
@@ -103,136 +121,27 @@ op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
   p <- aemo_price("NSW1", now - 3600, now)
-  head(p)
+  p[, c("settlementdate", "regionid", "rrp")]
 })
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
+#> # 5min energy prices, NSW1
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612271050_0000000556326980.zip
+#> #          and 11 more files
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:46 UTC
+#> # 12 rows, 3 columns
 #> 
-#> # aemo_tbl: AEMO 5min energy price NSW1
-#> # Source:   https://nemweb.com.au
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:25 UTC 
-#> # Rows: 6  Cols: 66
-#> 
-#>        settlementdate runno regionid dispatchinterval intervention       rrp
-#> 1 2026-12-27 03:30:00     1     NSW1      20261226282            0 101.98584
-#> 2 2026-12-27 03:35:00     1     NSW1      20261226283            0  97.55308
-#> 3 2026-12-27 03:40:00     1     NSW1      20261226284            0 105.99000
-#> 4 2026-12-27 03:45:00     1     NSW1      20261226285            0  97.38374
-#> 5 2026-12-27 03:50:00     1     NSW1      20261226286            0 100.00000
-#> 6 2026-12-27 03:55:00     1     NSW1      20261226287            0 120.52336
-#>   eep       rop apcflag marketsuspendedflag         lastchanged raise6secrrp
-#> 1   0 101.98584       0                   0 2026/12/27 03:25:02         0.02
-#> 2   0  97.55308       0                   0 2026/12/27 03:30:01         0.02
-#> 3   0    105.99       0                   0 2026/12/27 03:35:02         0.02
-#> 4   0  97.38374       0                   0 2026/12/27 03:40:02         0.02
-#> 5   0       100       0                   0 2026/12/27 03:45:02         0.01
-#> 6   0 120.52336       0                   0 2026/12/27 03:50:03         0.02
-#>   raise6secrop raise6secapcflag raise60secrrp raise60secrop raise60secapcflag
-#> 1         0.02                0          0.01          0.01                 0
-#> 2         0.02                0          0.01          0.01                 0
-#> 3         0.02                0          0.01          0.01                 0
-#> 4         0.02                0          0.02          0.02                 0
-#> 5         0.01                0          0.01          0.01                 0
-#> 6         0.02                0          0.01          0.01                 0
-#>   raise5minrrp raise5minrop raise5minapcflag raiseregrrp raiseregrop
-#> 1         0.01         0.01                0        4.69        4.69
-#> 2         0.01         0.01                0        4.69        4.69
-#> 3         0.01         0.01                0        4.69        4.69
-#> 4         0.01         0.01                0        0.01        0.01
-#> 5         0.00            0                0        1.35        1.35
-#> 6         0.00            0                0        4.69        4.69
-#>   raiseregapcflag lower6secrrp lower6secrop lower6secapcflag lower60secrrp
-#> 1               0         0.01         0.01                0          0.01
-#> 2               0         0.01         0.01                0          0.01
-#> 3               0         0.00            0                0          0.01
-#> 4               0         0.01         0.01                0          0.01
-#> 5               0         0.00            0                0          0.01
-#> 6               0         0.01         0.01                0          0.01
-#>   lower60secrop lower60secapcflag lower5minrrp lower5minrop lower5minapcflag
-#> 1          0.01                 0         0.01         0.01                0
-#> 2          0.01                 0         0.00            0                0
-#> 3          0.01                 0         0.01         0.01                0
-#> 4          0.01                 0         0.01         0.01                0
-#> 5          0.01                 0         0.01         0.01                0
-#> 6          0.01                 0         0.01         0.01                0
-#>   lowerregrrp lowerregrop lowerregapcflag price_status pre_ap_energy_price
-#> 1        2.18        2.18               0         FIRM           101.98584
-#> 2        0.37        0.37               0         FIRM            97.55308
-#> 3        2.18        2.18               0         FIRM           105.99000
-#> 4        2.18        2.18               0         FIRM            97.38374
-#> 5        0.50         0.5               0         FIRM           100.00000
-#> 6        9.73        9.73               0         FIRM           120.52336
-#>   pre_ap_raise6_price pre_ap_raise60_price pre_ap_raise5min_price
-#> 1                0.02                 0.01                   0.01
-#> 2                0.02                 0.01                   0.01
-#> 3                0.02                 0.01                   0.01
-#> 4                0.02                 0.02                   0.01
-#> 5                0.01                 0.01                   0.00
-#> 6                0.02                 0.01                   0.00
-#>   pre_ap_raisereg_price pre_ap_lower6_price pre_ap_lower60_price
-#> 1                  4.69                0.01                 0.01
-#> 2                  4.69                0.01                 0.01
-#> 3                  4.69                0.00                 0.01
-#> 4                  0.01                0.01                 0.01
-#> 5                  1.35                0.00                 0.01
-#> 6                  4.69                0.01                 0.01
-#>   pre_ap_lower5min_price pre_ap_lowerreg_price raise1secrrp raise1secrop
-#> 1                   0.01                  2.18         0.01         0.01
-#> 2                   0.00                  0.37         0.01         0.01
-#> 3                   0.01                  2.18         0.01         0.01
-#> 4                   0.01                  2.18         0.02         0.02
-#> 5                   0.01                  0.50         0.01         0.01
-#> 6                   0.01                  9.73         0.01         0.01
-#>   raise1secapcflag lower1secrrp lower1secrop lower1secapcflag
-#> 1                0            0            0                0
-#> 2                0            0            0                0
-#> 3                0            0            0                0
-#> 4                0            0            0                0
-#> 5                0            0            0                0
-#> 6                0            0            0                0
-#>   pre_ap_raise1_price pre_ap_lower1_price cumul_pre_ap_energy_price
-#> 1                0.01                   0                  137005.0
-#> 2                0.01                   0                  137021.4
-#> 3                0.01                   0                  137044.5
-#> 4                0.02                   0                  137060.2
-#> 5                0.01                   0                  137074.0
-#> 6                0.01                   0                  137105.0
-#>   cumul_pre_ap_raise6_price cumul_pre_ap_raise60_price
-#> 1                   23.3206                   23.36256
-#> 2                   23.3206                   23.35256
-#> 3                   23.3306                   23.35256
-#> 4                   23.3306                   23.36256
-#> 5                   23.3206                   23.36256
-#> 6                   23.3206                   23.35256
-#>   cumul_pre_ap_raise5min_price cumul_pre_ap_raisereg_price
-#> 1                     11.62107                    6111.919
-#> 2                     11.62107                    6115.259
-#> 3                     11.62107                    6119.449
-#> 4                     11.62107                    6118.959
-#> 5                     11.61107                    6119.809
-#> 6                     11.60107                    6123.999
-#>   cumul_pre_ap_lower6_price cumul_pre_ap_lower60_price
-#> 1                  16.75622                   22.05321
-#> 2                  16.75622                   22.05321
-#> 3                  16.74622                   22.05321
-#> 4                  16.74622                   22.05321
-#> 5                  16.73622                   22.05321
-#> 6                  16.73622                   22.05321
-#>   cumul_pre_ap_lower5min_price cumul_pre_ap_lowerreg_price
-#> 1                      16.9691                    2298.478
-#> 2                      16.9591                    2297.798
-#> 3                      16.9591                    2296.228
-#> 4                      16.9591                    2297.208
-#> 5                      16.9591                    2290.218
-#> 6                      16.9591                    2296.198
-#>   cumul_pre_ap_raise1_price cumul_pre_ap_lower1_price ocd_status mii_status
-#> 1                     12.32                      0.01    NOT_OCD    NOT_MII
-#> 2                     12.32                      0.01    NOT_OCD    NOT_MII
-#> 3                     12.32                      0.01    NOT_OCD    NOT_MII
-#> 4                     12.33                      0.01    NOT_OCD    NOT_MII
-#> 5                     12.33                      0.01    NOT_OCD    NOT_MII
-#> 6                     12.33                      0.01    NOT_OCD    NOT_MII
+#>         settlementdate regionid      rrp
+#> 1  2026-12-27 10:50:00     NSW1  0.03300
+#> 2  2026-12-27 10:55:00     NSW1 -0.04506
+#> 3  2026-12-27 11:00:00     NSW1 -6.01000
+#> 4  2026-12-27 11:05:00     NSW1 -6.01000
+#> 5  2026-12-27 11:10:00     NSW1 -6.01000
+#> 6  2026-12-27 11:15:00     NSW1 -6.01000
+#> 7  2026-12-27 11:20:00     NSW1 -6.01000
+#> 8  2026-12-27 11:25:00     NSW1 -6.01000
+#> 9  2026-12-27 11:30:00     NSW1  1.03000
+#> 10 2026-12-27 11:35:00     NSW1 -6.01000
+#> # ... 2 more rows
 options(op)
 # }
 ```

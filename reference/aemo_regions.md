@@ -1,10 +1,6 @@
-# NEM regions
+# Regions of the National Electricity Market
 
-Returns a static table of the five NEM regions with metadata. The
-`market_timezone` column is the AEMO market clock (AEST, UTC+10, no DST,
-year-round) that applies to every timestamp in NEMweb files;
-`wall_timezone` is the local civil time zone consumers experience
-(observes DST in NSW/VIC/TAS/SA).
+The five regions, with their time zones.
 
 ## Usage
 
@@ -12,10 +8,44 @@ year-round) that applies to every timestamp in NEMweb files;
 aemo_regions()
 ```
 
+## Source
+
+AEMO, `REGION` table, from <https://nemweb.com.au>. Dates: Australian
+Energy Regulator (2008), *State of the energy market 2008*, chapter 2;
+AEMO (2024), *Interconnector Capabilities*.
+
 ## Value
 
-An `aemo_tbl` with columns `region`, `name`, `state`, `wall_timezone`,
-`market_timezone`, `commenced`.
+An `aemo_tbl` data frame with one row per region:
+
+- region:
+
+  Region code, the `regionid` of every other table.
+
+- name, state:
+
+  State. The New South Wales region includes the Australian Capital
+  Territory.
+
+- wall_timezone:
+
+  Time zone people in the region live by.
+
+- market_timezone:
+
+  Time zone of the market.
+
+- commenced:
+
+  Date the region joined the market.
+
+A sixth region, Snowy (`SNOWY1`), was abolished on 1 July 2008.
+
+## Details
+
+Every time in AEMO's files, and in this package, is market time:
+Australian Eastern Standard Time (UTC+10) all year, with no daylight
+saving. Use `wall_timezone` to turn it into the time on local clocks.
 
 ## See also
 
@@ -33,11 +63,10 @@ Other reference:
 
 ``` r
 aemo_regions()
-#> # aemo_tbl: NEM regions
-#> # Source:   https://nemweb.com.au
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:25 UTC 
-#> # Rows: 5  Cols: 6
+#> # NEM regions
+#> # Source:  https://nemweb.com.au
+#> # Licence: AEMO Copyright Permissions Notice
+#> # 5 rows, 6 columns
 #> 
 #>   region            name state       wall_timezone    market_timezone
 #> 1   NSW1 New South Wales   NSW    Australia/Sydney Australia/Brisbane
@@ -51,4 +80,9 @@ aemo_regions()
 #> 3 1998-12-13
 #> 4 2005-05-29
 #> 5 1998-12-13
+
+# The summer evening peak in Melbourne, in local time
+peak <- as.POSIXct("2026-01-27 17:30", tz = "Australia/Brisbane")
+format(peak, tz = "Australia/Melbourne")
+#> [1] "2026-01-27 18:30:00"
 ```

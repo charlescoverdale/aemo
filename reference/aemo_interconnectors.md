@@ -1,8 +1,7 @@
-# NEM interconnectors
+# Interconnectors between regions
 
-Returns a static table of the seven NEM interconnectors. The seventh
-entry is Project EnergyConnect (PEC), whose Stage 1 was energised on 30
-April 2025 with full ~800 MW capability expected mid-2026.
+The seven interconnectors in AEMO's dispatch, and which way a positive
+flow runs.
 
 ## Usage
 
@@ -10,10 +9,37 @@ April 2025 with full ~800 MW capability expected mid-2026.
 aemo_interconnectors()
 ```
 
+## Source
+
+AEMO, `INTERCONNECTOR` and `DISPATCHINTERCONNECTORRES` tables, from
+<https://nemweb.com.au>, and AEMO (2024), *Interconnector Capabilities*.
+
 ## Value
 
-An `aemo_tbl` with columns `interconnector_id`, `from_region`,
-`to_region`, `name`, `energised`.
+An `aemo_tbl` data frame with one row per interconnector:
+
+- interconnector_id:
+
+  AEMO's code, the `interconnectorid` of
+  [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md).
+
+- from_region, to_region:
+
+  A positive flow runs from the first to the second.
+
+- name:
+
+  The name in common use.
+
+- commissioned:
+
+  Year it was commissioned. `NA` for Victoria to New South Wales, which
+  grew with the Snowy scheme. For Project EnergyConnect it is the year
+  AEMO began to dispatch it.
+
+Two more codes, `SNOWY1` and `V-SN`, are in data from before 1 July
+2008, when the Snowy region was abolished. `NSW1-SA1` is in data from 1
+October 2026.
 
 ## See also
 
@@ -31,26 +57,25 @@ Other reference:
 
 ``` r
 aemo_interconnectors()
-#> # aemo_tbl: NEM interconnectors
-#> # Source:   https://nemweb.com.au
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:23 UTC 
-#> # Rows: 7  Cols: 5
+#> # NEM interconnectors
+#> # Source:  https://nemweb.com.au
+#> # Licence: AEMO Copyright Permissions Notice
+#> # 7 rows, 5 columns
 #> 
-#>   interconnector_id from_region to_region                         name
-#> 1         NSW1-QLD1        NSW1      QLD1 NSW-QLD Interconnector (QNI)
-#> 2         VIC1-NSW1        VIC1      NSW1 VIC-NSW Interconnector (VNI)
-#> 3         V-S-MNSP1        VIC1       SA1                   Murraylink
-#> 4              V-SA        VIC1       SA1       Heywood Interconnector
-#> 5         T-V-MNSP1        TAS1      VIC1                     Basslink
-#> 6         N-Q-MNSP1        NSW1      QLD1       Terranora (Directlink)
-#> 7             V-S-N        NSW1       SA1  Project EnergyConnect (PEC)
-#>    energised
-#> 1 2001-02-18
-#> 2 1989-01-01
-#> 3 2002-10-03
-#> 4 1990-11-01
-#> 5 2006-04-29
-#> 6 2000-12-14
-#> 7 2025-04-30
+#>   interconnector_id from_region to_region
+#> 1         N-Q-MNSP1        NSW1      QLD1
+#> 2         NSW1-QLD1        NSW1      QLD1
+#> 3          NSW1-SA1        NSW1       SA1
+#> 4         T-V-MNSP1        TAS1      VIC1
+#> 5         V-S-MNSP1        VIC1       SA1
+#> 6              V-SA        VIC1       SA1
+#> 7         VIC1-NSW1        VIC1      NSW1
+#>                                                 name commissioned
+#> 1                             Terranora (Directlink)         2000
+#> 2 Queensland to New South Wales Interconnector (QNI)         2001
+#> 3                              Project EnergyConnect         2026
+#> 4                                           Basslink         2006
+#> 5                                         Murraylink         2002
+#> 6                                            Heywood         1989
+#> 7   Victoria to New South Wales Interconnector (VNI)           NA
 ```

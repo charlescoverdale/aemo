@@ -1,66 +1,123 @@
-# Planned and forced network outages
+# Planned outages on the transmission network
 
-Returns the `NETWORK_OUTAGEDETAIL` table from MMSDM, which records every
-planned and forced outage on NEM transmission and distribution network
-elements. Outages are a primary driver of binding constraints and price
-spikes: when a line or transformer is out of service the network is more
-constrained, reducing the thermal limits that appear as RHS values in
-DISPATCHCONSTRAINT.
+Lines, transformers and other equipment that their owners took, or plan
+to take, out of service. With
+[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
+this helps explain why part of the network was at its limit.
 
 ## Usage
 
 ``` r
-aemo_outages(start, end, element_id = NULL, outage_type = NULL, region = NULL)
+aemo_outages(start, end, equipment_id = NULL, region = NULL, withdrawn = FALSE)
 ```
 
 ## Source
 
-AEMO NEMweb MMSDM archive, NETWORK_OUTAGEDETAIL table. AEMO Copyright
-Permissions Notice.
+AEMO, `NETWORK_OUTAGEDETAIL`, `NETWORK_SUBSTATIONDETAIL` and
+`NETWORK_EQUIPMENTDETAIL` tables, from <https://nemweb.com.au>. The full
+list, back to 2003, is one file of about 25 MB.
 
 ## Arguments
 
 - start, end:
 
-  Outage window (inclusive). Filters on `starttime` and `endtime`: any
-  outage active during the window is returned. Character or POSIXct.
+  Period. A date means midnight at its start, so one day is
+  `start = "2026-11-15", end = "2026-11-16"`. Times are market time
+  (UTC+10, no daylight saving). Dates in the future are allowed.
 
-- element_id:
+- equipment_id:
 
-  Optional character vector of network element IDs. `NULL` returns all
-  elements.
-
-- outage_type:
-
-  Optional character. One of `"PLANNED"`, `"FORCED"`, or `NULL` (both).
-  Case-insensitive.
+  Equipment, as in the column `equipmentid`, such as `"275KV_8869"`. The
+  default is all. Owners reuse short names such as `"89"`, so check the
+  substation too.
 
 - region:
 
-  Optional NEM region code. Filters on the region column where
-  available.
+  Region codes. The default is all. About one outage in eight is at a
+  place that AEMO's list of substations does not have, so its region is
+  not known: asking for a region leaves those out, and says how many.
+
+- withdrawn:
+
+  Whether to include outages that were withdrawn or replaced.
 
 ## Value
 
-An `aemo_tbl` with columns from NETWORK_OUTAGEDETAIL including
-`outageid`, `starttime`, `endtime`, `substationid`, `equipmenttype`,
-`equipmentid`, `outagetype`, `regionid`, and `restarttimeunknown`. Exact
-column set depends on the MMSDM version.
+An `aemo_tbl` data frame with one row per outage and piece of equipment:
 
-## Details
+- outageid:
 
-**Use case.** Pair with
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
-to explain a price spike: `aemo_outages()` tells you which elements were
-off-service at the time;
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
-tells you which constraints bound; together they answer "why was SA spot
-price AUD 15,000 at 17:35?".
+  AEMO's number for the outage.
+
+- starttime, endtime:
+
+  Planned start and end.
+
+- actual_starttime, actual_endtime:
+
+  Actual start and end, where recorded.
+
+- status:
+
+  Such as `"Completed"`, `"Submitted"`, `"Permission to Proceed"`,
+  `"Unlikely to proceed"` or `"Withdrawn"`.
+
+- regionid, substationid, substation:
+
+  Where it is.
+
+- equipmenttype:
+
+  `"LINE"`, `"TRANS"` (transformer), `"CB"` (circuit breaker), `"BUS"`
+  (busbar), `"CAP"` (capacitor), `"REAC"` (reactor) and others.
+
+- equipmentid, equipment:
+
+  Name and description.
+
+- issecondary:
+
+  1 if the equipment itself stays in service.
+
+- reason:
+
+  Reason the owner gave.
+
+- recalltimeday, recalltimenight:
+
+  Minutes needed to bring the equipment back, by day and by night.
+
+- submitteddate:
+
+  When it was first submitted.
+
+- resubmitoutageid:
+
+  Number of the outage that replaced it.
+
+## What is in it
+
+- AEMO's list is of *planned* outages that owners submit. It has no
+  record of faults: look for those in
+  [`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md).
+
+- About half of the entries never went ahead: they were withdrawn, or
+  submitted again with new dates. They are left out unless
+  `withdrawn = TRUE`.
+
+- Where `issecondary` is 1 the work is on secondary equipment, such as
+  protection, and the line or transformer itself stays in service.
+
+- A line has a row for each end, with the same `outageid`.
+
+## Times
+
+An outage counts as in the period if any part of it is. The actual start
+and end are used where AEMO has them, and the planned ones otherwise.
+For outages still to come, only the plan is known, and plans can be
+years ahead.
 
 ## See also
-
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
-for the binding constraint shadow prices that these outages drive.
 
 Other dispatch:
 [`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md),
@@ -70,7 +127,6 @@ Other dispatch:
 [`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md),
 [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md),
 [`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md),
-[`aemo_rooftop_pv()`](https://charlescoverdale.github.io/aemo/reference/aemo_rooftop_pv.md),
 [`aemo_spd_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_spd_constraints.md)
 
 ## Examples
@@ -79,61 +135,36 @@ Other dispatch:
 # \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Forced outages during a recent high-price period in SA
-  o <- aemo_outages(
-    start = "2024-03-01",
-    end   = "2024-03-02",
-    outage_type = "FORCED"
-  )
-  head(o)
+  o <- aemo_outages("2026-11-15", "2026-11-16", region = "SA1")
+  o[o$equipmenttype == "LINE", c("starttime", "endtime", "equipment")]
 })
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✖ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
+#> Downloading 1 file from NEMweb (24.1 MB).
+#> Downloading
+#> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23NETWORK_OUTAGEDETAIL%23FILE01%23202611010000.zip>
+#> Downloading
+#> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23NETWORK_SUBSTATIONDETAIL%23FILE01%23202611010000.zip>
+#> 39 outages in this period are left out because AEMO's list does not give their
+#> region.
+#> Downloading
+#> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23NETWORK_EQUIPMENTDETAIL%23FILE01%23202611010000.zip>
+#> Downloading
+#> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23NETWORK_OUTAGESTATUSCODE%23FILE01%23202611010000.zip>
+#> # NEM planned network outages
+#> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23NETWORK_OUTAGEDETAIL%23FILE01%23202611010000.zip
+#> #          and 1 more file
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:46 UTC
+#> # 8 rows, 3 columns
 #> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> # aemo_tbl: NEM network outages (NETWORK_OUTAGEDETAIL)
-#> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:25 UTC 
-#> # Rows: 6  Cols: 19
-#> 
-#>   outageid substationid equipmenttype equipmentid           starttime
-#> 1   838526         HWPS            CB 2GTR_1B_220 2017/03/28 02:00:00
-#> 2   931778     KEMPS_CK           CAP          C1 2019/01/17 12:30:00
-#> 3   936811     KEMPS_CK           CAP          C1 2019/01/17 12:30:00
-#> 4   938742     KEMPS_CK           CAP          C1 2019/01/17 12:30:00
-#> 5   928099       CH_GDN           CAP        C_61 2019/10/25 07:30:00
-#> 6   928099       CH_GDN            CB      CB6534 2019/10/25 07:30:00
-#>               endtime       submitteddate outagestatuscode     resubmitreason
-#> 1 2025/12/31 17:00:00 2019-12-31 10:00:52           WDRAWN Information Update
-#> 2 2024/12/31 18:00:00 2023-12-30 18:24:22           WDRAWN Information Update
-#> 3 2024/05/10 15:00:00 2024-03-26 13:17:54           WDRAWN Information Update
-#> 4 2024/09/16 15:00:00 2024-04-22 13:06:21           WDRAWN Information Update
-#> 5 2024/10/31 07:30:00 2023-10-31 16:29:25           WDRAWN Information Update
-#> 6 2024/10/31 07:30:00 2023-10-31 16:29:25           WDRAWN Information Update
-#>   resubmitoutageid recalltimeday recalltimenight             lastchanged
-#> 1           838529             0               0 2019/12/31 10:13:32.048
-#> 2           936811          5940            5940 2024/03/26 13:17:54.161
-#> 3           938742          5940            5940 2024/04/22 13:06:21.036
-#> 4           948038          5940            5940 2024/08/26 11:01:56.167
-#> 5           952659             0               0 2024/10/28 18:26:04.360
-#> 6           952659             0               0 2024/10/28 18:26:04.360
-#>                  reason issecondary    actual_starttime actual_endtime
-#> 1 HV equipt maintenance           0 2017/03/27 23:10:00           <NA>
-#> 2 HV equipt maintenance           0 2019/01/17 12:56:00           <NA>
-#> 3 HV equipt maintenance           0 2019/01/17 12:56:00           <NA>
-#> 4 HV equipt maintenance           0 2019/01/17 12:56:00           <NA>
-#> 5 HV equipt maintenance           0 2019/09/23 12:45:00           <NA>
-#> 6 HV equipt maintenance           0 2019/09/23 12:45:00           <NA>
-#>   companyrefcode elementid
-#> 1     1000013149      5540
-#> 2      TG_498652     17404
-#> 3      TG_498652     17404
-#> 4      TG_498652     17404
-#> 5        ESP6534      2792
-#> 6        ESP6534      7364
+#>              starttime             endtime                          equipment
+#> 3  2026-06-10 00:00:00 2027-12-31 00:00:00 Tailem_Bnd South_East 1 275kV LINE
+#> 6  2026-06-10 00:00:00 2027-12-31 00:00:00 Tailem_Bnd South_East 1 275kV LINE
+#> 8  2026-11-05 01:00:00 2026-12-02 08:00:00   Murrylnk-V Murrylnk-S 165kV LINE
+#> 15 2026-11-15 07:00:00 2026-12-07 07:00:00    TemplersW-Brinkworth 275kV LINE
+#> 21 2026-11-15 07:00:00 2026-12-07 07:00:00    Brinkworth Davenport 275kV LINE
+#> 29 2026-11-15 07:00:00 2026-12-07 07:00:00    Brinkworth Davenport 275kV LINE
+#> 31 2026-11-15 08:00:00 2026-11-15 16:00:00     Penola_W South_East 132kV LINE
+#> 34 2026-11-15 08:00:00 2026-11-15 16:00:00     Penola_W South_East 132kV LINE
 options(op)
 # }
 ```

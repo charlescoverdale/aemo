@@ -1,57 +1,65 @@
-# Generic constraint equations and RHS terms (GENCONDATA)
+# What a constraint means
 
-Downloads the `GENCONDATA` table from the most recent MMSDM monthly
-archive. `GENCONDATA` contains the equation definitions for every
-generic constraint active in the NEM: the constraint ID, the type
-(equality/inequality), a description of what the constraint models
-(thermal limit, voltage stability, system strength, etc.), and the
-default RHS value.
+Looks up AEMO's definition of a constraint: what it protects, the reason
+for it and its type.
 
 ## Usage
 
 ``` r
-aemo_gencon(constraint_id = NULL, type = NULL)
+aemo_gencon(constraint_id = NULL, type = NULL, months = 24)
 ```
 
 ## Source
 
-AEMO NEMweb MMSDM archive, GENCONDATA table. AEMO Copyright Permissions
-Notice.
+AEMO, `GENCONDATA` table, from the monthly archive at
+<https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/>.
 
 ## Arguments
 
 - constraint_id:
 
-  Optional character vector of constraint IDs to filter on. `NULL`
-  returns all equations.
+  The result of
+  [`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md),
+  or a character vector of constraint names, or `NULL`.
 
 - type:
 
-  Optional constraint type filter (e.g. `"LE"` for `<=`, `"GE"` for
-  `>=`, `"EQ"` for `=`). `NULL` returns all types.
+  Optional. Keep only `"<="`, `">="` or `"="` constraints (`"LE"`,
+  `"GE"` and `"EQ"` also work).
+
+- months:
+
+  How many months to search back when names are given.
 
 ## Value
 
-An `aemo_tbl` with columns including `genconid` (constraint ID),
-`constrainttype`, `description`, `genericconstraintrhs` (default RHS
-value). Additional columns from GENCONDATA (effective dates, generic
-constraint equation weights) will be present when available.
+An `aemo_tbl` data frame. The main columns are `genconid` (the name),
+`effectivedate` and `versionno`, `constrainttype`, `description`,
+`impact`, `limittype`, `reason`, `source`, `constraintvalue` (the
+default right-hand side) and `genericconstraintweight` (how costly it is
+to break). AEMO's other columns follow.
 
-## Details
+## Where definitions are kept
 
-Pair this with
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
-to go from a binding dispatch interval to the underlying network
-equation. The workflow is:
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
-tells you *which* constraint bound and *how hard* (marginalvalue =
-shadow price); `aemo_gencon()` tells you *what the constraint is* (which
-elements and why the RHS was set at that level).
+AEMO's archive has one file of definitions a month, holding only those
+written or changed **that month**. A constraint that has not changed
+since 2019 is in a 2019 file.
+
+- Given the result of
+  [`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md),
+  this goes straight to the right months and returns the exact version
+  that was in force.
+
+- Given constraint names, it searches back from the newest month until
+  each is found or `months` runs out, and returns the newest version.
+
+- Given nothing, it returns everything in the newest month's file.
+
+Definitions last changed before January 2015 are not available as
+separate files, and those changed in the last few weeks are not out yet.
+A warning says which could not be found.
 
 ## See also
-
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
-for the real-time binding constraint shadow prices.
 
 Other dispatch:
 [`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md),
@@ -61,7 +69,6 @@ Other dispatch:
 [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md),
 [`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md),
 [`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md),
-[`aemo_rooftop_pv()`](https://charlescoverdale.github.io/aemo/reference/aemo_rooftop_pv.md),
 [`aemo_spd_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_spd_constraints.md)
 
 ## Examples
@@ -70,29 +77,22 @@ Other dispatch:
 # \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Find equations for the Heywood interconnector thermal limits
-  g <- aemo_gencon(constraint_id = c("V::S_NIL_TBSE", "V::S_NIL_FCSPS"))
-  head(g)
+  now <- Sys.time()
+  b <- aemo_constraints(now - 600, now)
+  top <- b[which.max(abs(b$marginalvalue)), ]
+  aemo_gencon(top)[, c("genconid", "description", "reason")]
 })
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
+#> Warning: No definition was found for 1 constraint: "SVML_ZERO".
+#> ℹ Those last changed before January 2015 are not in AEMO's monthly files.
+#> Downloading
+#> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23GENCONDATA%23FILE01%23202611010000.zip>
+#> # Constraint definitions
+#> # Source:  https://nemweb.com.au
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:45 UTC
+#> # 0 rows, 3 columns
 #> 
-#> # aemo_tbl: NEM generic constraint equations (GENCONDATA)
-#> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:23 UTC 
-#> # Rows: 0  Cols: 29
-#> 
-#>  [1] effectivedate           versionno               genconid               
-#>  [4] constrainttype          constraintvalue         description            
-#>  [7] status                  genericconstraintweight authoriseddate         
-#> [10] authorisedby            dynamicrhs              lastchanged            
-#> [13] dispatch                predispatch             stpasa                 
-#> [16] mtpasa                  additionalnotes         p5min_scope_override   
-#> [19] lrc                     lor                     impact                 
-#> [22] source                  limittype               reason                 
-#> [25] modifications           force_scada             systemsecurity         
-#> [28] ssm_regionid            ssm_groupid            
+#> [1] genconid    description reason     
 #> <0 rows> (or 0-length row.names)
 options(op)
 # }

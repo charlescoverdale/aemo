@@ -1,6 +1,7 @@
 # Clear the aemo cache
 
-Clear the aemo cache
+In a folder set with `options(aemo.cache_dir = )`, only files that aemo
+downloaded are deleted. Anything else there is left alone.
 
 ## Usage
 
@@ -22,9 +23,9 @@ Other configuration:
 
 ``` r
 # \donttest{
-op <- options(aemo.cache_dir = tempdir())
+op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_clear_cache()
-#> Removed 2 cached files from /tmp/RtmpldVX6e.
+#> Removed 0 cached files from /tmp/Rtmp1WufIE/aemo.
 options(op)
 # }
 ```

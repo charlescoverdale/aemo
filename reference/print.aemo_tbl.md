@@ -1,12 +1,13 @@
 # Print an aemo_tbl
 
-Print an aemo_tbl
+Shows what the data are, where they came from and the first rows. The
+full list of files read is in `attr(x, "aemo_source")`.
 
 ## Usage
 
 ``` r
 # S3 method for class 'aemo_tbl'
-print(x, ...)
+print(x, n = 10L, ...)
 ```
 
 ## Arguments
@@ -15,29 +16,37 @@ print(x, ...)
 
   An `aemo_tbl`.
 
+- n:
+
+  Number of rows to show.
+
 - ...:
 
-  Passed to the next print method.
+  Passed to the data frame print method.
 
 ## Value
 
-Invisibly returns `x`.
+`x`, invisibly.
 
 ## Examples
 
 ``` r
-x <- data.frame(settlementdate = Sys.time(), region = "NSW1", rrp = 80)
-x <- structure(x, aemo_title = "Demo", aemo_source = "https://nemweb.com.au",
-               aemo_licence = "AEMO Copyright Permissions Notice",
-               aemo_retrieved = Sys.time(),
-               class = c("aemo_tbl", "data.frame"))
-print(x)
-#> # aemo_tbl: Demo
-#> # Source:   https://nemweb.com.au
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:25 UTC 
-#> # Rows: 1  Cols: 3
+aemo_regions()
+#> # NEM regions
+#> # Source:  https://nemweb.com.au
+#> # Licence: AEMO Copyright Permissions Notice
+#> # 5 rows, 6 columns
 #> 
-#>        settlementdate region rrp
-#> 1 2026-12-26 18:25:50   NSW1  80
+#>   region            name state       wall_timezone    market_timezone
+#> 1   NSW1 New South Wales   NSW    Australia/Sydney Australia/Brisbane
+#> 2   QLD1      Queensland   QLD  Australia/Brisbane Australia/Brisbane
+#> 3    SA1 South Australia    SA  Australia/Adelaide Australia/Brisbane
+#> 4   TAS1        Tasmania   TAS    Australia/Hobart Australia/Brisbane
+#> 5   VIC1        Victoria   VIC Australia/Melbourne Australia/Brisbane
+#>    commenced
+#> 1 1998-12-13
+#> 2 1998-12-13
+#> 3 1998-12-13
+#> 4 2005-05-29
+#> 5 1998-12-13
 ```

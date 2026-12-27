@@ -1,8 +1,9 @@
-# Snapshot provenance for an aemo_tbl
+# Record where a table came from
 
-Returns a one-row-per-source provenance record for an `aemo_tbl`,
-suitable for inclusion in a paper appendix, a Zenodo deposit, or a
-CRAN-style data manifest. The snapshot captures:
+Gives one row per table with its title, source, size and a fingerprint
+of its contents, to keep with an analysis or put in an appendix. If you
+run the same request later and the fingerprint differs, AEMO's data have
+changed, or the rows or columns are in a different order.
 
 ## Usage
 
@@ -14,32 +15,21 @@ aemo_snapshot(x)
 
 - x:
 
-  An `aemo_tbl` (or a list of them).
+  A data frame returned by an aemo function, or a list of them.
 
 ## Value
 
-A data frame with one row per table.
+A data frame with one row per table: `title`, `source` (the first file
+read), `n_files`, `licence`, `retrieved` (when it was read; missing for
+tables that come with the package), `rows`, `cols` and `sha256`. The
+addresses of all the files are in `attr(x, "aemo_source")`.
 
 ## Details
 
-- `title`: the human-readable title of the table;
-
-- `source`: the NEMweb / MMSDM URL family the table was drawn from;
-
-- `licence`: the AEMO Copyright Permissions Notice (always);
-
-- `retrieved`: the `POSIXct` timestamp at which the table was
-  constructed;
-
-- `rows`, `cols`: observed dimensions;
-
-- `sha256`: a SHA-256 digest of the table's printed body, stable across
-  R versions and platforms.
-
-The `sha256` column is what makes the snapshot *pinnable*: if the same
-query returns a different hash, the underlying data has changed (or the
-row-order has, which is also worth knowing). Pair with a git commit of
-the analysis script to give a reader a closed reproducibility loop.
+The fingerprint is the SHA-256 hash of the column names and values.
+Numbers are written to 15 significant digits and times in UTC, so it
+does not depend on your time zone or version of R. Fingerprints from
+aemo 0.4.3 and earlier were made in another way and will not match.
 
 ## See also
 
@@ -56,19 +46,14 @@ Other reference:
 ## Examples
 
 ``` r
-x <- structure(
-  data.frame(settlementdate = Sys.time(), region = "NSW1", rrp = 80),
-  aemo_title = "Demo",
-  aemo_source = "https://nemweb.com.au",
-  aemo_licence = "AEMO Copyright Permissions Notice",
-  aemo_retrieved = Sys.time(),
-  class = c("aemo_tbl", "data.frame")
-)
-aemo_snapshot(x)
-#>   title                source                           licence
-#> 1  Demo https://nemweb.com.au AEMO Copyright Permissions Notice
-#>             retrieved rows cols
-#> 1 2026-12-26 18:25:45    1    3
-#>                                                             sha256
-#> 1 2ab7c08f483e26cfbfa65feada68b7905fd26895820ff3cd3494409cf31c1577
+aemo_snapshot(list(aemo_regions(), aemo_price_caps()))
+#>                                                          title
+#> 1                                                  NEM regions
+#> 2 NEM market price caps, floors and cumulative price threshold
+#>                  source n_files                           licence retrieved
+#> 1 https://nemweb.com.au       1 AEMO Copyright Permissions Notice      <NA>
+#> 2 https://nemweb.com.au       1 AEMO Copyright Permissions Notice      <NA>
+#>   rows cols                                                           sha256
+#> 1    5    6 147cba627ca428c7c961410c1f8dd381659f9a445bca796a8f31b01e440b40cd
+#> 2   21    8 e1ead30260d8f472cd658cab9ce7a26f30e25a2f0a4e55ad218d652c9889311a
 ```

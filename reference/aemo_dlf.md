@@ -1,42 +1,51 @@
-# Distribution Loss Factors (DLF) by connection point
+# Distribution loss factors of units
 
-Returns the Distribution Loss Factor for NEM connection points from the
-MMSDM `LOSSFACTORMODEL` table. DLFs measure the average energy loss on
-the distribution network between a connection point and the transmission
-network boundary; a DLF of 1.02 means the generator must produce 2% more
-energy than it delivers to the transmission system.
+The distribution loss factor (DLF) of each generating unit and scheduled
+load. It is 1 for a unit on the transmission network. For one inside a
+distribution network, AEMO multiplies its metered energy by the factor
+before working out payment, so a generator with a DLF of 1.02 is
+credited with 2 per cent more energy than it metered, and one with 0.95
+with 5 per cent less.
 
 ## Usage
 
 ``` r
-aemo_dlf(year = NULL, connection_point_id = NULL)
+aemo_dlf(year = NULL, connection_point_id = NULL, duid = NULL)
 ```
 
 ## Source
 
-AEMO MMSDM archive, LOSSFACTORMODEL table. AEMO Copyright Permissions
-Notice.
+AEMO, `DUDETAILSUMMARY` table, from <https://nemweb.com.au>.
 
 ## Arguments
 
 - year:
 
-  Financial year(s) as `"YYYY-YY"`. `NULL` returns all available years.
+  Financial years, such as `"2025-26"`. The default is the current one.
 
 - connection_point_id:
 
-  Optional character vector of connection point IDs.
+  Connection points, such as `"SMTL3H"`. The default is all.
+
+- duid:
+
+  Units. The default is all.
 
 ## Value
 
-An `aemo_tbl` with at minimum `financial_year`, `connectionpointid`, and
-`dlf`.
+An `aemo_tbl` data frame with one row per unit, or more if its factor
+changed during the year: `financial_year`, `connectionpointid`, `duid`,
+`regionid`, `dlf` and `effectivedate`.
 
 ## Details
 
-DLFs are published annually by AEMO (NER 3.6.3) and combined with MLFs
-in settlement to give the total loss factor (TLF = MLF x DLF) used in
-energy payments.
+Factors for ordinary customers are not on NEMweb. AEMO publishes them
+each year as a document on its website.
+
+## References
+
+AEMO (2012). *Treatment of Loss Factors in the National Electricity
+Market*. Sections 6.1 and 9.
 
 ## See also
 
@@ -56,32 +65,30 @@ Other reference:
 # \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  dlf <- aemo_dlf(year = "2024-25")
-  head(dlf)
+  d <- aemo_dlf("2025-26")
+  # Units that are credited with much less than they generate
+  d[d$dlf < 0.95, ]
 })
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
+#> Downloading
+#> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DUDETAILSUMMARY%23FILE01%23202611010000.zip>
+#> # NEM distribution loss factors
+#> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DUDETAILSUMMARY%23FILE01%23202611010000.zip
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:45 UTC
+#> # 18 rows, 6 columns
 #> 
-#> # aemo_tbl: NEM Distribution Loss Factors (DLF)
-#> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:23 UTC 
-#> # Rows: 6  Cols: 7
-#> 
-#>     effectivedate versionno interconnectorid regionid demandcoefficient
-#> 403    2024-07-01         1             V-SA      SA1        6.2183e-05
-#> 404    2024-07-01         1             V-SA     VIC1       -1.6267e-05
-#> 405    2024-07-01         1        VIC1-NSW1     NSW1        1.2083e-06
-#> 406    2024-07-01         1        VIC1-NSW1      SA1       -6.4190e-05
-#> 407    2024-07-01         1        VIC1-NSW1     VIC1        2.1896e-06
-#> 408    2024-07-01         1        V-S-MNSP1     VIC1        0.0000e+00
-#>             lastchanged financial_year
-#> 403 2024/06/24 11:05:26        2024-25
-#> 404 2024/06/24 11:05:26        2024-25
-#> 405 2024/06/24 11:05:26        2024-25
-#> 406 2024/06/24 11:05:26        2024-25
-#> 407 2024/06/24 11:05:26        2024-25
-#> 408 2024/06/24 11:05:26        2024-25
+#>     financial_year connectionpointid     duid regionid    dlf effectivedate
+#> 56         2025-26            NDNH1H HILLSTN1     NSW1 0.9103    2025-07-01
+#> 92         2025-26            NLS21B    BWTR1     NSW1 0.9450    2025-07-01
+#> 220        2025-26            NWGJ3W WSTWYSF1     NSW1 0.9320    2025-07-01
+#> 221        2025-26            NWGJ4W   WYASF1     NSW1 0.9397    2025-07-01
+#> 225        2025-26            NWL82N  NYNGAN1     NSW1 0.9129    2025-07-01
+#> 231        2025-26            NWLS3N NEVERSF1     NSW1 0.9198    2025-07-01
+#> 318        2025-26            QLLV2L    LRSF1     QLD1 0.9260    2025-07-01
+#> 328        2025-26            QMRY2M MARYRSF1     QLD1 0.9380    2025-07-01
+#> 341        2025-26            QROG1K     KSP1     QLD1 0.9270    2025-07-01
+#> 344        2025-26            QROW1K   KEPWF1     QLD1 0.9340    2025-07-01
+#> # ... 8 more rows
 options(op)
 # }
 ```

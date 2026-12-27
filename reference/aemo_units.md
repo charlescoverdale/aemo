@@ -1,11 +1,7 @@
-# NEM generators (DUID registry)
+# Generating units, batteries and loads
 
-Downloads the `DUDETAILSUMMARY` table from the most recent MMSDM monthly
-archive and returns one row per registered DUID (Dispatchable Unit
-Identifier) with station, region, dispatch type, classification, and
-schedule type. Typical output is 500+ DUIDs covering scheduled,
-semi-scheduled, and non-scheduled generators, bidirectional storage
-(BESS), and loads.
+The register of units: where each one is, who runs it, what it burns and
+how big it is.
 
 ## Usage
 
@@ -15,36 +11,97 @@ aemo_units(as_of = NULL)
 
 ## Source
 
-AEMO NEMweb MMSDM archive, DUDETAILSUMMARY table, AEMO Copyright
-Permissions Notice.
+AEMO, `DUDETAILSUMMARY`, `DUDETAIL`, `DUALLOC`, `GENUNITS`, `STATION`
+and `PARTICIPANT` tables, from <https://nemweb.com.au>.
 
 ## Arguments
 
 - as_of:
 
-  Optional `Date` or `POSIXct`. Returns the DUID registry as it was on
-  that date. `NULL` (default) returns the current registry.
+  A date. The default is today.
 
 ## Value
 
-An `aemo_tbl` keyed by `duid`. Columns include (from DUDETAILSUMMARY):
-`duid`, `stationid`, `regionid`, `dispatchtype` (GENERATOR / LOAD),
-`connectionpointid`, `schedule_type` (SCHEDULED / SEMI-SCHEDULED /
-NON-SCHEDULED), `start_date`, `end_date`.
+An `aemo_tbl` data frame with one row per unit:
 
-## Details
+- duid:
 
-**Effective-date filtering.** `DUDETAILSUMMARY` is effective-dated
-(`START_DATE`, `END_DATE` per row with multiple `VERSIONNO` vintages per
-DUID over time). The default (`as_of = NULL`) returns rows whose
-`[START_DATE, END_DATE]` interval covers the date the MMSDM archive was
-published: i.e. the *current* registry. Pass an `as_of` date to get the
-registry as it was on that date (essential for historical analysis:
-Liddell's four DUIDs were retired in April 2023; pre-2023 queries need
-them).
+  Dispatchable unit identifier.
 
-This matches the as-of-join pattern documented in Gorman et al. (2018)
-*NEMOSIS* (APSRC) for correct historical joins.
+- stationname, stationid:
+
+  Power station.
+
+- regionid:
+
+  Region.
+
+- participantid, participant:
+
+  Code and name of the company registered for the unit. It is often a
+  subsidiary, so adding up by this name does not give totals by
+  corporate group.
+
+- dispatchtype:
+
+  `"GENERATOR"`, `"LOAD"` or `"BIDIRECTIONAL"` (batteries).
+
+- dispatchsubtype:
+
+  `"WDR"` for wholesale demand response, which AEMO treats as a load.
+  Otherwise missing.
+
+- schedule_type:
+
+  `"SCHEDULED"`, `"SEMI-SCHEDULED"` (large wind and solar) or
+  `"NON-SCHEDULED"`.
+
+- energy_source:
+
+  Fuel or technology, as AEMO records it for its emissions factors. More
+  than one is separated by a semicolon. Missing for most loads.
+
+- registeredcapacity, maxcapacity:
+
+  MW.
+
+- count_capacity:
+
+  Whether to count the row in a total. See below.
+
+- connectionpointid:
+
+  Where the unit joins the network.
+
+- transmissionlossfactor, distributionlossfactor:
+
+  See
+  [`aemo_mlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_mlf.md).
+
+- start_date, end_date:
+
+  Dates of this record, not of the unit's life. `end_date` is `NA` when
+  the record is still open.
+
+## Dates
+
+AEMO starts a new record for a unit whenever a detail changes, such as
+its loss factor every 1 July. You get the record in force on `as_of`, so
+each unit has one row. Units that had closed by then are left out: to
+study Hazelwood, ask for a date before it closed.
+
+The register is in AEMO's monthly archive, which appears about a week
+after the month ends. Units registered since then are missing.
+
+## Adding up capacity
+
+Not every row is a power station of its own. AEMO has 29 entries of
+3,000 MW each for reserves it may contract (`RT_VIC1`, `DG_VIC1` and so
+on), and it lists the Snowy scheme's Murray and Tumut stations both
+whole and machine by machine. Before 2002 every Snowy station has the
+capacity of the whole scheme, and Basslink, Murraylink and Directlink
+were once listed as generators. `count_capacity` is `FALSE` for the
+entries to leave out, so add up only the rows where it is `TRUE`.
 
 ## See also
 
@@ -64,12 +121,26 @@ Other reference:
 # \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Current DUID registry
   u <- aemo_units()
+  gen <- u[u$dispatchtype == "GENERATOR" & u$count_capacity, ]
+  tapply(gen$registeredcapacity, gen[c("energy_source", "regionid")], sum)
 
-  # DUIDs as they were on 1 March 2023 (pre-Liddell retirement)
-  u_2023 <- aemo_units(as_of = "2023-03-01")
+  # Before Liddell closed
+  old <- aemo_units("2022-01-01")
+  old[old$stationid == "LIDDELL", c("duid", "stationname", "maxcapacity")]
 })
+#> # NEM units on 2022-01-01
+#> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DUDETAILSUMMARY%23FILE01%23202611010000.zip
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:46 UTC
+#> # 5 rows, 3 columns
+#> 
+#>        duid           stationname maxcapacity
+#> 255    LD01 Liddell Power Station         550
+#> 256    LD02 Liddell Power Station         550
+#> 257    LD03 Liddell Power Station         550
+#> 258    LD04 Liddell Power Station         550
+#> 262 LIDDNL1 Liddell Power Station          30
 options(op)
 # }
 ```

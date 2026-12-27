@@ -1,7 +1,8 @@
 # Configure request throttling
 
-Controls the delay between successive NEMweb requests. Defaults to 1
-second (half a request per second).
+Sets the pause between requests to NEMweb. The default is one second.
+NEMweb is a shared public server and turns away clients that ask too
+quickly, so shorten the pause with care.
 
 ## Usage
 
@@ -13,12 +14,11 @@ aemo_throttle(delay = 1)
 
 - delay:
 
-  Numeric. Minimum delay between requests in seconds. Internally this
-  becomes `httr2::req_throttle(rate = 1/delay)`.
+  Seconds between requests, above zero.
 
 ## Value
 
-Invisibly returns the previous value.
+The previous value, invisibly.
 
 ## See also
 
@@ -29,6 +29,6 @@ Other configuration:
 ## Examples
 
 ``` r
-old <- aemo_throttle(0.5)  # 2 requests per second
-aemo_throttle(old)         # restore
+old <- aemo_throttle(2)
+aemo_throttle(old)
 ```

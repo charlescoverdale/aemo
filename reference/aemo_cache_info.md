@@ -22,24 +22,23 @@ Other configuration:
 
 ``` r
 # \donttest{
-op <- options(aemo.cache_dir = tempdir())
+op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_cache_info()
 #> $dir
-#> [1] "/tmp/RtmpldVX6e"
+#> [1] "/tmp/Rtmp1WufIE/aemo"
 #> 
 #> $n_files
-#> [1] 2
+#> [1] 0
 #> 
 #> $size_bytes
-#> [1] 8192
+#> [1] 0
 #> 
 #> $size_human
-#> [1] "8.0 KB"
+#> [1] "0 B"
 #> 
 #> $files
-#>                                     name size_bytes            modified
-#> 1 bslib-212b6d9daf40e18d5f9f1b3279be9899       4096 2026-12-26 18:22:51
-#> 2                                downlit       4096 2026-12-26 18:22:53
+#> [1] name       size_bytes modified  
+#> <0 rows> (or 0-length row.names)
 #> 
 options(op)
 # }

@@ -1,6 +1,6 @@
-# Download a NEMweb zipped CSV to the local cache
+# Download a NEMweb file to the local cache
 
-Thin wrapper over the internal cache-aware downloader.
+Download a NEMweb file to the local cache
 
 ## Usage
 
@@ -12,20 +12,26 @@ aemo_nemweb_download(url, cache = TRUE)
 
 - url:
 
-  A fully-qualified NEMweb URL (zipped CSV).
+  Full address of a file, for example from
+  [`aemo_nemweb_ls()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_ls.md).
 
 - cache:
 
-  Logical. Reuse cached file if present.
+  Logical. Use the copy in the cache if there is one? `FALSE` downloads
+  the file again.
 
 ## Value
 
-Path to the cached file.
+Path to the file in the cache.
 
 ## See also
 
+[`aemo_read_nemweb()`](https://charlescoverdale.github.io/aemo/reference/aemo_read_nemweb.md)
+to read the tables in it.
+
 Other low-level:
-[`aemo_nemweb_ls()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_ls.md)
+[`aemo_nemweb_ls()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_ls.md),
+[`aemo_read_nemweb()`](https://charlescoverdale.github.io/aemo/reference/aemo_read_nemweb.md)
 
 ## Examples
 
@@ -34,14 +40,11 @@ Other low-level:
 op <- options(aemo.cache_dir = tempdir())
 try({
   files <- aemo_nemweb_ls("/Reports/Current/DispatchIS_Reports/")
-  if (nrow(files) > 0) {
-    f <- aemo_nemweb_download(files$url[1])
-    file.exists(f)
-  }
+  f <- aemo_nemweb_download(files$url[!files$is_dir][1])
+  file.exists(f)
 })
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_…
-#> 
+#> Downloading
+#> <https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251150_0000000555969378.zip>
 #> [1] TRUE
 options(op)
 # }

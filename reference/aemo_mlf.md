@@ -1,9 +1,9 @@
-# Marginal Loss Factors (MLF) by DUID and financial year
+# Marginal loss factors
 
-Returns the Marginal Loss Factor applicable to each DUID for the
-requested financial year(s). MLFs measure the incremental network loss
-at a connection point relative to the Regional Reference Node (RRN); a
-DUID with MLF = 0.97 receives 97% of the regional RRP per MWh generated.
+The marginal loss factor (MLF) of each point where a generator, load or
+distribution network joins the transmission network. AEMO multiplies the
+regional price by it, so a unit with an MLF of 0.97 is paid 97 per cent
+of the price.
 
 ## Usage
 
@@ -13,48 +13,74 @@ aemo_mlf(year = NULL, duid = NULL)
 
 ## Source
 
-AEMO MMSDM archive, TRANSMISSIONLOSSFACTOR table. AEMO Copyright
-Permissions Notice.
+AEMO, daily marginal loss factor reports (from 2020-21), and the
+`TRANSMISSIONLOSSFACTOR` and `DUDETAILSUMMARY` tables, from
+<https://nemweb.com.au>.
 
 ## Arguments
 
 - year:
 
-  Financial year(s) as `"YYYY-YY"` strings (e.g. `"2025-26"`). `NULL`
-  (the default) returns the current financial year. Multiple years
-  accepted; each needs up to 13 small downloads.
+  Financial years, such as `"2025-26"`. The default is the current one.
 
 - duid:
 
-  Optional character vector of DUIDs to filter on. MMSDM publishes MLFs
-  by connection point, so DUIDs are mapped to connection points through
-  the unit registry
-  ([`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md)),
-  which adds a `duid` column. `NULL` returns every connection point.
+  Units, such as `"ARWF1"`. The default is every connection point.
 
 ## Value
 
-An `aemo_tbl` with one row per connection point and effective date:
-`financial_year`, `connectionpointid`, `regionid`, `mlf`,
-`effectivedate`, `versionno`, `secondary_tlf` and `lastchanged`, plus
-`duid` when `duid` is given. A factor revised during the year appears
-once per effective date.
+An `aemo_tbl` data frame:
+
+- financial_year:
+
+  Year asked for, 1 July to 30 June.
+
+- connectionpointid:
+
+  Connection point.
+
+- duid:
+
+  Unit at that point, if it has one.
+
+- regionid:
+
+  Region.
+
+- mlf:
+
+  Marginal loss factor. For a unit that both uses and generates power
+  and has two factors, the one for when it uses power.
+
+- secondary_mlf:
+
+  The factor for when such a unit generates. Missing if `mlf` applies to
+  both. Mostly batteries.
+
+- effectivedate:
+
+  Date it took effect.
 
 ## Details
 
-MLFs are published annually by AEMO under NER 3.6.2 and are used in
-settlement calculations and in PPA revenue reconstruction. Each year's
-determination is read from the `TRANSMISSIONLOSSFACTOR` table of the
-June MMSDM archive that precedes it, together with the revisions in the
-monthly archives after it. There is no bundled fallback: if MMSDM cannot
-be reached the function errors rather than return unsourced values.
+AEMO sets a factor for each point every year, from 1 July. New points
+and corrections come during the year, so a point can have more than one
+row for a year: use the last `effectivedate` on or before the day you
+need. The first row for a point can have a date before the year began,
+if its factor did not change on 1 July.
+
+With `duid`, factors come from AEMO's register of units, which goes back
+to 1998-99. Without it you get every connection point, including those
+of distribution networks, from 2015-16. For 2015-16 to 2019-20 the list
+is made from the changes AEMO published each month from June 2015, so a
+point whose factor has not changed since then is missing.
+
+## References
+
+AEMO (2012). *Treatment of Loss Factors in the National Electricity
+Market*. Sections 6.1 and 9.
 
 ## See also
-
-[`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md)
-for the DUID registry,
-[`aemo_price()`](https://charlescoverdale.github.io/aemo/reference/aemo_price.md)
-for regional RRPs.
 
 Other reference:
 [`aemo_dlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_dlf.md),
@@ -72,68 +98,23 @@ Other reference:
 # \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  mlf <- aemo_mlf(year = "2024-25")
-  head(mlf)
+  # Ararat Wind Farm over the years
+  aemo_mlf(c("2017-18", "2019-20", "2025-26"), duid = "ARWF1")
 })
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✖ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
+#> # NEM marginal loss factors
+#> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DUDETAILSUMMARY%23FILE01%23202611010000.zip
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:45 UTC
+#> # 3 rows, 7 columns
 #> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✖ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> 
-#> # aemo_tbl: NEM Marginal Loss Factors (MLF)
-#> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:23 UTC 
-#> # Rows: 6  Cols: 8
-#> 
-#>      mlf effectivedate versionno connectionpointid regionid         lastchanged
-#> 1 1.0000    2025-05-09         1              E003     NSW1 2025/05/12 08:16:21
-#> 2 1.0000    2024-09-26         1          NASGRD01     NSW1 2024/09/24 14:28:42
-#> 3 1.0002    2024-12-13         1              NCR1     NSW1 2024/12/12 12:23:23
-#> 4 0.9167    2025-05-13         1              NCRN     NSW1 2025/05/14 08:05:15
-#> 5 0.9167    2025-06-10         1            NCRN1C     NSW1 2025/06/06 16:07:19
-#> 6 0.9925    2024-11-13         1              NERB     NSW1 2024/11/12 12:26:17
-#>   secondary_tlf financial_year
-#> 1          <NA>        2024-25
-#> 2          <NA>        2024-25
-#> 3          <NA>        2024-25
-#> 4          <NA>        2024-25
-#> 5          <NA>        2024-25
-#> 6          0.99        2024-25
+#>   financial_year connectionpointid  duid regionid    mlf secondary_mlf
+#> 1        2017-18            VART1A ARWF1     VIC1 1.0019            NA
+#> 2        2019-20            VART1A ARWF1     VIC1 0.9038            NA
+#> 3        2025-26            VART1A ARWF1     VIC1 0.9031            NA
+#>   effectivedate
+#> 1    2017-07-01
+#> 2    2019-07-01
+#> 3    2025-07-01
 options(op)
 # }
 ```

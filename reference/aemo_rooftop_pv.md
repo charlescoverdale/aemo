@@ -1,51 +1,96 @@
-# Rooftop PV actuals and forecasts
+# Rooftop solar output
 
-Returns AEMO's region-level estimate of rooftop PV generation, either
-actuals or forecasts. Published at 30-minute resolution.
+AEMO's half-hourly estimates of rooftop solar generation in each NEM
+region, or its forecasts.
 
 ## Usage
 
 ``` r
-aemo_rooftop_pv(region, start, end, type = c("actual", "forecast"))
+aemo_rooftop_pv(
+  region,
+  start,
+  end,
+  type = c("actual", "forecast"),
+  estimates = c("best", "all")
+)
 ```
+
+## Source
+
+AEMO, `ROOFTOP_PV_ACTUAL` and `ROOFTOP_PV_FORECAST` tables, from
+<https://nemweb.com.au>.
 
 ## Arguments
 
 - region:
 
-  NEM region code.
+  One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`.
+  `NULL` gives all five.
 
 - start, end:
 
-  Window.
+  The period, as dates, date-times or text such as `"2026-11-15 14:30"`.
+  See **Times**.
 
 - type:
 
-  One of `"actual"` (default) or `"forecast"`.
+  `"actual"` (default) or `"forecast"`.
+
+- estimates:
+
+  For actuals: `"best"` (default) or `"all"`.
 
 ## Value
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame.
 
-## Details
+- settlementdate:
 
-The "actual" figure is an AEMO estimate derived from the APVI sampling
-model and weather data, not metered SCADA output. It is the best
-available public measure of aggregate rooftop PV generation but is
-subject to revision.
+  End of the half-hour, in market time.
+
+- regionid:
+
+  Region.
+
+- power:
+
+  Actuals: estimated output in MW.
+
+- type, qi:
+
+  Actuals: how it was estimated, and AEMO's quality score from 0 to 1.
+
+- version_datetime:
+
+  Forecasts: when it was made.
+
+- powermean, powerpoe50:
+
+  Forecasts: mean and median, in MW.
+
+- powerpoelow, powerpoehigh:
+
+  Forecasts: the levels with a 90% and a 10% chance of being exceeded,
+  in MW.
+
+## Actuals
+
+Rooftop solar is not metered centrally, so AEMO estimates it, up to
+three ways for the same half-hour. One row is returned for each
+half-hour and region, from the best estimate there is: `DAILY` (made the
+next day), then `MEASUREMENT` (from sample systems), then `SATELLITE`.
+The `type` column says which. Set `estimates = "all"` for every row.
+
+## Forecasts
+
+With `type = "forecast"`, `start` and `end` pick when a forecast was
+**made**. AEMO makes one every half-hour, reaching about eight days
+ahead, so an hour of forecasts already holds many rows.
 
 ## See also
 
-Other dispatch:
-[`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md),
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md),
-[`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md),
-[`aemo_fcas_enablement()`](https://charlescoverdale.github.io/aemo/reference/aemo_fcas_enablement.md),
-[`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md),
-[`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md),
-[`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md),
-[`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md),
-[`aemo_spd_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_spd_constraints.md)
+Other demand:
+[`aemo_demand()`](https://charlescoverdale.github.io/aemo/reference/aemo_demand.md)
 
 ## Examples
 
@@ -54,34 +99,36 @@ Other dispatch:
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  r <- aemo_rooftop_pv("NSW1",
-                        start = now - 3600, end = now)
-  head(r)
+  aemo_rooftop_pv("NSW1", now - 6 * 3600, now)
 })
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
+#> Downloading 22 files from NEMweb (10.5 KB).
+#> Reading NEMweb files ■■■■                               9% | ETA: 12s
+#> Reading NEMweb files ■■■■■■                            18% | ETA: 12s
+#> Reading NEMweb files ■■■■■■■■■                         27% | ETA: 13s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■                   45% | ETA: 10s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■                 55% | ETA:  9s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■           73% | ETA:  6s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■        82% | ETA:  4s
+#> Reading NEMweb files ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | ETA:  0s
+#> # Rooftop solar actuals, NSW1
+#> # Source:  https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_ROOFTOP_PV_ACTUAL_MEASUREMENT_20261227063000_0000000556296342.zip
+#> #          and 21 more files
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:46 UTC
+#> # 11 rows, 5 columns
 #> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
-#> 
-#> ℹ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
-#> ✔ Downloading <https://nemweb.com.au/Reports/CURRENT/ROOFTOP_PV/ACTUAL/PUBLIC_R…
-#> 
-#> # aemo_tbl: AEMO rooftop PV actual NSW1
-#> # Source:   https://nemweb.com.au
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:25 UTC 
-#> # Rows: 2  Cols: 7
-#> 
-#>     interval_datetime regionid power  qi        type         lastchanged
-#> 1 2026-12-27 03:30:00     NSW1     0   1 MEASUREMENT 2026/12/27 03:49:03
-#> 2 2026-12-27 03:30:00     NSW1     0 0.6   SATELLITE 2026/12/27 03:50:23
-#>        settlementdate
-#> 1 2026-12-27 03:30:00
-#> 2 2026-12-27 03:30:00
+#>         settlementdate regionid    power        type qi
+#> 1  2026-12-27 06:00:00     NSW1  570.459 MEASUREMENT  1
+#> 2  2026-12-27 06:30:00     NSW1 1158.553 MEASUREMENT  1
+#> 3  2026-12-27 07:00:00     NSW1 1842.711 MEASUREMENT  1
+#> 4  2026-12-27 07:30:00     NSW1 2458.637 MEASUREMENT  1
+#> 5  2026-12-27 08:00:00     NSW1 2825.593 MEASUREMENT  1
+#> 6  2026-12-27 08:30:00     NSW1 3433.195 MEASUREMENT  1
+#> 7  2026-12-27 09:00:00     NSW1 4241.295 MEASUREMENT  1
+#> 8  2026-12-27 09:30:00     NSW1 5143.529 MEASUREMENT  1
+#> 9  2026-12-27 10:00:00     NSW1 5562.454 MEASUREMENT  1
+#> 10 2026-12-27 10:30:00     NSW1 5779.584 MEASUREMENT  1
+#> # ... 1 more row
 options(op)
 # }
 ```

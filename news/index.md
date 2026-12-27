@@ -2,15 +2,153 @@
 
 ## aemo (development version)
 
-- Documentation links to the NEMweb home page now point at AEMO’s NEMweb
-  market data page
-  (<https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>).
-  `nemweb.com.au` now answers its root with a 301 redirect there (and
-  the plain-HTTP root with 403), which R CMD check –as-cran flagged as
-  moved URLs in DESCRIPTION and the Rd files. Data downloads still use
-  `https://nemweb.com.au/Reports/...` and are unchanged. A historical
-  NEWS entry that still linked the plain-HTTP root is now plain text, so
-  the incoming URL check no longer flags it.
+Every function was checked against AEMO’s own files and definitions, and
+most were rewritten. **Results change.** In 0.4.3 several functions
+returned the wrong table, ignored filters or could not find their data.
+If you have used it for anything that matters, run it again.
+
+### Results that were wrong
+
+- [`aemo_predispatch()`](https://charlescoverdale.github.io/aemo/reference/aemo_predispatch.md)
+  returned a table of solver statistics, with no prices or demand in it.
+  It returns the forecasts.
+- [`aemo_fcas_enablement()`](https://charlescoverdale.github.io/aemo/reference/aemo_fcas_enablement.md)
+  returned times and no amounts. It returns the MW enabled in each
+  service.
+- [`aemo_rooftop_pv()`](https://charlescoverdale.github.io/aemo/reference/aemo_rooftop_pv.md)
+  returned two estimates for each half-hour, from meters and from
+  satellites, with nothing to say so. Adding up the rows doubled the
+  output. It returns the better of the two. Use `estimates = "all"` for
+  both.
+- `aemo_demand(measure = "native")` returned total demand, and
+  `"operational"` was not AEMO’s operational demand either. The measures
+  are now `"total"` (the default, and the same figures as before),
+  `"operational"` and `"operational_less_snsg"`, each from its own
+  table. `"native"` is an error.
+- [`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md)
+  gave every record since 1998 (23,427 rows) as the current list. It
+  gives one row for each unit on the date you ask for. A new column,
+  `count_capacity`, marks the entries that would be counted twice or
+  stand for no real plant: AEMO lists reserve contracts at 3,000 MW
+  each.
+- [`aemo_price_caps()`](https://charlescoverdale.github.io/aemo/reference/aemo_price_caps.md)
+  had the wrong cumulative price threshold for nine of its eleven years,
+  the wrong price cap for 2025-26 (AUD 17,500 for 20,300) and an
+  administered cap of AUD 300 throughout (it has been 600 since December
+  2022). The table is now built from AEMO’s own, from 2008-09 to
+  2026-27.
+- [`aemo_dlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_dlf.md)
+  returned interconnector demand coefficients. It returns distribution
+  loss factors.
+- [`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md)
+  and
+  [`aemo_spd_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_spd_constraints.md)
+  looked in one month’s file, which holds only what changed that month,
+  so they found few of the constraints that bind (1 of 17 in one
+  half-hour we checked). Pass them the result of
+  [`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
+  and they find the version in force.
+- [`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md)
+  ignored `region`. Half of what it returned had been withdrawn and
+  never happened. Withdrawn outages are left out unless you ask. AEMO’s
+  list has only planned outages, so `outage_type` has gone.
+- `aemo_settlement("fcas_recovery")` returned every settlement run
+  stacked together. AEMO settles each day several times, so adding up
+  the rows counted each amount three or four times. It returns the
+  latest run, and says which one it is.
+- [`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md)
+  returned the wrong market day for the hours before 04:00, and
+  `resolution = "joined"` repeated a battery’s rows, matching prices for
+  charging with quantities for discharging.
+- `aemo_price(interval = "30min")` gave a price for the first half-hour
+  from only one of its six prices, and returned other columns that were
+  not averages.
+- [`aemo_interconnectors()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnectors.md)
+  had a code for Project EnergyConnect that AEMO does not use, and dates
+  that could not be traced. A `commissioned` year with a source replaces
+  them, and is `NA` where we found none.
+- [`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md)
+  and
+  [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md)
+  gave the run that sets prices. When AEMO intervenes, the run that was
+  carried out is a different one, and that is now the default for
+  targets, amounts and flows.
+
+### Things that did not work
+
+- [`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md),
+  [`aemo_gas()`](https://charlescoverdale.github.io/aemo/reference/aemo_gas.md),
+  and
+  [`aemo_settlement()`](https://charlescoverdale.github.io/aemo/reference/aemo_settlement.md)
+  for cash flows and residues failed for every date we tried. They
+  looked for folders and tables that do not exist or that AEMO does not
+  publish. They are rewritten, and settlement gains energy and ancillary
+  service amounts by region. `aemo_settlement("cashflow")` is an error,
+  because those tables are not public.
+- Prices, demand, dispatch, flows and constraints stopped about 13
+  months ago. They now go back to January 2015, and offers, forecasts
+  and the rest as far as AEMO’s archive does: see
+  [`vignette("tables")`](https://charlescoverdale.github.io/aemo/articles/tables.md).
+- `aemo_pasa("medium")` with no dates found nothing.
+- [`aemo_mlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_mlf.md)
+  failed for years before 2025-26. It works from 2015-16, or from
+  1998-99 by unit.
+
+### Other changes you may notice
+
+- **Periods.** `start` and `end` now give the intervals that end after
+  `start`, up to and including `end`. Before, the interval that ended at
+  `start` was included, so an hour had 13 five-minute prices.
+- **Columns.** Each function returns a fixed set of columns, listed in
+  its help page, in the same order for every year. Numbers are numbers,
+  and codes stay text.
+- **Missing data.** A gap in the period gives a warning that says where.
+  If a file does not hold the table asked for, that is an error. Before,
+  you got the first table in the file.
+- **Large requests** stop and say how big they are if they need more
+  than 500 MB. Change this with `options(aemo.max_download_mb = )`.
+- **Errors** have classes, such as `aemo_no_data` and
+  `aemo_bad_argument`.
+- `aemo_outages(element_id = )` is now `equipment_id`.
+- [`aemo_snapshot()`](https://charlescoverdale.github.io/aemo/reference/aemo_snapshot.md)
+  gives a fingerprint that is the same on every computer and version
+  of R. Fingerprints from 0.4.3 will not match.
+
+### New
+
+- [`aemo_read_nemweb()`](https://charlescoverdale.github.io/aemo/reference/aemo_read_nemweb.md)
+  reads any table from a file in AEMO’s report format.
+- [`aemo_predispatch()`](https://charlescoverdale.github.io/aemo/reference/aemo_predispatch.md)
+  and
+  [`aemo_pasa()`](https://charlescoverdale.github.io/aemo/reference/aemo_pasa.md)
+  give the newest run if you leave out the dates.
+- [`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md)
+  and
+  [`aemo_participants()`](https://charlescoverdale.github.io/aemo/reference/aemo_participants.md)
+  take a date,
+  [`aemo_mlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_mlf.md)
+  and
+  [`aemo_dlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_dlf.md)
+  take `duid`.
+- A damaged or cut-short download is noticed and not kept.
+- Tables keep their source when you take rows or columns.
+- The README and both guides are built from real results.
+
+### Bug fixes
+
+- [`aemo_clear_cache()`](https://charlescoverdale.github.io/aemo/reference/aemo_clear_cache.md)
+  deletes only files that aemo downloaded. If you had pointed
+  `options(aemo.cache_dir = )` at a folder that held your own work, it
+  deleted everything in it, including subfolders. The default cache
+  folder was never affected.
+  [`aemo_cache_info()`](https://charlescoverdale.github.io/aemo/reference/aemo_cache_info.md)
+  counts the same files.
+- The package no longer lists NEMOSIS and NEMSEER in `citation("aemo")`.
+  It does not use them.
+
+### Requirements
+
+- `httr2` 1.2.2 or later.
 
 ## aemo 0.4.3
 

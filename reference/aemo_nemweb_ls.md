@@ -1,7 +1,8 @@
-# List files in a NEMweb directory
+# List files in a NEMweb folder
 
-Returns a data frame of files in a NEMweb path, parsed from the Apache
-directory-listing HTML.
+Reads one of NEMweb's folder pages. Use it to find reports that aemo has
+no function for, then fetch them with
+[`aemo_nemweb_download()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_download.md).
 
 ## Usage
 
@@ -11,25 +12,46 @@ aemo_nemweb_ls(path)
 
 ## Source
 
-AEMO NEMweb
-<https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>,
-published under the AEMO Copyright Permissions Notice.
+AEMO NEMweb, <https://nemweb.com.au>.
 
 ## Arguments
 
 - path:
 
-  NEMweb subpath (e.g. `"/Reports/Current/DispatchIS_Reports/"`).
-  Leading and trailing slashes are optional.
+  Folder path such as `"/Reports/Current/DispatchIS_Reports/"`, or a
+  full address. Leading and trailing slashes are optional.
 
 ## Value
 
-A data frame with `name`, `modified`, `size`, `url`.
+A data frame with one row per file or sub-folder:
+
+- name:
+
+  File or folder name.
+
+- modified:
+
+  When it was last changed, in market time (UTC+10).
+
+- size:
+
+  Size in bytes; `NA` for a folder.
+
+- is_dir:
+
+  `TRUE` for a folder.
+
+- url:
+
+  Full address.
+
+An empty folder gives no rows.
 
 ## See also
 
 Other low-level:
-[`aemo_nemweb_download()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_download.md)
+[`aemo_nemweb_download()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_download.md),
+[`aemo_read_nemweb()`](https://charlescoverdale.github.io/aemo/reference/aemo_read_nemweb.md)
 
 ## Examples
 
@@ -40,27 +62,27 @@ try({
   files <- aemo_nemweb_ls("/Reports/Current/DispatchIS_Reports/")
   head(files)
 })
-#>                                                  name
-#> 1 PUBLIC_DISPATCHIS_202612250425_0000000555916321.zip
-#> 2 PUBLIC_DISPATCHIS_202612250430_0000000555916815.zip
-#> 3 PUBLIC_DISPATCHIS_202612250435_0000000555917346.zip
-#> 4 PUBLIC_DISPATCHIS_202612250440_0000000555917909.zip
-#> 5 PUBLIC_DISPATCHIS_202612250445_0000000555918437.zip
-#> 6 PUBLIC_DISPATCHIS_202612250450_0000000555918926.zip
-#>                             modified  size
-#> 1 Friday, December 25, 2026 04:22 AM 19082
-#> 2 Friday, December 25, 2026 04:26 AM 19058
-#> 3 Friday, December 25, 2026 04:30 AM 19100
-#> 4 Friday, December 25, 2026 04:36 AM 19110
-#> 5 Friday, December 25, 2026 04:41 AM 19032
-#> 6 Friday, December 25, 2026 04:45 AM 19050
+#>                                                  name            modified  size
+#> 1                                           DUPLICATE 2026-10-12 21:02:00    NA
+#> 2 PUBLIC_DISPATCHIS_202612251150_0000000555969378.zip 2026-12-25 11:45:00 20210
+#> 3 PUBLIC_DISPATCHIS_202612251155_0000000555970061.zip 2026-12-25 11:50:00 19710
+#> 4 PUBLIC_DISPATCHIS_202612251200_0000000555970629.zip 2026-12-25 11:55:00 19735
+#> 5 PUBLIC_DISPATCHIS_202612251205_0000000555971222.zip 2026-12-25 12:01:00 19792
+#> 6 PUBLIC_DISPATCHIS_202612251210_0000000555971923.zip 2026-12-25 12:05:00 19781
+#>   is_dir
+#> 1   TRUE
+#> 2  FALSE
+#> 3  FALSE
+#> 4  FALSE
+#> 5  FALSE
+#> 6  FALSE
 #>                                                                                                            url
-#> 1 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612250425_0000000555916321.zip
-#> 2 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612250430_0000000555916815.zip
-#> 3 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612250435_0000000555917346.zip
-#> 4 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612250440_0000000555917909.zip
-#> 5 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612250445_0000000555918437.zip
-#> 6 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612250450_0000000555918926.zip
+#> 1                                           https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/DUPLICATE
+#> 2 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251150_0000000555969378.zip
+#> 3 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251155_0000000555970061.zip
+#> 4 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251200_0000000555970629.zip
+#> 5 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251205_0000000555971222.zip
+#> 6 https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612251210_0000000555971923.zip
 options(op)
 # }
 ```

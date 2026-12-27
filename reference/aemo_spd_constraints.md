@@ -1,63 +1,56 @@
-# SPD constraint tables (regions, interconnectors, connection points)
+# Terms in a constraint
 
-Returns the SPD (Security and Projected Dispatch) constraint coefficient
-tables from MMSDM. Where `GENCONDATA` gives the high-level equation
-definition, the SPD tables give the per-term *coefficients* used in the
-NEMDE dispatch optimisation:
+The left-hand side of a constraint is a sum of terms, each a factor
+times the output of a unit, the flow on an interconnector or a region's
+ancillary services. This returns the factors.
 
 ## Usage
 
 ``` r
 aemo_spd_constraints(
   table = c("region", "interconnector", "connection_point"),
-  constraint_id = NULL
+  constraint_id = NULL,
+  months = 24
 )
 ```
 
 ## Source
 
-AEMO NEMweb MMSDM archive, SPDREGIONCONSTRAINT /
-SPDINTERCONNECTORCONSTRAINT / SPDCONNECTIONPOINTCONSTRAINT.
+AEMO, `SPDREGIONCONSTRAINT`, `SPDINTERCONNECTORCONSTRAINT` and
+`SPDCONNECTIONPOINTCONSTRAINT` tables, from the monthly archive at
+<https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/>.
 
 ## Arguments
 
 - table:
 
-  One of `"region"` (default), `"interconnector"`, or
-  `"connection_point"`.
+  Which terms: `"region"` (ancillary services in a region),
+  `"interconnector"` (flows) or `"connection_point"` (units).
 
 - constraint_id:
 
-  Optional character vector of `GENCONID`/`CONSTRAINTID` values.
+  The result of
+  [`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md),
+  or a character vector of constraint names, or `NULL`.
+
+- months:
+
+  How many months to search back when names are given.
 
 ## Value
 
-An `aemo_tbl` with columns from the requested SPD table. `GENCONID` and
-`FACTOR` (the coefficient) are always present; other columns vary by
-table.
+An `aemo_tbl` data frame with `genconid`, `effectivedate`, `versionno`,
+one of `regionid`, `interconnectorid` or `connectionpointid`, `factor`,
+and `bidtype` for regions and connection points. A constraint without
+terms of the kind asked for gives no rows.
 
 ## Details
 
-- `"region"`: `SPDREGIONCONSTRAINT` (regional-demand and
-  regional-generation terms).
-
-- `"interconnector"`: `SPDINTERCONNECTORCONSTRAINT` (interconnector-flow
-  terms).
-
-- `"connection_point"`: `SPDCONNECTIONPOINTCONSTRAINT` (per-DUID
-  connection-point terms).
-
-These tables are required for NEM dispatch replication (the `nempy`
-Python package, Gorman, Bruce & MacGill 2022, *JOSS* 7(70) 3596,
-<doi:10.21105/joss.03596>, uses all three when reproducing NEMDE
-solves).
+It finds the right files in the same way as
+[`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md);
+see there.
 
 ## See also
-
-[`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md)
-for the equation-level metadata,
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md)
-for the 5-min binding-constraint feed with shadow prices.
 
 Other dispatch:
 [`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md),
@@ -67,8 +60,7 @@ Other dispatch:
 [`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md),
 [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md),
 [`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md),
-[`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md),
-[`aemo_rooftop_pv()`](https://charlescoverdale.github.io/aemo/reference/aemo_rooftop_pv.md)
+[`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md)
 
 ## Examples
 
@@ -76,32 +68,30 @@ Other dispatch:
 # \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  s <- aemo_spd_constraints(table = "interconnector")
-  head(s)
+  head(aemo_spd_constraints("interconnector"))
 })
-#> ℹ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
-#> ✔ Downloading <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2…
+#> Downloading
+#> <https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23SPDINTERCONNECTORCONSTRAINT%23FILE01%23202611010000.zip>
+#> # Constraint terms, by interconnector
+#> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23SPDINTERCONNECTORCONSTRAINT%23FILE01%23202611010000.zip
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:46 UTC
+#> # 6 rows, 6 columns
 #> 
-#> # aemo_tbl: NEM SPDINTERCONNECTORCONSTRAINT (SPD constraint coefficients)
-#> # Source:   https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM
-#> # Licence:  AEMO Copyright Permissions Notice
-#> # Retrieved: 2026-12-26 18:25 UTC 
-#> # Rows: 6  Cols: 6
-#> 
-#>   interconnectorid effectivedate versionno            genconid factor
-#> 1        NSW1-QLD1    2026-11-01         1 #R037457_001_RAMP_F     -1
-#> 2        NSW1-QLD1    2026-11-01         1 #R037457_001_RAMP_V     -1
-#> 3        V-S-MNSP1    2026-11-01         1 #R037457_002_RAMP_V     -1
-#> 4             V-SA    2026-11-01         1 #R037457_002_RAMP_V     -1
-#> 5        V-S-MNSP1    2026-11-01         1 #R037457_002_RAMP_F     -1
-#> 6             V-SA    2026-11-01         1 #R037457_002_RAMP_F     -1
+#>              genconid effectivedate versionno interconnectorid factor
+#> 1 #NSW1-QLD1_RAMP_I_F    2026-11-03         1        NSW1-QLD1      1
+#> 2 #NSW1-QLD1_RAMP_I_F    2026-11-03         2        NSW1-QLD1      1
+#> 3 #NSW1-QLD1_RAMP_I_F    2026-11-04         1        NSW1-QLD1      1
+#> 4 #NSW1-QLD1_RAMP_I_F    2026-11-05         1        NSW1-QLD1      1
+#> 5 #NSW1-QLD1_RAMP_I_F    2026-11-07         1        NSW1-QLD1      1
+#> 6 #NSW1-QLD1_RAMP_I_F    2026-11-13         1        NSW1-QLD1      1
 #>           lastchanged
-#> 1 2026/11/01 19:26:38
-#> 2 2026/11/01 19:26:38
-#> 3 2026/11/01 19:26:39
-#> 4 2026/11/01 19:26:39
-#> 5 2026/11/01 19:26:39
-#> 6 2026/11/01 19:26:39
+#> 1 2026-11-03 05:42:20
+#> 2 2026-11-03 06:38:12
+#> 3 2026-11-04 06:05:17
+#> 4 2026-11-05 06:19:42
+#> 5 2026-11-07 06:14:54
+#> 6 2026-11-13 05:49:23
 options(op)
 # }
 ```
