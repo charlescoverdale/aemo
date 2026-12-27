@@ -40,13 +40,15 @@ print.aemo_tbl <- function(x, n = 10L, ...) {
   if (!is.null(retrieved)) {
     cat("# Read:    ", format(retrieved, "%Y-%m-%d %H:%M %Z"), "\n", sep = "")
   }
-  cat("# ", format(nrow(x), big.mark = ","), " rows, ", ncol(x), " columns\n\n",
-      sep = "")
+  some <- function(n, what) {
+    paste0(format(n, big.mark = ","), " ", what, if (n != 1L) "s")
+  }
+  cat("# ", some(nrow(x), "row"), ", ", some(ncol(x), "column"), "\n\n", sep = "")
   y <- x
   class(y) <- setdiff(class(y), "aemo_tbl")
   print(utils::head(y, n), ...)
   if (nrow(y) > n) {
-    cat("# ... ", format(nrow(y) - n, big.mark = ","), " more rows\n", sep = "")
+    cat("# ... ", some(nrow(y) - n, "more row"), "\n", sep = "")
   }
   invisible(x)
 }

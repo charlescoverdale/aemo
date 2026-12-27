@@ -17,7 +17,7 @@ Description: Reads the public files of the Australian Energy Market
 Depends: R (>= 4.1.0)
 License: MIT + file LICENSE
 Encoding: UTF-8
-Language: en-US
+Language: en-GB
 Roxygen: list(markdown = TRUE)
 Imports:
     cli (>= 3.6.0),

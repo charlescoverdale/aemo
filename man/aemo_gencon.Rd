@@ -45,7 +45,8 @@ is found or \code{months} runs out, and returns the newest version.
 }
 
 Definitions last changed before January 2015 are not available as separate
-files. A warning says which could not be found.
+files, and those changed in the last few weeks are not out yet. A warning
+says which could not be found.
 }
 
 \examples{

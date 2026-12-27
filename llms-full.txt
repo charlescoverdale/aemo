@@ -1,6 +1,6 @@
 # aemo: full API reference
 
-> Fetch Australian Energy Market Operator (AEMO) public data from 'NEMweb' and the Market Management System Data Model (MMSDM) historical archive.
+> Reads the public files of the Australian Energy Market Operator (AEMO) from 'NEMweb' into data frames: wholesale electricity and ancillary service prices, demand, generator output, interconnector flows, network constraints, rooftop solar, bids, forecasts, settlement, outages, market notices and reference tables for the National Electricity Market, and prices for the east coast gas markets.
 
 - Version: 0.4.3.9000
 - Install: `install.packages("aemo")`
@@ -15,9 +15,9 @@ function with its signature, arguments, return value, and example.
 
 ## `aemo_bids()`
 
-**Generator bid stack**
+**Offers from generators, batteries and loads**
 
-Returns `BIDDAYOFFER_D` (daily bid summary: 10 price bands, MaxAvail, fixed load, locked at 12:30 D-1), `BIDPEROFFER_D` (per-interval availability and rebids), or the two joined on (duid, settlementdate, bidtype).
+What each unit offered to sell or buy, at which prices, for energy and for each FCAS market.
 
 **Usage**
 
@@ -33,28 +33,34 @@ aemo_bids(
 
 **Arguments**
 
-- `duid`: Character vector of DUIDs. Required.
-- `start, end`: Window.
-- `resolution`: One of `"day"` (default, BIDDAYOFFER_D only), `"period"` (BIDPEROFFER_D only), or `"joined"` (BIDDAYOFFER_D inner-joined to BIDPEROFFER_D on (duid, settlementdate, bidtype)).
-- `allow_large`: Logical. Default `FALSE`.
+- `duid`: One or more dispatchable unit identifiers, such as `"BW01"`. See `aemo_units()`.
+- `start, end`: Start and end of the period, in market time. With `resolution = "day"` you get every market day that the period touches, so start = "2026-11-15 04:00", end = "2026-11-16 04:00" is one day and `start = "2026-11-15"` also brings in the market day of the 14th.
+- `resolution`: `"day"` (default), `"period"` or `"joined"`. See How an offer works.
+- `allow_large`: Logical. `TRUE` lifts the limit on the size of a download (option `aemo.max_download_mb`, 500 by default) for this call.
 
 **Returns**
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame with:
+
+- `settlementdate`: The market day, as a date.
+- `interval_datetime`: End of the interval, except for `"day"`.
+- `duid, bidtype, direction`: The unit; the market, `"ENERGY"` or an FCAS service such as `"RAISE6SEC"`; and whether the offer is to generate (`"GEN"`), to consume (`"LOAD"`) or both (`"BIDIRECTIONAL"`). Blank in files from before 2024.
+- `offerdate`: When the offer was made.
+- `priceband1 to priceband10`: Prices, AUD per MWh for energy and AUD per MW per hour for FCAS. `"day"` and `"joined"`.
+- `bandavail1 to bandavail10`: MW offered in each band. `"period"` and `"joined"`.
+- `maxavail`: The most the unit offers in the interval, in MW. The amounts in the bands can add up to more. `"period"` and `"joined"`.
+
+`"day"` also has `participantid`, `entrytype` (`"DAILY"` if made before 12:30 on the day before, otherwise `"REBID"`), `rebidexplanation`, `dailyenergyconstraint`, `minimumload` and the fast-start times `t1` to `t4`. `"period"` and `"joined"` also have `fixedload`, `rocup` and `rocdown` (ramp rates in MW per minute), `pasaavailability`, and for FCAS `enablementmin`, `enablementmax`, `lowbreakpoint` and `highbreakpoint`.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  now <- Sys.time()
-  # Daily bid summary (price bands)
-  b <- aemo_bids(duid = "BW01",
-                  start = now - 86400, end = now)
-
-  # Joined: price bands + per-interval volumes
-  bj <- aemo_bids(duid = "BW01", start = now - 86400, end = now,
-                   resolution = "joined")
+  # The latest full market day (a 9 MB download)
+  day <- Sys.Date() - 2
+  b <- aemo_bids("BW01", paste(day, "04:00"), paste(day + 1, "04:00"))
+  b[b$bidtype == "ENERGY", c("settlementdate", "priceband1", "priceband10")]
 })
 options(op)
 ```
@@ -80,7 +86,7 @@ A list with `dir`, `n_files`, `size_bytes`, `size_human`, `files`.
 **Example**
 
 ```r
-op <- options(aemo.cache_dir = tempdir())
+op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_cache_info()
 options(op)
 ```
@@ -91,7 +97,7 @@ options(op)
 
 **Clear the aemo cache**
 
-Clear the aemo cache
+In a folder set with `options(aemo.cache_dir = )`, only files that aemo downloaded are deleted. Anything else there is left alone.
 
 **Usage**
 
@@ -106,7 +112,7 @@ Invisibly returns `NULL`.
 **Example**
 
 ```r
-op <- options(aemo.cache_dir = tempdir())
+op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_clear_cache()
 options(op)
 ```
@@ -115,9 +121,9 @@ options(op)
 
 ## `aemo_constraints()`
 
-**Binding transmission and system constraints**
+**Constraints that bound in dispatch**
 
-Returns the `DISPATCHCONSTRAINT` table from NEMweb: one row per binding (or near-binding) constraint per 5-minute dispatch interval. Each row records the constraint ID, the left-hand side (LHS) and right-hand side (RHS) values, the marginal value (shadow price on the constraint in AUD/MWh), and the violation degree if any.
+AEMO's dispatch run is held within limits on the network and on units, each written as a constraint. This returns the constraints that limited dispatch in each five minutes, with their shadow prices. It is the place to look when asking why a price was high, or why a wind farm was turned down.
 
 **Usage**
 
@@ -133,14 +139,22 @@ aemo_constraints(
 
 **Arguments**
 
-- `start, end`: Window (inclusive), character or POSIXct.
-- `constraint_id`: Optional character vector of constraint IDs (e.g. `"N>>N-NIL_1"`, `"V::S_NIL_TBSE"`). `NULL` returns all binding constraints in the window.
-- `intervention`: Logical. Default `FALSE`.
-- `min_marginal_value`: Numeric. Only return constraints with marginal value at or above this threshold (AUD/MWh). `0` returns every row; the default of `0.01` filters out near-zero shadow prices that are typically noise.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `constraint_id`: Optional. One or more constraint identifiers, exactly as AEMO writes them. The default is all of them.
+- `intervention`: Logical. When AEMO intervenes in the market it runs dispatch twice: a pricing run, which sets the price, and a physical run, which sets what units are told to do. `FALSE` (default) returns the pricing run. `TRUE` returns both, told apart by the `intervention` column (0 for pricing, 1 for physical). It applies to five-minute prices only.
+- `min_marginal_value`: Smallest shadow price to keep, ignoring its sign. The default, 0.01, keeps constraints that bound. `0` keeps every constraint AEMO reported, about 1,000 in each interval.
 
 **Returns**
 
-An `aemo_tbl` with columns `settlementdate`, `constraintid`, `rhs`, `marginalvalue`, `violationdegree`, `lhs`, plus the intervention flag.
+An `aemo_tbl` data frame sorted by time and constraint.
+
+- `settlementdate`: End of the interval, in market time.
+- `constraintid`: Constraint identifier.
+- `marginalvalue`: Shadow price, AUD per MWh. See above.
+- `rhs, lhs`: Right-hand side (the limit) and left-hand side.
+- `violationdegree`: How far the limit was broken, MW.
+- `genconid_effectivedate, genconid_versionno`: Which version of the definition was used. `aemo_gencon()` looks it up.
+- `intervention`: 0 for the pricing run, 1 for the physical run.
 
 **Example**
 
@@ -148,8 +162,9 @@ An `aemo_tbl` with columns `settlementdate`, `constraintid`, `rhs`, `marginalval
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  c <- aemo_constraints(start = now - 3600, end = now)
-  head(c)
+  b <- aemo_constraints(now - 1800, now)
+  b <- b[order(-abs(b$marginalvalue)), ]
+  head(b[, c("settlementdate", "constraintid", "marginalvalue", "rhs")])
 })
 options(op)
 ```
@@ -160,7 +175,7 @@ options(op)
 
 **Regional electricity demand**
 
-Returns 5-minute regional demand from `DISPATCHREGIONSUM`. Three demand measures are supported, aligned with AEMO's Demand Terms taxonomy:
+Demand in each NEM region, on the definition you choose.
 
 **Usage**
 
@@ -169,21 +184,27 @@ aemo_demand(
   region,
   start,
   end,
-  measure = c("operational", "operational_less_snsg", "native"),
+  measure = c("total", "operational", "operational_less_snsg"),
   intervention = FALSE
 )
 ```
 
 **Arguments**
 
-- `region`: NEM region code. Vector accepted.
-- `start, end`: Window (inclusive), character or POSIXct.
-- `measure`: One of `"operational"` (default), `"operational_less_snsg"`, or `"native"`.
-- `intervention`: Logical. Default `FALSE` filters to market pricing runs.
+- `region`: One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`. `NULL` gives all five.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `measure`: `"total"` (default), `"operational"` or `"operational_less_snsg"`. See Which measure.
+- `intervention`: Logical, for `measure = "total"` only. `TRUE` returns both the pricing run and the physical run when AEMO intervenes. See `aemo_price()`.
 
 **Returns**
 
-An `aemo_tbl` with columns `settlementdate`, `regionid`, `demand_mw` (the requested measure), plus the underlying DISPATCHREGIONSUM columns used in the derivation.
+An `aemo_tbl` data frame sorted by time and region.
+
+- `settlementdate`: End of the interval, in market time: every five minutes for `"total"`, every half-hour for the others.
+- `regionid`: Region.
+- `demand_mw`: The measure asked for, in MW.
+
+For `"total"`, the main columns of AEMO's `DISPATCHREGIONSUM` table follow: `demand_and_nonschedgen`, `initialsupply`, `clearedsupply`, `availablegeneration`, `dispatchablegeneration`, `dispatchableload`, `netinterchange` (exports are positive), `totalintermittentgeneration`, `semischedule_clearedmw`, `uigf` (the forecast of what semi-scheduled wind and solar could produce), `ss_solar_uigf`, `ss_wind_uigf`, `ss_solar_clearedmw`, `ss_wind_clearedmw` and `intervention`. For the other two, `demand_adjustment` is AEMO's estimate of load shedding and reserves called on, and `wdr_estimate` its estimate of wholesale demand response. Neither is included in `demand_mw`.
 
 **Example**
 
@@ -192,7 +213,7 @@ op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
   d <- aemo_demand("VIC1", now - 3600, now)
-  head(d)
+  d[, c("settlementdate", "regionid", "demand_mw")]
 })
 options(op)
 ```
@@ -201,9 +222,9 @@ options(op)
 
 ## `aemo_dispatch_units()`
 
-**Per-DUID dispatch output**
+**Output of each generating unit**
 
-Returns 5-minute generator output for one or more DUIDs. Three measures are available:
+What every scheduled and semi-scheduled unit in the NEM was producing, and what it was told to produce, every five minutes.
 
 **Usage**
 
@@ -212,19 +233,29 @@ aemo_dispatch_units(
   duid = NULL,
   start,
   end,
-  measure = c("scada_mw", "target_mw", "both")
+  measure = c("scada_mw", "target_mw", "both"),
+  intervention = FALSE
 )
 ```
 
 **Arguments**
 
-- `duid`: Optional character vector of DUIDs. `NULL` returns all generators.
-- `start, end`: Window (inclusive).
-- `measure`: One of `"scada_mw"` (default), `"target_mw"`, or `"both"`.
+- `duid`: Optional. One or more dispatchable unit identifiers, such as `"BW01"`. The default is every unit. `aemo_units()` lists them.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `measure`: `"scada_mw"` (default), `"target_mw"` or `"both"`.
+- `intervention`: Logical, for targets. When AEMO intervenes it runs dispatch twice. `FALSE` (default) returns the physical run, which is what units were told to do. `TRUE` returns both, told apart by the `intervention` column (0 for the pricing run, 1 for the physical run).
 
 **Returns**
 
-An `aemo_tbl` with columns `settlementdate`, `duid`, and the requested measure(s).
+An `aemo_tbl` data frame sorted by time and unit, with `settlementdate` (end of the interval, in market time), `duid` and:
+
+- `scadavalue`: Output at the start of the interval, MW.
+- `initialmw`: The same, as used by the dispatch run, MW.
+- `totalcleared`: Target for the end of the interval, MW.
+- `availability`: The most the unit offered, MW; for wind and solar farms, capped by the forecast.
+- `rampuprate, rampdownrate`: MW per hour.
+- `semidispatchcap`: 1 if a wind or solar farm was told to stay at or below its target.
+- `intervention`: Which run the row is from.
 
 **Example**
 
@@ -232,14 +263,7 @@ An `aemo_tbl` with columns `settlementdate`, `duid`, and the requested measure(s
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  # SCADA actual
-  d <- aemo_dispatch_units(duid = "BW01", start = now - 3600,
-                            end = now)
-
-  # Paired: INITIALMW, TOTALCLEARED, SCADAVALUE (ramp research)
-  d_both <- aemo_dispatch_units(duid = "BW01",
-                                 start = now - 3600, end = now,
-                                 measure = "both")
+  aemo_dispatch_units("BW01", now - 3600, now)
 })
 options(op)
 ```
@@ -248,32 +272,34 @@ options(op)
 
 ## `aemo_dlf()`
 
-**Distribution Loss Factors (DLF) by connection point**
+**Distribution loss factors of units**
 
-Returns the Distribution Loss Factor for NEM connection points from the MMSDM `LOSSFACTORMODEL` table. DLFs measure the average energy loss on the distribution network between a connection point and the transmission network boundary; a DLF of 1.02 means the generator must produce 2% more energy than it delivers to the transmission system.
+The distribution loss factor (DLF) of each generating unit and scheduled load. It is 1 for a unit on the transmission network. For one inside a distribution network, AEMO multiplies its metered energy by the factor before working out payment, so a generator with a DLF of 1.02 is credited with 2 per cent more energy than it metered, and one with 0.95 with 5 per cent less.
 
 **Usage**
 
 ```r
-aemo_dlf(year = NULL, connection_point_id = NULL)
+aemo_dlf(year = NULL, connection_point_id = NULL, duid = NULL)
 ```
 
 **Arguments**
 
-- `year`: Financial year(s) as `"YYYY-YY"`. `NULL` returns all available years.
-- `connection_point_id`: Optional character vector of connection point IDs.
+- `year`: Financial years, such as `"2025-26"`. The default is the current one.
+- `connection_point_id`: Connection points, such as `"SMTL3H"`. The default is all.
+- `duid`: Units. The default is all.
 
 **Returns**
 
-An `aemo_tbl` with at minimum `financial_year`, `connectionpointid`, and `dlf`.
+An `aemo_tbl` data frame with one row per unit, or more if its factor changed during the year: `financial_year`, `connectionpointid`, `duid`, `regionid`, `dlf` and `effectivedate`.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  dlf <- aemo_dlf(year = "2024-25")
-  head(dlf)
+  d <- aemo_dlf("2025-26")
+  # Units that are credited with much less than they generate
+  d[d$dlf < 0.95, ]
 })
 options(op)
 ```
@@ -284,7 +310,7 @@ options(op)
 
 **Frequency control ancillary services (FCAS) prices**
 
-Returns regional FCAS market prices across the eight contingency services plus the two regulation services. Ten services are live in the NEM since R1/L1 Very Fast commenced on 9 October 2023.
+Prices for the services that keep the power system at 50 hertz: raise and lower, each at 1 second, 6 seconds, 60 seconds and 5 minutes, plus regulation. It is a shortcut for `aemo_price(market = "fcas")`.
 
 **Usage**
 
@@ -294,14 +320,14 @@ aemo_fcas(region, start, end, service = NULL, intervention = FALSE)
 
 **Arguments**
 
-- `region`: NEM region code.
-- `start, end`: Window (inclusive).
-- `service`: Optional character vector of service names (e.g. `"RAISE6SEC"`, `"LOWER60SEC"`, `"RAISE1SEC"`).
-- `intervention`: Logical. See `aemo_price()`.
+- `region`: One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`. `NULL` gives all five.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `service`: Optional. One or more of `"RAISE1SEC"`, `"RAISE6SEC"`, `"RAISE60SEC"`, `"RAISE5MIN"`, `"RAISEREG"`, `"LOWER1SEC"`, `"LOWER6SEC"`, `"LOWER60SEC"`, `"LOWER5MIN"` and `"LOWERREG"`. The default is all ten.
+- `intervention`: Logical. When AEMO intervenes in the market it runs dispatch twice: a pricing run, which sets the price, and a physical run, which sets what units are told to do. `FALSE` (default) returns the pricing run. `TRUE` returns both, told apart by the `intervention` column (0 for pricing, 1 for physical). It applies to five-minute prices only.
 
 **Returns**
 
-An `aemo_tbl` with one row per interval and columns for each requested FCAS RRP (AUD/MW).
+An `aemo_tbl` data frame with `settlementdate`, `regionid`, one column per service (for example `raise6secrrp`, in AUD per MW per hour) and `intervention`.
 
 **Example**
 
@@ -309,8 +335,7 @@ An `aemo_tbl` with one row per interval and columns for each requested FCAS RRP 
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  f <- aemo_fcas("NSW1", now - 3600, now)
-  head(f)
+  aemo_fcas("NSW1", now - 3600, now, service = "RAISEREG")
 })
 options(op)
 ```
@@ -319,9 +344,9 @@ options(op)
 
 ## `aemo_fcas_enablement()`
 
-**FCAS enablement volumes by generator unit**
+**FCAS amounts enabled for each unit**
 
-Returns the MW enabled for each of the ten Frequency Control Ancillary Services (FCAS) per DUID per 5-minute dispatch interval from `DISPATCHLOAD`. This is the quantity side of the FCAS market: how much each unit was enabled (dispatched) to provide each service, as distinct from the price returned by `aemo_fcas()`.
+How much of each frequency control ancillary service (FCAS) every unit was enabled to provide, every five minutes. These are targets from the dispatch run, not measured responses.
 
 **Usage**
 
@@ -337,23 +362,22 @@ aemo_fcas_enablement(
 
 **Arguments**
 
-- `duid`: Optional character vector of DUIDs. `NULL` returns all units. See `aemo_units()` for the full DUID registry.
-- `start, end`: Window (inclusive), character or POSIXct.
-- `service`: Optional character vector of service names, e.g. `c("raise6sec", "lowerreg")`. Case-insensitive. `NULL` returns all ten services.
-- `intervention`: Logical. Default `FALSE`.
+- `duid`: Optional. One or more dispatchable unit identifiers, such as `"BW01"`. The default is every unit. `aemo_units()` lists them.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `service`: Optional. One or more of `"RAISE1SEC"`, `"RAISE6SEC"`, `"RAISE60SEC"`, `"RAISE5MIN"`, `"RAISEREG"`, `"LOWER1SEC"`, `"LOWER6SEC"`, `"LOWER60SEC"`, `"LOWER5MIN"` and `"LOWERREG"`. The default is all ten.
+- `intervention`: Logical, for targets. When AEMO intervenes it runs dispatch twice. `FALSE` (default) returns the physical run, which is what units were told to do. `TRUE` returns both, told apart by the `intervention` column (0 for the pricing run, 1 for the physical run).
 
 **Returns**
 
-An `aemo_tbl` with columns `settlementdate`, `duid`, and one column per FCAS service (`raise1secmw`, `lower1secmw`, `raise6secmw`, `lower6secmw`, `raise60secmw`, `lower60secmw`, `raise5minmw`, `lower5minmw`, `raiseregmw`, `lowerregmw`). Values are MW; zero means the unit was not enabled for that service.
+An `aemo_tbl` data frame with `settlementdate` (end of the interval, in market time), `duid`, one column per service in MW (for example `raise6sec`) and `intervention`. The one-second services are `NA` before 9 October 2023.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  now <- Sys.time()
-  e <- aemo_fcas_enablement(start = now - 3600, end = now)
-  head(e)
+  day <- Sys.Date() - 3
+  aemo_fcas_enablement("HPR1", day, day + 1, service = "RAISEREG")
 })
 options(op)
 ```
@@ -362,9 +386,9 @@ options(op)
 
 ## `aemo_gas()`
 
-**Gas market data (STTM, DWGM)**
+**Gas prices**
 
-Returns Short Term Trading Market (`STTM`, Adelaide, Brisbane, Sydney hubs) or Declared Wholesale Gas Market (`DWGM`, Victoria) prices and volumes.
+Daily prices in the Short Term Trading Market (Adelaide, Brisbane and Sydney) or prices for each schedule in Victoria's Declared Wholesale Gas Market.
 
 **Usage**
 
@@ -374,23 +398,35 @@ aemo_gas(market = c("sttm", "dwgm"), hub = NULL, start, end)
 
 **Arguments**
 
-- `market`: One of `"sttm"` (default) or `"dwgm"`.
-- `hub`: Optional STTM hub: `"adelaide"`, `"brisbane"`, or `"sydney"`. Ignored for DWGM.
-- `start, end`: Window.
+- `market`: `"sttm"` for the Short Term Trading Market or `"dwgm"` for Victoria.
+- `hub`: For `"sttm"`: `"adelaide"`, `"brisbane"` or `"sydney"`, or AEMO's codes `"ADL"`, `"BRI"` and `"SYD"`. The default is all three.
+- `start, end`: Gas days, from `start` up to but not including `end`, so one day is start = "2026-12-20", end = "2026-12-21". A gas day begins at 6 am.
 
 **Returns**
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame. Prices are in AUD per GJ. For `"sttm"`, one row per gas day and hub:
+
+- `gas_date, hub, hub_name`: Gas day and hub.
+- `ex_ante_market_price`: Price set the day before.
+- `ex_post_imbalance_price`: Price set the day after, once flows are known. Missing for the last two days.
+- `imbalance_qty`: How far flows were from the schedule, in GJ: above zero if the market was short of gas, below if it was long.
+- `administered_price_period`: `"Y"` if the day was in an administered price period, when a price cap applies.
+
+For `"dwgm"`, one row per gas day and schedule:
+
+- `gas_date, schedule_interval`: Gas day and schedule: 1 starts at 6 am, 2 at 10 am, 3 at 2 pm, 4 at 6 pm and 5 at 10 pm.
+- `price_value`: Price for the schedule, without GST.
+- `administered_price`: Administered price, if there was one.
+- `sched_inj_gj, sched_wdl_gj`: Gas scheduled in and out, in GJ.
+- `actual_inj_gj, actual_wdl_gj`: Actual flows for the whole day, repeated on each row, in GJ. Missing for the latest days.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  now <- Sys.time()
-  g <- aemo_gas(market = "sttm", hub = "sydney",
-                 start = now - 7 * 86400, end = now)
-  head(g)
+  today <- Sys.Date()
+  aemo_gas("sttm", hub = "sydney", start = today - 7, end = today)
 })
 options(op)
 ```
@@ -399,33 +435,35 @@ options(op)
 
 ## `aemo_gencon()`
 
-**Generic constraint equations and RHS terms (GENCONDATA)**
+**What a constraint means**
 
-Downloads the `GENCONDATA` table from the most recent MMSDM monthly archive. `GENCONDATA` contains the equation definitions for every generic constraint active in the NEM: the constraint ID, the type (equality/inequality), a description of what the constraint models (thermal limit, voltage stability, system strength, etc.), and the default RHS value.
+Looks up AEMO's definition of a constraint: what it protects, the reason for it and its type.
 
 **Usage**
 
 ```r
-aemo_gencon(constraint_id = NULL, type = NULL)
+aemo_gencon(constraint_id = NULL, type = NULL, months = 24)
 ```
 
 **Arguments**
 
-- `constraint_id`: Optional character vector of constraint IDs to filter on. `NULL` returns all equations.
-- `type`: Optional constraint type filter (e.g. `"LE"` for `<=`, `"GE"` for `>=`, `"EQ"` for `=`). `NULL` returns all types.
+- `constraint_id`: The result of `aemo_constraints()`, or a character vector of constraint names, or `NULL`.
+- `type`: Optional. Keep only `"<="`, `">="` or `"="` constraints (`"LE"`, `"GE"` and `"EQ"` also work).
+- `months`: How many months to search back when names are given.
 
 **Returns**
 
-An `aemo_tbl` with columns including `genconid` (constraint ID), `constrainttype`, `description`, `genericconstraintrhs` (default RHS value). Additional columns from GENCONDATA (effective dates, generic constraint equation weights) will be present when available.
+An `aemo_tbl` data frame. The main columns are `genconid` (the name), `effectivedate` and `versionno`, `constrainttype`, `description`, `impact`, `limittype`, `reason`, `source`, `constraintvalue` (the default right-hand side) and `genericconstraintweight` (how costly it is to break). AEMO's other columns follow.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Find equations for the Heywood interconnector thermal limits
-  g <- aemo_gencon(constraint_id = c("V::S_NIL_TBSE", "V::S_NIL_FCSPS"))
-  head(g)
+  now <- Sys.time()
+  b <- aemo_constraints(now - 600, now)
+  top <- b[which.max(abs(b$marginalvalue)), ]
+  aemo_gencon(top)[, c("genconid", "description", "reason")]
 })
 options(op)
 ```
@@ -434,9 +472,9 @@ options(op)
 
 ## `aemo_interconnector()`
 
-**NEM interconnector flows**
+**Interconnector flows**
 
-Returns MW flows, losses, and limits for one or more NEM interconnectors from `DISPATCHINTERCONNECTORRES`.
+Flow, limits, losses and shadow prices on the links between NEM regions, every five minutes.
 
 **Usage**
 
@@ -446,13 +484,24 @@ aemo_interconnector(flow = NULL, start, end, intervention = FALSE)
 
 **Arguments**
 
-- `flow`: Optional character vector of interconnector IDs.
-- `start, end`: Window.
-- `intervention`: Logical. Default `FALSE`.
+- `flow`: Optional. One or more interconnector codes, such as `"VIC1-NSW1"`. The default is all of them.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `intervention`: Logical. When AEMO intervenes it runs dispatch twice. `FALSE` (default) returns the physical run, the one that was carried out. `TRUE` returns both, told apart by the `intervention` column (0 for the pricing run, 1 for the physical run).
 
 **Returns**
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame sorted by time and interconnector.
+
+- `settlementdate`: End of the interval, in market time.
+- `interconnectorid`: Interconnector code.
+- `meteredmwflow`: Measured flow at the start of the interval, MW.
+- `mwflow`: Target flow for the end of the interval, MW.
+- `mwlosses`: Calculated losses, MW.
+- `exportlimit, importlimit`: The most that could flow in the positive direction, and the limit in the other direction, MW.
+- `marginalvalue`: Shadow price of the link's own limit, AUD per MWh; zero unless it binds.
+- `marginalloss`: Marginal loss factor between the regions.
+- `exportgenconid, importgenconid`: The constraint that set each limit. Look it up with `aemo_gencon()`.
+- `violationdegree, intervention`: As published.
 
 **Example**
 
@@ -460,9 +509,8 @@ An `aemo_tbl`.
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  i <- aemo_interconnector(flow = "V-SA",
-                            start = now - 3600, end = now)
-  head(i)
+  f <- aemo_interconnector("NSW1-QLD1", now - 3600, now)
+  f[, c("settlementdate", "meteredmwflow", "exportlimit", "importlimit")]
 })
 options(op)
 ```
@@ -471,9 +519,9 @@ options(op)
 
 ## `aemo_interconnectors()`
 
-**NEM interconnectors**
+**Interconnectors between regions**
 
-Returns a static table of the seven NEM interconnectors. The seventh entry is Project EnergyConnect (PEC), whose Stage 1 was energised on 30 April 2025 with full ~800 MW capability expected mid-2026.
+The seven interconnectors in AEMO's dispatch, and which way a positive flow runs.
 
 **Usage**
 
@@ -483,7 +531,14 @@ aemo_interconnectors()
 
 **Returns**
 
-An `aemo_tbl` with columns `interconnector_id`, `from_region`, `to_region`, `name`, `energised`.
+An `aemo_tbl` data frame with one row per interconnector:
+
+- `interconnector_id`: AEMO's code, the `interconnectorid` of `aemo_interconnector()`.
+- `from_region, to_region`: A positive flow runs from the first to the second.
+- `name`: The name in common use.
+- `commissioned`: Year it was commissioned. `NA` for Victoria to New South Wales, which grew with the Snowy scheme. For Project EnergyConnect it is the year AEMO began to dispatch it.
+
+Two more codes, `SNOWY1` and `V-SN`, are in data from before 1 July 2008, when the Snowy region was abolished. `NSW1-SA1` is in data from 1 October 2026.
 
 **Example**
 
@@ -495,9 +550,9 @@ aemo_interconnectors()
 
 ## `aemo_market_notices()`
 
-**NEM market notices**
+**Market notices**
 
-Returns the `MARKETNOTICEDATA` feed from MMSDM. Market notices are AEMO's free-text log of market-relevant events: Lack of Reserve (LOR1/2/3) declarations, Reliability and Emergency Reserve Trader (RERT) activations, market suspensions, market directions, unit withdrawals, system security events, administered price declarations, and operator advisories.
+AEMO's notices to the market: forecasts and declarations of a lack of reserve, directions, use of the reserve trader, market suspensions, administered prices, prices under review, network events and more.
 
 **Usage**
 
@@ -507,26 +562,30 @@ aemo_market_notices(start, end, notice_type = NULL, region = NULL)
 
 **Arguments**
 
-- `start, end`: Window (inclusive) applied to `EFFECTIVEDATE`.
-- `notice_type`: Optional character vector (e.g. `"LOR1"`, `"RERT"`, `"PRICES SUBJECT TO REVIEW"`). Case-insensitive substring match.
-- `region`: Optional NEM region code.
+- `start, end`: Period, by time of issue. A date means midnight at its start, so one day is start = "2022-06-15", end = "2022-06-16". Times are market time (UTC+10, no daylight saving).
+- `notice_type`: Words to look for, such as `"LOR3"` or `"MARKET SUSPENSION"`. A notice with any of them is returned.
+- `region`: Region codes. The default is every notice, whether or not it names a region.
 
 **Returns**
 
-An `aemo_tbl` with columns from MARKETNOTICEDATA: `noticeid`, `effectivedate`, `typeid` (notice category), `originator`, `priority`, `reason` (the notice text), `externalreference`, and where present `regionid`.
+An `aemo_tbl` data frame with one row per notice:
+
+- `noticeid`: AEMO's number for the notice.
+- `effectivedate`: Time of issue.
+- `typeid`: AEMO's type of notice.
+- `externalreference`: Title.
+- `reason`: Text of the notice.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # LOR declarations during the June 2022 NEM suspension
-  n <- aemo_market_notices(
-    start = "2022-06-13",
-    end   = "2022-06-14",
-    notice_type = "LOR"
-  )
-  head(n)
+  # The day AEMO suspended the market
+  n <- aemo_market_notices("2022-06-15", "2022-06-16",
+                           notice_type = "MARKET SUSPENSION")
+  n[, c("effectivedate", "externalreference")]
+  cat(n$reason[1])
 })
 options(op)
 ```
@@ -535,9 +594,9 @@ options(op)
 
 ## `aemo_mlf()`
 
-**Marginal Loss Factors (MLF) by DUID and financial year**
+**Marginal loss factors**
 
-Returns the Marginal Loss Factor applicable to each DUID for the requested financial year(s). MLFs measure the incremental network loss at a connection point relative to the Regional Reference Node (RRN); a DUID with MLF = 0.97 receives 97% of the regional RRP per MWh generated.
+The marginal loss factor (MLF) of each point where a generator, load or distribution network joins the transmission network. AEMO multiplies the regional price by it, so a unit with an MLF of 0.97 is paid 97 per cent of the price.
 
 **Usage**
 
@@ -547,20 +606,28 @@ aemo_mlf(year = NULL, duid = NULL)
 
 **Arguments**
 
-- `year`: Financial year(s) as `"YYYY-YY"` strings (e.g. `"2025-26"`). `NULL` (the default) returns the current financial year. Multiple years accepted; each needs up to 13 small downloads.
-- `duid`: Optional character vector of DUIDs to filter on. MMSDM publishes MLFs by connection point, so DUIDs are mapped to connection points through the unit registry (`aemo_units()`), which adds a `duid` column. `NULL` returns every connection point.
+- `year`: Financial years, such as `"2025-26"`. The default is the current one.
+- `duid`: Units, such as `"ARWF1"`. The default is every connection point.
 
 **Returns**
 
-An `aemo_tbl` with one row per connection point and effective date: `financial_year`, `connectionpointid`, `regionid`, `mlf`, `effectivedate`, `versionno`, `secondary_tlf` and `lastchanged`, plus `duid` when `duid` is given. A factor revised during the year appears once per effective date.
+An `aemo_tbl` data frame:
+
+- `financial_year`: Year asked for, 1 July to 30 June.
+- `connectionpointid`: Connection point.
+- `duid`: Unit at that point, if it has one.
+- `regionid`: Region.
+- `mlf`: Marginal loss factor. For a unit that both uses and generates power and has two factors, the one for when it uses power.
+- `secondary_mlf`: The factor for when such a unit generates. Missing if `mlf` applies to both. Mostly batteries.
+- `effectivedate`: Date it took effect.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  mlf <- aemo_mlf(year = "2024-25")
-  head(mlf)
+  # Ararat Wind Farm over the years
+  aemo_mlf(c("2017-18", "2019-20", "2025-26"), duid = "ARWF1")
 })
 options(op)
 ```
@@ -569,9 +636,9 @@ options(op)
 
 ## `aemo_nemweb_download()`
 
-**Download a NEMweb zipped CSV to the local cache**
+**Download a NEMweb file to the local cache**
 
-Thin wrapper over the internal cache-aware downloader.
+Download a NEMweb file to the local cache
 
 **Usage**
 
@@ -581,12 +648,12 @@ aemo_nemweb_download(url, cache = TRUE)
 
 **Arguments**
 
-- `url`: A fully-qualified NEMweb URL (zipped CSV).
-- `cache`: Logical. Reuse cached file if present.
+- `url`: Full address of a file, for example from `aemo_nemweb_ls()`.
+- `cache`: Logical. Use the copy in the cache if there is one? `FALSE` downloads the file again.
 
 **Returns**
 
-Path to the cached file.
+Path to the file in the cache.
 
 **Example**
 
@@ -594,10 +661,8 @@ Path to the cached file.
 op <- options(aemo.cache_dir = tempdir())
 try({
   files <- aemo_nemweb_ls("/Reports/Current/DispatchIS_Reports/")
-  if (nrow(files) > 0) {
-    f <- aemo_nemweb_download(files$url[1])
-    file.exists(f)
-  }
+  f <- aemo_nemweb_download(files$url[!files$is_dir][1])
+  file.exists(f)
 })
 options(op)
 ```
@@ -606,9 +671,9 @@ options(op)
 
 ## `aemo_nemweb_ls()`
 
-**List files in a NEMweb directory**
+**List files in a NEMweb folder**
 
-Returns a data frame of files in a NEMweb path, parsed from the Apache directory-listing HTML.
+Reads one of NEMweb's folder pages. Use it to find reports that aemo has no function for, then fetch them with `aemo_nemweb_download()`.
 
 **Usage**
 
@@ -618,11 +683,19 @@ aemo_nemweb_ls(path)
 
 **Arguments**
 
-- `path`: NEMweb subpath (e.g. `"/Reports/Current/DispatchIS_Reports/"`). Leading and trailing slashes are optional.
+- `path`: Folder path such as `"/Reports/Current/DispatchIS_Reports/"`, or a full address. Leading and trailing slashes are optional.
 
 **Returns**
 
-A data frame with `name`, `modified`, `size`, `url`.
+A data frame with one row per file or sub-folder:
+
+- `name`: File or folder name.
+- `modified`: When it was last changed, in market time (UTC+10).
+- `size`: Size in bytes; `NA` for a folder.
+- `is_dir`: `TRUE` for a folder.
+- `url`: Full address.
+
+An empty folder gives no rows.
 
 **Example**
 
@@ -639,39 +712,47 @@ options(op)
 
 ## `aemo_outages()`
 
-**Planned and forced network outages**
+**Planned outages on the transmission network**
 
-Returns the `NETWORK_OUTAGEDETAIL` table from MMSDM, which records every planned and forced outage on NEM transmission and distribution network elements. Outages are a primary driver of binding constraints and price spikes: when a line or transformer is out of service the network is more constrained, reducing the thermal limits that appear as RHS values in DISPATCHCONSTRAINT.
+Lines, transformers and other equipment that their owners took, or plan to take, out of service. With `aemo_constraints()` this helps explain why part of the network was at its limit.
 
 **Usage**
 
 ```r
-aemo_outages(start, end, element_id = NULL, outage_type = NULL, region = NULL)
+aemo_outages(start, end, equipment_id = NULL, region = NULL, withdrawn = FALSE)
 ```
 
 **Arguments**
 
-- `start, end`: Outage window (inclusive). Filters on `starttime` and `endtime`: any outage active during the window is returned. Character or POSIXct.
-- `element_id`: Optional character vector of network element IDs. `NULL` returns all elements.
-- `outage_type`: Optional character. One of `"PLANNED"`, `"FORCED"`, or `NULL` (both). Case-insensitive.
-- `region`: Optional NEM region code. Filters on the region column where available.
+- `start, end`: Period. A date means midnight at its start, so one day is start = "2026-11-15", end = "2026-11-16". Times are market time (UTC+10, no daylight saving). Dates in the future are allowed.
+- `equipment_id`: Equipment, as in the column `equipmentid`, such as `"275KV_8869"`. The default is all. Owners reuse short names such as `"89"`, so check the substation too.
+- `region`: Region codes. The default is all. About one outage in eight is at a place that AEMO's list of substations does not have, so its region is not known: asking for a region leaves those out, and says how many.
+- `withdrawn`: Whether to include outages that were withdrawn or replaced.
 
 **Returns**
 
-An `aemo_tbl` with columns from NETWORK_OUTAGEDETAIL including `outageid`, `starttime`, `endtime`, `substationid`, `equipmenttype`, `equipmentid`, `outagetype`, `regionid`, and `restarttimeunknown`. Exact column set depends on the MMSDM version.
+An `aemo_tbl` data frame with one row per outage and piece of equipment:
+
+- `outageid`: AEMO's number for the outage.
+- `starttime, endtime`: Planned start and end.
+- `actual_starttime, actual_endtime`: Actual start and end, where recorded.
+- `status`: Such as `"Completed"`, `"Submitted"`, `"Permission to Proceed"`, `"Unlikely to proceed"` or `"Withdrawn"`.
+- `regionid, substationid, substation`: Where it is.
+- `equipmenttype`: `"LINE"`, `"TRANS"` (transformer), `"CB"` (circuit breaker), `"BUS"` (busbar), `"CAP"` (capacitor), `"REAC"` (reactor) and others.
+- `equipmentid, equipment`: Name and description.
+- `issecondary`: 1 if the equipment itself stays in service.
+- `reason`: Reason the owner gave.
+- `recalltimeday, recalltimenight`: Minutes needed to bring the equipment back, by day and by night.
+- `submitteddate`: When it was first submitted.
+- `resubmitoutageid`: Number of the outage that replaced it.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Forced outages during a recent high-price period in SA
-  o <- aemo_outages(
-    start = "2024-03-01",
-    end   = "2024-03-02",
-    outage_type = "FORCED"
-  )
-  head(o)
+  o <- aemo_outages("2026-11-15", "2026-11-16", region = "SA1")
+  o[o$equipmenttype == "LINE", c("starttime", "endtime", "equipment")]
 })
 options(op)
 ```
@@ -680,28 +761,31 @@ options(op)
 
 ## `aemo_participants()`
 
-**NEM market participants and their registered DUIDs**
+**Companies and the units they are registered for**
 
-Returns a mapping of NEM market participants (companies) to their registered Dispatchable Unit Identifiers (DUIDs), joined from the MMSDM `PARTICIPANT` and `DUDETAILSUMMARY` tables. Use this for corporate ownership analysis: rolling up generator output or bids from DUID-level data to the company level.
+Companies and the units they are registered for
 
 **Usage**
 
 ```r
-aemo_participants()
+aemo_participants(as_of = NULL)
 ```
+
+**Arguments**
+
+- `as_of`: A date. The default is today.
 
 **Returns**
 
-An `aemo_tbl` with columns `participantid`, `participantclassid` (e.g. `GENERATOR`, `LOAD`, `TRADER`), `name` (company name), `duid`, `stationid`, `regionid`, `dispatchtype`, `schedule_type`. Rows are one per participant-DUID combination. If MMSDM is unreachable, returns an empty table with a warning.
+An `aemo_tbl` data frame with one row per unit, sorted by company: `participantid`, `name`, `participantclassid`, `duid`, `stationname`, `stationid`, `regionid`, `dispatchtype`, `schedule_type` and `registeredcapacity`. A company is often a subsidiary, so one corporate group can have several names.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  pt <- aemo_participants()
-  # DUIDs owned by AGL
-  pt[grepl("AGL", pt$name, ignore.case = TRUE), ]
+  p <- aemo_participants()
+  p[grepl("AGL", p$name), c("name", "duid", "stationname")]
 })
 options(op)
 ```
@@ -710,9 +794,9 @@ options(op)
 
 ## `aemo_pasa()`
 
-**Projected Assessment of System Adequacy (PASA)**
+**Outlook for supply and reserves (PASA)**
 
-Returns short-term (`STPASA`, 1-7 day) or medium-term (`MTPASA`, 2-year) system adequacy projections.
+AEMO's Projected Assessment of System Adequacy: whether each region will have enough supply over the next week or the next two years.
 
 **Usage**
 
@@ -727,26 +811,22 @@ aemo_pasa(
 
 **Arguments**
 
-- `horizon`: One of `"short"` (default) or `"medium"`.
-- `region`: Optional NEM region code.
-- `start, end`: Optional window of run-times. Defaults to the last 24 hours.
+- `horizon`: `"short"` (default) or `"medium"`. See Horizons.
+- `region`: One or more NEM region codes. `NULL` (default) for all five.
+- `start, end`: Which runs: those with start < run_datetime <= end, in market time. Leave both out for the newest run.
 
 **Returns**
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame sorted by run, interval and region. All figures are in MW unless it says otherwise. For `"short"`: `run_datetime`; `interval_datetime`, the end of the half-hour; `regionid`; `demand10`, `demand50` and `demand90`, the demand with a 10, 50 and 90 per cent chance of being exceeded; `aggregatecapacityavailable`; `aggregatepasaavailability`; `surplusreserve`, the region's surplus reserve; `maxsparecapacity`, the spare capacity that AEMO compares with the levels for lack of reserve; `lorcondition`, the forecast lack of reserve condition (0 for none, then 1 to 3); `calculatedlor1level` and `calculatedlor2level`, the reserve levels used for conditions 1 and 2; `uigf`, `ss_solar_uigf` and `ss_wind_uigf`, the forecast of what semi-scheduled wind and solar could produce. For `"medium"`: `run_datetime`; `day`; `regionid`; `periodid`, the half-hour of the day reported; `demand`; `aggregateinstalledcapacity`; `numberofiterations`, the number of simulations; `use_numberofiterations`, how many of them have demand that is not met, and `use_average` and `use_max`, the average and largest amount; `totalavailablegen10`, `totalavailablegen50` and `totalavailablegen90`, the 10th, 50th and 90th percentiles of the capacity available.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
-
-# STPASA is republished every half hour, so the 24-hour default window
-# pulls dozens of files. Pass an explicit narrow window to keep the
-# example to a couple of downloads.
 try({
-  p <- aemo_pasa(horizon = "short", region = "NSW1",
-                 start = Sys.time() - as.difftime(1, units = "hours"),
-                 end   = Sys.time())
+  # The newest run
+  p <- aemo_pasa("short", "NSW1")
+  head(p[, c("interval_datetime", "demand50", "surplusreserve")])
 })
 options(op)
 ```
@@ -755,44 +835,48 @@ options(op)
 
 ## `aemo_predispatch()`
 
-**Price and demand forecasts (P5MIN, PREDISPATCH)**
+**Price and demand forecasts**
 
-Returns AEMO's forecast prices and demand for a NEM region. Two horizons:
-
-- `"p5min"`: 5-minute-ahead forecast, 12 intervals ahead, published every 5 minutes.
-- `"predispatch"`: 40-hour-ahead predispatch at 30-minute resolution, published every 30 minutes.
+AEMO's forecasts of price or demand in each region, from the runs you choose.
 
 **Usage**
 
 ```r
 aemo_predispatch(
   region,
-  start,
-  end,
+  start = NULL,
+  end = NULL,
   horizon = c("predispatch", "p5min"),
-  run_datetime = NULL
+  run_datetime = NULL,
+  measure = c("price", "demand")
 )
 ```
 
 **Arguments**
 
-- `region`: NEM region code.
-- `start, end`: Window of forecast run-times.
-- `horizon`: One of `"predispatch"` (default) or `"p5min"`.
-- `run_datetime`: Optional character or `POSIXct`. A specific `RUN_DATETIME` to pin to. `NULL` (default) returns every vintage issued in [start, end].
+- `region`: One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`. `NULL` gives all five.
+- `start, end`: Which runs: those with start < run_datetime <= end, in market time. Leave both out for the newest run.
+- `horizon`: `"predispatch"` (default) or `"p5min"`. See Horizons.
+- `run_datetime`: One run, by its label, such as `"2026-11-15 15:00"`. `start` and `end` are then not needed.
+- `measure`: `"price"` (default) or `"demand"`.
 
 **Returns**
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame sorted by run, interval and region, with `run_datetime`, `interval_datetime`, `regionid`, and:
+
+- `measure = "price"`: `rrp`, the forecast price in AUD per MWh, and the FCAS prices such as `raiseregrrp` in AUD per MW per hour, as in `aemo_fcas()`.
+- `measure = "demand"`: `demand_mw`, forecast total demand, and the columns that follow it in `aemo_demand()` with `measure = "total"`.
+
+When AEMO intervenes in the market, the figures are from the pricing run.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  now <- Sys.time()
-  p <- aemo_predispatch("NSW1", start = now - 3600, end = now)
-  head(p)
+  # The newest run
+  p <- aemo_predispatch("NSW1")
+  head(p[, c("run_datetime", "interval_datetime", "rrp")])
 })
 options(op)
 ```
@@ -803,7 +887,7 @@ options(op)
 
 **Wholesale electricity prices**
 
-Returns 5-minute dispatch prices or 30-minute trading prices for a NEM region over a specified window. Filters intervention runs by default so the returned prices are the market clearing prices used in settlement.
+Five-minute dispatch prices or 30-minute trading prices for the regions of the National Electricity Market (NEM).
 
 **Usage**
 
@@ -820,15 +904,23 @@ aemo_price(
 
 **Arguments**
 
-- `region`: One of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"`, `"VIC1"`. Accepts a vector.
-- `start, end`: Start and end times (inclusive). Character (parsed as AEST) or `POSIXct`.
-- `interval`: One of `"5min"` (default) or `"30min"`.
-- `market`: One of `"energy"` (default, returns RRP) or `"fcas"` (returns the FCAS service RRPs).
-- `intervention`: Logical. `FALSE` (default) returns only the market pricing run; `TRUE` returns both market and physical runs, with the `intervention` column preserved.
+- `region`: One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`. `NULL` gives all five.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `interval`: `"5min"` (default) or `"30min"`.
+- `market`: `"energy"` (default), or `"fcas"` for frequency control ancillary services.
+- `intervention`: Logical. When AEMO intervenes in the market it runs dispatch twice: a pricing run, which sets the price, and a physical run, which sets what units are told to do. `FALSE` (default) returns the pricing run. `TRUE` returns both, told apart by the `intervention` column (0 for pricing, 1 for physical). It applies to five-minute prices only.
 
 **Returns**
 
-An `aemo_tbl`. Key columns include `settlementdate` (POSIXct AEST), `regionid`, `rrp` (AUD/MWh, energy) or the FCAS service RRPs (AUD/MW), and `intervention`.
+An `aemo_tbl` data frame sorted by time and region.
+
+- `settlementdate`: End of the interval, in market time.
+- `regionid`: Region.
+- `rrp`: Energy price, AUD per MWh.
+- `rop`: Price before any cap or override, AUD per MWh.
+- `raise6secrrp, ...`: With `market = "fcas"`, the price of each service in AUD per MW per hour. The one-second services started on 9 October 2023 and are `NA` before then.
+
+Five-minute results also have `intervention`, `apcflag`, `marketsuspendedflag` and `price_status`, as published.
 
 **Example**
 
@@ -837,7 +929,7 @@ op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
   p <- aemo_price("NSW1", now - 3600, now)
-  head(p)
+  p[, c("settlementdate", "regionid", "rrp")]
 })
 options(op)
 ```
@@ -846,9 +938,9 @@ options(op)
 
 ## `aemo_price_caps()`
 
-**NEM market price caps, price floor, and CPT by financial year**
+**Market price cap, floor and cumulative price threshold**
 
-Returns a static reference table of the Market Price Cap (MPC), Market Price Floor (MPF), Cumulative Price Threshold (CPT), and Administered Price Cap (APC) that apply in each NEM financial year (1 July to 30 June). These are set by the AEMC under NER 3.9.4 and indexed annually to CPI.
+The limits on NEM prices for each financial year from 2008-09, taken from AEMO's own register. The table comes with the package, so this needs no download.
 
 **Usage**
 
@@ -858,22 +950,59 @@ aemo_price_caps()
 
 **Returns**
 
-An `aemo_tbl` with columns `year` (financial year, `"YYYY-YY"`), `market_price_cap_aud_per_mwh`, `market_price_floor_aud_per_mwh`, `cumulative_price_threshold_aud`, `administered_price_cap_aud_per_mwh`, and `source`.
+An `aemo_tbl` data frame with one row for each period in which nothing changed. 2021-22 and 2022-23 have two rows. The columns are `year` (financial year, `"2025-26"`), `effective_from`, `effective_to` (the last day), `market_price_cap_aud_per_mwh`, `market_price_floor_aud_per_mwh`, `cumulative_price_threshold_aud`, `administered_price_cap_aud_per_mwh` and `administered_price_floor_aud_per_mwh`.
 
 **Example**
 
 ```r
 caps <- aemo_price_caps()
-head(caps)
+tail(caps[, c("year", "market_price_cap_aud_per_mwh",
+              "cumulative_price_threshold_aud")], 5)
+
+# The cap on a given day
+day <- as.Date("2022-06-14")
+caps[caps$effective_from <= day & caps$effective_to >= day, ]
+```
+
+---
+
+## `aemo_read_nemweb()`
+
+**Read the tables in a NEMweb file**
+
+AEMO's files hold several tables one after another, which `utils::read.csv()` cannot read. This splits them and gives each column a type. It reads zipped files, zips of zips, and plain CSV files.
+
+**Usage**
+
+```r
+aemo_read_nemweb(path, table = NULL)
+```
+
+**Arguments**
+
+- `path`: Path to a file, such as `aemo_nemweb_download()` returns.
+- `table`: Optional. Which table to read, as `"REPORT TABLE"` (for example `"DISPATCH PRICE"`). By default all of them are read, which needs a lot of memory for the monthly files.
+
+**Returns**
+
+With `table`, a data frame. Without, a named list of data frames. Times are in market time (UTC+10).
+
+**Example**
+
+```r
+f <- system.file("extdata", "PUBLIC_DISPATCHIS_202611151430.zip",
+                 package = "aemo")
+names(aemo_read_nemweb(f))
+aemo_read_nemweb(f, "DISPATCH PRICE")[, c("settlementdate", "regionid", "rrp")]
 ```
 
 ---
 
 ## `aemo_regions()`
 
-**NEM regions**
+**Regions of the National Electricity Market**
 
-Returns a static table of the five NEM regions with metadata. The `market_timezone` column is the AEMO market clock (AEST, UTC+10, no DST, year-round) that applies to every timestamp in NEMweb files; `wall_timezone` is the local civil time zone consumers experience (observes DST in NSW/VIC/TAS/SA).
+The five regions, with their time zones.
 
 **Usage**
 
@@ -883,37 +1012,64 @@ aemo_regions()
 
 **Returns**
 
-An `aemo_tbl` with columns `region`, `name`, `state`, `wall_timezone`, `market_timezone`, `commenced`.
+An `aemo_tbl` data frame with one row per region:
+
+- `region`: Region code, the `regionid` of every other table.
+- `name, state`: State. The New South Wales region includes the Australian Capital Territory.
+- `wall_timezone`: Time zone people in the region live by.
+- `market_timezone`: Time zone of the market.
+- `commenced`: Date the region joined the market.
+
+A sixth region, Snowy (`SNOWY1`), was abolished on 1 July 2008.
 
 **Example**
 
 ```r
 aemo_regions()
+
+# The summer evening peak in Melbourne, in local time
+peak <- as.POSIXct("2026-01-27 17:30", tz = "Australia/Brisbane")
+format(peak, tz = "Australia/Melbourne")
 ```
 
 ---
 
 ## `aemo_rooftop_pv()`
 
-**Rooftop PV actuals and forecasts**
+**Rooftop solar output**
 
-Returns AEMO's region-level estimate of rooftop PV generation, either actuals or forecasts. Published at 30-minute resolution.
+AEMO's half-hourly estimates of rooftop solar generation in each NEM region, or its forecasts.
 
 **Usage**
 
 ```r
-aemo_rooftop_pv(region, start, end, type = c("actual", "forecast"))
+aemo_rooftop_pv(
+  region,
+  start,
+  end,
+  type = c("actual", "forecast"),
+  estimates = c("best", "all")
+)
 ```
 
 **Arguments**
 
-- `region`: NEM region code.
-- `start, end`: Window.
-- `type`: One of `"actual"` (default) or `"forecast"`.
+- `region`: One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and `"VIC1"`. `NULL` gives all five.
+- `start, end`: The period, as dates, date-times or text such as `"2026-11-15 14:30"`. See Times.
+- `type`: `"actual"` (default) or `"forecast"`.
+- `estimates`: For actuals: `"best"` (default) or `"all"`.
 
 **Returns**
 
-An `aemo_tbl`.
+An `aemo_tbl` data frame.
+
+- `settlementdate`: End of the half-hour, in market time.
+- `regionid`: Region.
+- `power`: Actuals: estimated output in MW.
+- `type, qi`: Actuals: how it was estimated, and AEMO's quality score from 0 to 1.
+- `version_datetime`: Forecasts: when it was made.
+- `powermean, powerpoe50`: Forecasts: mean and median, in MW.
+- `powerpoelow, powerpoehigh`: Forecasts: the levels with a 90% and a 10% chance of being exceeded, in MW.
 
 **Example**
 
@@ -921,9 +1077,7 @@ An `aemo_tbl`.
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  r <- aemo_rooftop_pv("NSW1",
-                        start = now - 3600, end = now)
-  head(r)
+  aemo_rooftop_pv("NSW1", now - 6 * 3600, now)
 })
 options(op)
 ```
@@ -932,34 +1086,43 @@ options(op)
 
 ## `aemo_settlement()`
 
-**Settlement cash-flow and residue tables**
+**Settlement by region**
 
-Returns settlement reconciliation tables from MMSDM. Three views are exposed, corresponding to the three tables gentailer hedging workflows most commonly need:
+What AEMO's settlement of the market came to, by region: energy and money, surpluses on interconnectors, and the cost of ancillary services. Amounts for a single company are confidential and are not on NEMweb.
 
 **Usage**
 
 ```r
-aemo_settlement(table = c("cashflow", "fcas_recovery", "residues"), start, end)
+aemo_settlement(
+  table = c("energy", "residues", "fcas_recovery", "ancillary"),
+  start,
+  end,
+  revised = FALSE
+)
 ```
 
 **Arguments**
 
-- `table`: One of `"cashflow"`, `"fcas_recovery"`, or `"residues"`.
-- `start, end`: Window (inclusive) applied to `SETTLEMENTDATE` / `PAYMENTDATE`.
+- `table`: Which table:
+  - `"energy"`: Energy bought and sold, in MWh and dollars.
+  - `"residues"`: Settlement residue on each interconnector: the value of the energy arriving less that of the energy leaving.
+  - `"fcas_recovery"`: Cost of frequency control services recovered in each region.
+  - `"ancillary"`: Payments for other ancillary services, such as system restart and reactive power.
+- `start, end`: Period. Gives the intervals that end after `start`, up to and including `end`. A date means midnight at its start, so one day is start = "2026-10-15", end = "2026-10-16". Times are market time (UTC+10, no daylight saving). AEMO's monthly files appear about a week after the month ends.
+- `revised`: Whether to look for the revisions made 20 and 30 weeks later. It takes more downloads.
 
 **Returns**
 
-An `aemo_tbl` with the raw MMSDM columns for the requested table.
+An `aemo_tbl` data frame. All have `interval_datetime` (end of the five-minute interval, or half hour before 1 October 2021), `regionid`, `run` (settlement run number) and `lastchanged` (when it was run). `"energy"` adds, as AEMO signs them, consumption as negative and generation as positive: `ce_mwh` (energy consumed), `ufea_mwh` (unaccounted-for energy), `ace_mwh` and `ace_amount` (adjusted consumed energy, and dollars), `asoe_mwh` and `asoe_amount` (adjusted sent-out energy, and dollars), and `total_mwh` and `total_amount`. `"residues"` adds `interconnectorid`, `flow_mwh` (energy into the region at its reference node, negative for energy out), `losses_mwh` and `surplusvalue` (dollars). Each interval has a row for each end, and the surplus is the sum of the two. AEMO calls the second and third `MWFLOW` and `LOSSFACTOR`, though they are energy. `"fcas_recovery"` adds `bidtype` (the service) and the amounts recovered: `regionrecovery` until 2 June 2024, and after it `regionrecoveryamount`, split into `regionrecoveryamount_ace` and `regionrecoveryamount_asoe`, with the energy it was spread over. `"ancillary"` adds `service`, `paymenttype` and `paymentamount` (dollars).
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  s <- aemo_settlement(table = "cashflow",
-                        start = "2024-06-01",
-                        end   = "2024-06-02")
-  head(s)
+  # Surplus on each interconnector over a day
+  s <- aemo_settlement("residues", "2026-10-15", "2026-10-16")
+  tapply(s$surplusvalue, s$interconnectorid, sum)
 })
 options(op)
 ```
@@ -968,9 +1131,9 @@ options(op)
 
 ## `aemo_snapshot()`
 
-**Snapshot provenance for an aemo_tbl**
+**Record where a table came from**
 
-Returns a one-row-per-source provenance record for an `aemo_tbl`, suitable for inclusion in a paper appendix, a Zenodo deposit, or a CRAN-style data manifest. The snapshot captures:
+Gives one row per table with its title, source, size and a fingerprint of its contents, to keep with an analysis or put in an appendix. If you run the same request later and the fingerprint differs, AEMO's data have changed, or the rows or columns are in a different order.
 
 **Usage**
 
@@ -980,59 +1143,52 @@ aemo_snapshot(x)
 
 **Arguments**
 
-- `x`: An `aemo_tbl` (or a list of them).
+- `x`: A data frame returned by an aemo function, or a list of them.
 
 **Returns**
 
-A data frame with one row per table.
+A data frame with one row per table: `title`, `source` (the first file read), `n_files`, `licence`, `retrieved` (when it was read; missing for tables that come with the package), `rows`, `cols` and `sha256`. The addresses of all the files are in `attr(x, "aemo_source")`.
 
 **Example**
 
 ```r
-x <- structure(
-  data.frame(settlementdate = Sys.time(), region = "NSW1", rrp = 80),
-  aemo_title = "Demo",
-  aemo_source = "https://nemweb.com.au",
-  aemo_licence = "AEMO Copyright Permissions Notice",
-  aemo_retrieved = Sys.time(),
-  class = c("aemo_tbl", "data.frame")
-)
-aemo_snapshot(x)
+aemo_snapshot(list(aemo_regions(), aemo_price_caps()))
 ```
 
 ---
 
 ## `aemo_spd_constraints()`
 
-**SPD constraint tables (regions, interconnectors, connection points)**
+**Terms in a constraint**
 
-Returns the SPD (Security and Projected Dispatch) constraint coefficient tables from MMSDM. Where `GENCONDATA` gives the high-level equation definition, the SPD tables give the per-term coefficients used in the NEMDE dispatch optimisation:
+The left-hand side of a constraint is a sum of terms, each a factor times the output of a unit, the flow on an interconnector or a region's ancillary services. This returns the factors.
 
 **Usage**
 
 ```r
 aemo_spd_constraints(
   table = c("region", "interconnector", "connection_point"),
-  constraint_id = NULL
+  constraint_id = NULL,
+  months = 24
 )
 ```
 
 **Arguments**
 
-- `table`: One of `"region"` (default), `"interconnector"`, or `"connection_point"`.
-- `constraint_id`: Optional character vector of `GENCONID`/`CONSTRAINTID` values.
+- `table`: Which terms: `"region"` (ancillary services in a region), `"interconnector"` (flows) or `"connection_point"` (units).
+- `constraint_id`: The result of `aemo_constraints()`, or a character vector of constraint names, or `NULL`.
+- `months`: How many months to search back when names are given.
 
 **Returns**
 
-An `aemo_tbl` with columns from the requested SPD table. `GENCONID` and `FACTOR` (the coefficient) are always present; other columns vary by table.
+An `aemo_tbl` data frame with `genconid`, `effectivedate`, `versionno`, one of `regionid`, `interconnectorid` or `connectionpointid`, `factor`, and `bidtype` for regions and connection points. A constraint without terms of the kind asked for gives no rows.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  s <- aemo_spd_constraints(table = "interconnector")
-  head(s)
+  head(aemo_spd_constraints("interconnector"))
 })
 options(op)
 ```
@@ -1043,7 +1199,7 @@ options(op)
 
 **Configure request throttling**
 
-Controls the delay between successive NEMweb requests. Defaults to 1 second (half a request per second).
+Sets the pause between requests to NEMweb. The default is one second. NEMweb is a shared public server and turns away clients that ask too quickly, so shorten the pause with care.
 
 **Usage**
 
@@ -1053,26 +1209,26 @@ aemo_throttle(delay = 1)
 
 **Arguments**
 
-- `delay`: Numeric. Minimum delay between requests in seconds. Internally this becomes `httr2::req_throttle(rate = 1/delay)`.
+- `delay`: Seconds between requests, above zero.
 
 **Returns**
 
-Invisibly returns the previous value.
+The previous value, invisibly.
 
 **Example**
 
 ```r
-old <- aemo_throttle(0.5)  # 2 requests per second
-aemo_throttle(old)         # restore
+old <- aemo_throttle(2)
+aemo_throttle(old)
 ```
 
 ---
 
 ## `aemo_units()`
 
-**NEM generators (DUID registry)**
+**Generating units, batteries and loads**
 
-Downloads the `DUDETAILSUMMARY` table from the most recent MMSDM monthly archive and returns one row per registered DUID (Dispatchable Unit Identifier) with station, region, dispatch type, classification, and schedule type. Typical output is 500+ DUIDs covering scheduled, semi-scheduled, and non-scheduled generators, bidirectional storage (BESS), and loads.
+The register of units: where each one is, who runs it, what it burns and how big it is.
 
 **Usage**
 
@@ -1082,22 +1238,38 @@ aemo_units(as_of = NULL)
 
 **Arguments**
 
-- `as_of`: Optional `Date` or `POSIXct`. Returns the DUID registry as it was on that date. `NULL` (default) returns the current registry.
+- `as_of`: A date. The default is today.
 
 **Returns**
 
-An `aemo_tbl` keyed by `duid`. Columns include (from DUDETAILSUMMARY): `duid`, `stationid`, `regionid`, `dispatchtype` (GENERATOR / LOAD), `connectionpointid`, `schedule_type` (SCHEDULED / SEMI-SCHEDULED / NON-SCHEDULED), `start_date`, `end_date`.
+An `aemo_tbl` data frame with one row per unit:
+
+- `duid`: Dispatchable unit identifier.
+- `stationname, stationid`: Power station.
+- `regionid`: Region.
+- `participantid, participant`: Code and name of the company registered for the unit. It is often a subsidiary, so adding up by this name does not give totals by corporate group.
+- `dispatchtype`: `"GENERATOR"`, `"LOAD"` or `"BIDIRECTIONAL"` (batteries).
+- `dispatchsubtype`: `"WDR"` for wholesale demand response, which AEMO treats as a load. Otherwise missing.
+- `schedule_type`: `"SCHEDULED"`, `"SEMI-SCHEDULED"` (large wind and solar) or `"NON-SCHEDULED"`.
+- `energy_source`: Fuel or technology, as AEMO records it for its emissions factors. More than one is separated by a semicolon. Missing for most loads.
+- `registeredcapacity, maxcapacity`: MW.
+- `count_capacity`: Whether to count the row in a total. See below.
+- `connectionpointid`: Where the unit joins the network.
+- `transmissionlossfactor, distributionlossfactor`: See `aemo_mlf()`.
+- `start_date, end_date`: Dates of this record, not of the unit's life. `end_date` is `NA` when the record is still open.
 
 **Example**
 
 ```r
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Current DUID registry
   u <- aemo_units()
+  gen <- u[u$dispatchtype == "GENERATOR" & u$count_capacity, ]
+  tapply(gen$registeredcapacity, gen[c("energy_source", "regionid")], sum)
 
-  # DUIDs as they were on 1 March 2023 (pre-Liddell retirement)
-  u_2023 <- aemo_units(as_of = "2023-03-01")
+  # Before Liddell closed
+  old <- aemo_units("2022-01-01")
+  old[old$stationid == "LIDDELL", c("duid", "stationname", "maxcapacity")]
 })
 options(op)
 ```

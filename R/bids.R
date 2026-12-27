@@ -30,7 +30,6 @@
 #' (about 2 MB) and of the amounts (about 190 MB). **The monthly archive has
 #' neither table from March 2021 to July 2024.**
 #'
-#' @inheritParams aemo_price
 #' @param duid One or more dispatchable unit identifiers, such as `"BW01"`.
 #'   See [aemo_units()].
 #' @param start,end Start and end of the period, in market time. With

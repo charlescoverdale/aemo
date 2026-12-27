@@ -31,6 +31,6 @@ test_that("current files are still there", {
   expect_equal(nrow(f), 12L)
   o <- quietly(aemo_outages(now, now + 86400))
   expect_gt(nrow(o), 50L)
-  g <- quietly(aemo_gas("sttm"))
+  g <- quietly(aemo_gas("sttm", start = now - 3 * 86400, end = now))
   expect_setequal(g$hub, c("ADL", "BRI", "SYD"))
 })

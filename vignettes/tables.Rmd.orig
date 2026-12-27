@@ -1,0 +1,134 @@
+---
+title: "Which tables, how far back and how big"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Which tables, how far back and how big}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
+options(width = 90)
+```
+
+AEMO keeps the same figures in up to three places:
+
+| Place | What is there | How long |
+|---|---|---|
+| Current | One small file for each run of the market | Days to months |
+| Archive | The same files, bundled by day, week or month | About 13 months |
+| Monthly archive | One file (or a few) per table per month | From January 2015 |
+
+You do not choose. For each part of a period the package takes the cheapest place that holds it. Prices are the exception: they come from the monthly archive whenever it has the month, because AEMO sometimes corrects prices, and that is where the final ones are.
+
+A month's archive comes out about a week after the month ends.
+
+## What each function reads
+
+```{r, echo = FALSE}
+months <- read.csv("archive_months.csv")
+last <- max(months$month)
+all <- format(seq(as.Date("2015-01-01"), as.Date(paste0(last, "-01")), by = "month"), "%Y-%m")
+say <- function(m) format(as.Date(paste0(m, "-01")), "%b %Y")
+
+# Stretches of missing months, in words
+gaps <- function(have) {
+  need <- all[all >= min(have) & all <= max(have)]
+  lost <- need[!need %in% have]
+  if (length(lost) == 0L) return("None")
+  at <- match(lost, all)
+  run <- cumsum(c(1L, diff(at) != 1L))
+  parts <- vapply(split(lost, run), function(x) {
+    if (length(x) == 1L) say(x) else paste(say(x[1L]), "to", say(x[length(x)]))
+  }, character(1))
+  if (length(parts) > 3L) paste(length(lost), "months") else paste(parts, collapse = ", ")
+}
+size <- function(table) {
+  x <- tail(months[months$table == table, ], 12L)
+  mb <- median(x$mb)
+  if (mb < 1) sprintf("%.0f KB", max(1, mb * 1000)) else sprintf("%s MB", format(signif(mb, 2), big.mark = ","))
+}
+rows <- list(
+  c("`aemo_price()`, `aemo_fcas()`", "DISPATCHPRICE"),
+  c("`aemo_price(interval = \"30min\")` before October 2021", "TRADINGPRICE"),
+  c("`aemo_demand()`", "DISPATCHREGIONSUM"),
+  c("`aemo_demand(measure = \"operational\")`", "DEMANDOPERATIONALACTUAL"),
+  c("`aemo_rooftop_pv()`", "ROOFTOP_PV_ACTUAL"),
+  c("`aemo_rooftop_pv(type = \"forecast\")`", "ROOFTOP_PV_FORECAST"),
+  c("`aemo_dispatch_units()`", "DISPATCH_UNIT_SCADA"),
+  c("`aemo_dispatch_units()` targets, `aemo_fcas_enablement()`", "DISPATCHLOAD"),
+  c("`aemo_interconnector()`", "DISPATCHINTERCONNECTORRES"),
+  c("`aemo_constraints()`", "DISPATCHCONSTRAINT"),
+  c("`aemo_gencon()`", "GENCONDATA"),
+  c("`aemo_spd_constraints()`", "SPDREGIONCONSTRAINT"),
+  c("", "SPDINTERCONNECTORCONSTRAINT"),
+  c("", "SPDCONNECTIONPOINTCONSTRAINT"),
+  c("`aemo_bids()`", "BIDDAYOFFER_D"),
+  c("`aemo_bids(resolution = \"period\")`", "BIDPEROFFER_D"),
+  c("`aemo_predispatch()`", "PREDISPATCHPRICE"),
+  c("`aemo_predispatch(measure = \"demand\")`", "PREDISPATCHREGIONSUM"),
+  c("`aemo_predispatch(horizon = \"p5min\")`", "P5MIN_REGIONSOLUTION"),
+  c("`aemo_pasa(\"short\")`", "STPASA_REGIONSOLUTION"),
+  c("`aemo_pasa(\"medium\")`", "MTPASA_REGIONRESULT"),
+  c("`aemo_mlf()` before 2020-21", "TRANSMISSIONLOSSFACTOR"),
+  c("`aemo_market_notices()`", "MARKETNOTICEDATA"),
+  c("`aemo_settlement(\"energy\")`", "SET_ENERGY_REGION_SUMMARY"),
+  c("`aemo_settlement(\"residues\")`", "SETIRSURPLUS"),
+  c("`aemo_settlement(\"fcas_recovery\")`", "SETFCASREGIONRECOVERY"),
+  c("`aemo_settlement(\"ancillary\")`", "SET_ANCILLARY_SUMMARY"))
+whole <- c("DUDETAILSUMMARY", "NETWORK_OUTAGEDETAIL")
+stopifnot(setequal(c(vapply(rows, `[`, "", 2L), whole), unique(months$table)))
+out <- do.call(rbind, lapply(rows, function(r) {
+  have <- months$month[months$table == r[2L]]
+  data.frame(Function = r[1L], Table = r[2L], From = say(min(have)),
+             To = say(max(have)), `Missing months` = gaps(have),
+             `Size of a month` = size(r[2L]), check.names = FALSE)
+}))
+knitr::kable(out)
+```
+
+This is the monthly archive as it stood after `r say(last)` was added. Recent files carry each table on to the present day, except where a table's help page says otherwise. The size is the middle one of the last twelve months, zipped.
+
+Two more files hold their whole history, so only the newest is read. AEMO's register (`r size("DUDETAILSUMMARY")` for its main table) goes back to 1998 and is behind `aemo_units()`, `aemo_participants()`, `aemo_dlf()` and `aemo_mlf(duid = )`. Its list of outages (`r size("NETWORK_OUTAGEDETAIL")`) goes back to 2003 and is behind `aemo_outages()`.
+
+A few notes on the table:
+
+- **Offers** (`aemo_bids()`) were not archived from March 2021 to July 2024.
+- **Notices** stop in July 2024. After that only NEMweb's recent notices are public.
+- **Tables of changes**, such as constraint definitions and loss factors, hold only what changed in the month. A month with no file had no changes.
+- **Settlement** files are filed by the month AEMO did the sums, not the month they are for. From May 2021 to November 2023 they are nearly empty apart from the ones for December, which hold the whole year. The energy table begins on 2 June 2024, a little before its first file.
+
+Two functions read other files. `aemo_gas()` reads the gas reports, which reach back about five weeks for the hubs and 13 months for Victoria. `aemo_price_caps()` needs no download.
+
+## Large requests
+
+Before it downloads anything, a request adds up the size of the files it needs. Over 500 MB it stops and tells you the total. A year of five-minute offers for one unit is about 2 GB, because the files hold every unit. To go ahead:
+
+```{r, eval = FALSE}
+options(aemo.max_download_mb = 5000)
+```
+
+Files are kept in a cache folder, so you pay once. Set `options(aemo.cache_dir = )` to keep them somewhere of your own.
+
+## Any other table
+
+NEMweb has many more reports than this package has functions. You can list a folder, fetch a file and read any table in it:
+
+```{r}
+library(aemo)
+files <- aemo_nemweb_ls("/Reports/ARCHIVE/DispatchIS_Reports/")
+tail(files[, c("name", "size", "modified")], 3)
+
+path <- aemo_nemweb_download(files$url[files$name == "PUBLIC_DISPATCHIS_20261115.zip"])
+inside <- utils::unzip(path, list = TRUE)$Name
+length(inside)
+
+half_past_two <- grep("_202611151430_", inside, value = TRUE)
+one <- utils::unzip(path, files = half_past_two, exdir = tempdir())
+names(aemo_read_nemweb(one))
+loads <- aemo_read_nemweb(one, "DISPATCH LOCAL_PRICE")
+head(loads[, c("settlementdate", "duid", "local_price_adjustment")], 3)
+```
+
+If the table is not in the file you get an error that lists what is. The package never gives you another table in its place.

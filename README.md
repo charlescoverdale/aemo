@@ -1,380 +1,151 @@
 # aemo
 
-[![CRAN status](https://www.r-pkg.org/badges/version/aemo)](https://CRAN.R-project.org/package=aemo) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/aemo)](https://cran.r-project.org/package=aemo) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/aemo)](https://CRAN.R-project.org/package=aemo) [![R-CMD-check](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CRAN status](https://www.r-pkg.org/badges/version/aemo)](https://CRAN.R-project.org/package=aemo) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/aemo)](https://CRAN.R-project.org/package=aemo) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/aemo)](https://CRAN.R-project.org/package=aemo) [![R-CMD-check](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-An R package for accessing public market data from the [Australian Energy Market Operator](https://aemo.com.au). Wholesale electricity prices, regional demand, dispatch, interconnector flows, rooftop PV, generator bids, predispatch forecasts, FCAS markets, and gas markets across the National Electricity Market.
+`aemo` reads the public files of the [Australian Energy Market Operator](https://www.aemo.com.au) into R. It covers the National Electricity Market, which joins Queensland, New South Wales, the ACT, Victoria, South Australia and Tasmania, and the gas markets of the east coast.
 
-## What is AEMO?
-
-The Australian Energy Market Operator is the independent system operator and market operator for the **National Electricity Market (NEM)**, which serves the eastern and southern states of Australia, and the **reformed Wholesale Electricity Market (WEM)** in Western Australia (SCED and essential system services markets, go-live 1 October 2023). AEMO also operates the Victorian Declared Transmission System and the Short Term Trading Market for gas (Adelaide, Brisbane, Sydney hubs), the Wallumbilla Gas Supply Hub, and the East Coast Gas System functions. The Australian Energy Regulator (**AER**) is the economic regulator; the Australian Energy Market Commission (**AEMC**) is the rule maker.
-
-The NEM is one of the longest interconnected transmission systems in the world and generates around 200 TWh of electricity a year (2024 calendar year was 217 TWh including rooftop PV) across five regions (Queensland, New South Wales plus the ACT, Victoria, South Australia, and Tasmania). Annual NEM wholesale turnover typically falls in the **AUD 15 to 25 billion range**, with 2023-24 at AUD 18.6 billion (AER Wholesale Electricity Market Performance Report, December 2024), plus tens to a few hundred million in frequency control ancillary services (FCAS) depending on volatility. Since **1 October 2021** the NEM has run on a 5-minute dispatch *and* settlement cycle (previously 5-minute dispatch with 30-minute settlement); every five minutes AEMO publishes prices, demand, generator output, interconnector flows, bids, and forecasts.
-
-All of this is free and public. AEMO publishes the raw dispatch files to **NEMweb** (<https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>) within minutes of each dispatch interval, and retains historical archives in the **Market Management System Data Model (MMSDM)** going back to the start of the NEM in December 1998. Flagship planning publications (the **Integrated System Plan (ISP)**, Electricity Statement of Opportunities, and Gas Statement of Opportunities) are released on aemo.com.au.
-
-## Why does this package exist?
-
-NEMweb is generous but unfriendly. There are over 100 report folders. Files are zipped CSVs with a proprietary row-dispatch format (`C,` comments, `I,` column headers, `D,` data rows, `F,` footers) that many R-native CSV readers can't parse. A single dispatch file might contain four different tables (prices, demand, interconnector flows, unit output) all interleaved in one CSV. Monthly archives for some tables are multi-gigabyte. Schema versions change between MMSDM releases (the v4-to-v5 transition in **April 2021**, coincident with the 5-minute settlement program, added columns to `DISPATCHLOAD`). AEMO retired plain-HTTP access to NEMweb in **April 2026**: `http://` requests are now redirected to `https://nemweb.com.au`, which the package uses.
-
-```r
-# Without this package
-listing <- rvest::read_html("https://nemweb.com.au/Reports/Current/DispatchIS_Reports/")
-hrefs   <- rvest::html_attr(rvest::html_elements(listing, "a"), "href")
-zip     <- paste0("https://nemweb.com.au",  # hrefs are site-relative paths
-                  tail(grep("DISPATCHIS.*\\.zip$", hrefs, value = TRUE), 1))
-path    <- tempfile(fileext = ".zip")
-download.file(zip, path, mode = "wb")
-tmp     <- tempfile(); utils::unzip(path, exdir = tmp)
-csv     <- list.files(tmp, pattern = "\\.CSV$", full.names = TRUE)[1]
-# ... read the file line by line, split by "I,"/"D,"/"F," row type,
-#     match I headers to D rows, build separate data frames per table,
-#     validate that schema matches the MMSDM version, ...
-
-# With this package
-library(aemo)
-aemo_price("NSW1", paste(Sys.Date() - 2, "00:00:00"), paste(Sys.Date() - 2, "01:00:00"))
-```
-
-NEMweb directory listings are parsed into tidy data frames. The `C,/I,/D,/F,` row-dispatch format is handled per-file so schema drift is transparent. Base URL is configurable via `options(aemo.base_url = ...)` to handle the April 2026 migration. Rate-limiting and caching are in-box.
-
-## Package history and name reclaim
-
-The `aemo` package name was previously held by Imanuel Costigan's package, which was on CRAN from June 2014 to April 2020 (v0.1.0 to v0.3.0) and archived on 29 December 2021. That package implemented three functions covering prices and demand only. This rewrite is an independent implementation that shares only the package name and expands scope to the full NEMweb and MMSDM data surface.
-
-Because the old registry entry still exists, the standard CRAN status and download badges pull from Costigan's historical data (CRAN 0.3.0, ~5 downloads per month, 40K lifetime) rather than from this rewrite. Those three badges are omitted above until v0.4.0 of the new package lands on CRAN and the registry snaps to it. The version starts at 0.4.0 so it sits strictly above the last archived version (0.3.0), per CRAN policy on reclaimed names.
-
-## How does aemo compare to NEMOSIS and nemwebR?
-
-The authoritative tool for NEM data analysis is UNSW-CEEM's [**NEMOSIS**](https://github.com/UNSW-CEEM/NEMOSIS), written in Python. It is well-maintained, feature-rich, and used across the Australian energy research community. If you're already in Python, use it.
-
-In R, [nemwebR](https://github.com/aleemon/nemwebR) is a single-author GitHub-only utility with no release. This package (`aemo`) fills the equivalent niche on CRAN.
-
-| Package | Language | Status | Coverage |
-|---|---|---|---|
-| **NEMOSIS** | Python (CEEM) | Active, released on PyPI | Most MMSDM dynamic and static tables, plus forecast tables |
-| **NEMSEER** | Python (CEEM) | Active | Forecast tables (P5MIN, PREDISPATCH, PASA) |
-| **nempy** | Python (CEEM) | Active | NEM dispatch simulator, not a data wrapper |
-| [nemwebR](https://github.com/aleemon/nemwebR) | R | GitHub, no release | Prices, dispatch, bids, DUDETAILSUMMARY |
-| **aemo** (this package) | R | CRAN | Current NEMweb + reference data plus size-guarded bids |
+AEMO puts these files on [NEMweb](https://nemweb.com.au). The same figures sit in small files for the last few days, in daily or weekly bundles for about a year, and in monthly archives back to 2015. A file can hold several tables, one after another. You ask for a table and a period. The package finds the files that cover it, reads the right table, and warns you if anything in the period is missing.
 
 ## Installation
 
 ```r
 install.packages("aemo")
 
-# Or install the development version from GitHub
-# install.packages("devtools")
-devtools::install_github("charlescoverdale/aemo")
+# Development version
+# install.packages("pak")
+pak::pak("charlescoverdale/aemo")
 ```
 
-## Quick start
+This page describes the development version. It returns different figures from version 0.4.3 on CRAN in several functions: see the [changelog](https://charlescoverdale.github.io/aemo/news/).
 
-```r
+## Example: a price spike
+
+When was power dearest in South Australia in November 2026?
+
+
+``` r
 library(aemo)
 
-# Reference data (no network required)
-aemo_regions()
-aemo_interconnectors()
-aemo_price_caps()       # MPC / MPF / CPT by financial year
-
-# 5-minute wholesale prices for NSW, last hour
-p <- aemo_price("NSW1", Sys.time() - 3600, Sys.time())
-head(p)
-# Key columns: settlementdate (POSIXct, AEST), regionid, rrp (AUD/MWh)
-
-# Regional demand (operational)
-d <- aemo_demand("VIC1", Sys.time() - 3600, Sys.time())
-
-# FCAS prices across all 10 services
-f <- aemo_fcas("NSW1", Sys.time() - 3600, Sys.time())
-
-# Binding constraints with shadow prices (price-spike forensics)
-c <- aemo_constraints(Sys.time() - 3600, Sys.time())
-head(c[order(-c$marginalvalue), c("settlementdate", "constraintid",
-                                   "marginalvalue", "rhs")])
+price <- aemo_price("SA1", "2026-11-01", "2026-12-01")
+spike <- price[which.max(price$rrp), ]
+spike
+#> # 5min energy prices, SA1
+#> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DISPATCHPRICE%23FILE01%23202611010000.zip
+#> # Licence: AEMO Copyright Permissions Notice
+#> # Read:    2026-12-27 01:19 GMT
+#> # 1 row, 8 columns
+#> 
+#>           settlementdate regionid  rrp  rop intervention apcflag marketsuspendedflag
+#> 2450 2026-11-09 12:10:00      SA1 3290 3290            0       0                   0
+#>      price_status
+#> 2450         FIRM
 ```
 
-### Timestamps: AEST not AEDT
+That is a price for five minutes, in dollars a megawatt-hour. Which limits on the network were binding at that moment, and what do they mean?
 
-All timestamps are AEST (UTC+10, fixed year-round) matching AEMO's market clock (NER clause 2.2.6). Using `"Australia/Sydney"` would silently shift every summer interval by one hour. The `tzone` attribute on every `settlementdate` column is `"Australia/Brisbane"`.
 
-Timestamps are **period-ending**: a row stamped `14:05:00` covers the 5-minute interval ending at 14:05.
+``` r
+limits <- aemo_constraints(spike$settlementdate - 300, spike$settlementdate)
+nrow(limits)
+#> [1] 23
 
-```r
-attr(p$settlementdate, "tzone")  # "Australia/Brisbane"
+meaning <- aemo_gencon(limits)
+#> Warning: No definition was found for 1 constraint: "SVML_ZERO".
+#> ℹ Those last changed before January 2015 are not in AEMO's monthly files.
+sa <- meaning[grepl("SA|PEC|Heywood", meaning$description), ]
+as.data.frame(sa[, c("genconid", "description")])
+#>      genconid
+#> 11  L_PEC_NIL
+#> 19 NS_200_DYN
+#>                                                                                                         description
+#> 11                                                Out=PEC loop closed, NIL major outages around PEC loop. Feedback.
+#> 19 NSW to SA on PEC upper transfer limit of 200 MW, dynamic headroom with Max calc on the PEC, DS formulation only.
 ```
 
-### How far back the NEMweb functions reach
+PEC is Project EnergyConnect, the new line between South Australia and New South Wales.
 
-NEMweb holds the five-minute files in its `Current` directory for only about two days, and daily (dispatch) or weekly (trading) rollups in its `Archive` for about 13 months. `aemo_price()`, `aemo_demand()` and the other NEMweb functions read each day of a request from an `Archive` rollup when one exists and from `Current` otherwise, so any range inside those 13 months works. For older data, use the monthly MMSDM archive through `aemo_nemweb_download()`.
+Two intervals in a row were above AUD 1,000. Over the month as a whole, the middle of the day was the cheapest time. That is when solar output is highest, and in South Australia the average price was close to zero:
 
-### Intervention runs
 
-`DISPATCHPRICE` contains two run types in every file: the **market pricing run** (`INTERVENTION = 0`, used in settlement) and the **physical/intervention run** (`INTERVENTION = 1`, issued during market directions or suspension). All functions default to `intervention = FALSE`, returning market pricing rows only.
+``` r
+both <- aemo_price(c("SA1", "NSW1"), "2026-11-01", "2026-12-01")
+# An interval is named by its end, so step back to find the hour it is in
+both$hour <- as.integer(format(both$settlementdate - 300, "%H"))
+avg <- tapply(both$rrp, list(both$hour, both$regionid), mean)
 
-During the June 2022 NEM suspension AEMO issued directions across all regions for several days. That period is now only in MMSDM, but the flag works the same way on any window NEMweb still holds: the default returns only the market pricing run, not the direction-influenced run.
-
-```r
-day <- format(Sys.Date() - 7)
-next_day <- format(Sys.Date() - 6)
-
-# Default: market pricing run only (correct for settlement analysis)
-p_market <- aemo_price("NSW1", day, next_day)
-
-# Both runs (use for direction-cost analysis)
-p_both <- aemo_price("NSW1", day, next_day, intervention = TRUE)
-table(p_both$intervention)  # "0": market run rows; "1" only when directions applied
+matplot(0:23, avg[, c("NSW1", "SA1")], type = "l", lty = 1, lwd = 2.5,
+        col = c("#7F8C8D", "#C0392B"), xlab = "Hour beginning (market time)",
+        ylab = "AUD per MWh", ylim = c(-10, 140), las = 1, bty = "n", xaxt = "n",
+        main = "Average spot price, November 2026")
+axis(1, at = seq(0, 21, 3))
+abline(h = 0, col = "grey70")
+text(11, c(92, 33), c("New South Wales", "South Australia"), col = c("#7F8C8D", "#C0392B"))
 ```
 
-### Worked example: price spike forensics
-
-```r
-library(aemo)
-
-# Step 1: find the highest-price interval in SA over the past week
-p <- aemo_price("SA1", format(Sys.Date() - 8), format(Sys.Date() - 1))
-spike <- p[which.max(p$rrp), ]
-spike[, c("settlementdate", "rrp")]
-
-# Step 2: which constraint had the highest shadow price at that time?
-c <- aemo_constraints(
-  start = spike$settlementdate - 300,
-  end   = spike$settlementdate
-)
-head(c[order(-c$marginalvalue), c("constraintid", "marginalvalue", "rhs")])
-
-# Step 3: which generators were providing FCAS at that time?
-e <- aemo_fcas_enablement(
-  start = spike$settlementdate - 300,
-  end   = spike$settlementdate
-)
-# Aggregate raise6secmw across DUIDs to see market-wide enablement
-if ("raise6secmw" %in% names(e)) {
-  aggregate(e$raise6secmw, by = list(e$settlementdate), FUN = sum, na.rm = TRUE)
-}
-
-# Step 4: what loss factor applies to a generator in SA?
-mlf <- aemo_mlf(year = "2025-26")
-head(mlf[mlf$regionid == "SA1", c("connectionpointid", "mlf")])
-```
+<img src="man/figures/README-sa-price-by-hour-1.png" alt="Average price by hour of the day in November 2026. South Australia falls to about zero in the early afternoon. New South Wales falls to about 70 dollars."  />
 
 ## Functions
 
-### Prices
-
-| Function | Description | Interval |
-|---|---|---|
-| `aemo_price()` | Regional wholesale price (DISPATCHPRICE or TRADINGPRICE). Pre-5MS (before 1 Oct 2021) uses TRADINGIS; post-5MS aggregates six 5-min prices per trading interval. | 5-min or 30-min |
-| `aemo_fcas()` | FCAS prices across ten services (eight contingency plus two regulation, including R1/L1 Very Fast from 9 October 2023) | 5-min |
-| `aemo_price_caps()` | Market Price Cap, Floor, CPT, and APC by financial year (FY 2015-16 onwards). Static reference table. | Annual |
-
-### Demand and generation
-
-| Function | Description | Interval |
-|---|---|---|
-| `aemo_demand()` | Regional demand: operational, operational-less-SNSG, or native (includes estimated rooftop PV) | 5-min |
-| `aemo_dispatch_units()` | Per-DUID generator output (SCADA actual or dispatch target MW) | 5-min |
-| `aemo_rooftop_pv()` | Region-level rooftop PV actual or forecast | 30-min |
-
-### Dispatch and constraints
-
-| Function | Description | Interval |
-|---|---|---|
-| `aemo_constraints()` | Binding transmission and system constraints with shadow prices (marginal values). Use this to answer "why was the RRP AUD 15,000?" | 5-min |
-| `aemo_fcas_enablement()` | FCAS enablement volumes (MW) per DUID across ten services (from DISPATCHLOAD). Quantity side of the FCAS market. | 5-min |
-| `aemo_interconnector()` | MW flow, losses, and limits on the seven NEM interconnectors | 5-min |
-| `aemo_bids()` | Generator bid stack: daily (BIDDAYOFFER_D) or per-interval (BIDPEROFFER_D, with size guard) | Day or 5-min |
-| `aemo_gencon()` | Generic constraint equation definitions and RHS terms (MMSDM GENCONDATA) | Monthly archive |
-| `aemo_spd_constraints()` | Per-term constraint coefficients for regions, interconnectors and connection points (MMSDM SPD tables) | Monthly archive |
-
-### Forecasts
-
-| Function | Description | Interval |
-|---|---|---|
-| `aemo_predispatch()` | Price and demand forecasts: 5-minute-ahead (P5MIN, 12 intervals) or 40-hour-ahead predispatch (30-min resolution) | 5-min or 30-min |
-| `aemo_pasa()` | Projected Assessment of System Adequacy: short-term (1-7 day) or medium-term (2-year) | Hourly or daily |
-
-### Reference data
-
-| Function | Description |
+| Prices and demand | |
 |---|---|
-| `aemo_units()` | DUID registry downloaded from MMSDM DUDETAILSUMMARY (500+ DUIDs with region, schedule type, fuel class). Fallback to a 12-row sample if MMSDM is unreachable. |
-| `aemo_mlf()` | Marginal Loss Factors by DUID and financial year, from MMSDM MARGINALLOSSFACTOR. Used in PPA revenue reconstruction and settlement. |
-| `aemo_dlf()` | Distribution Loss Factors by connection point and financial year, from MMSDM LOSSFACTORMODEL. |
-| `aemo_regions()` | NEM region metadata (5 regions, static) |
-| `aemo_interconnectors()` | NEM interconnector topology and energisation dates (7 links, static) |
-| `aemo_participants()` | Market participants mapped to their registered DUIDs (MMSDM PARTICIPANT and DUDETAILSUMMARY) |
+| `aemo_price()` | Spot price by region, every 5 or 30 minutes |
+| `aemo_fcas()` | Prices of the ten frequency control services |
+| `aemo_demand()` | Demand by region, in three measures |
+| `aemo_rooftop_pv()` | Estimated and forecast output of rooftop solar |
+| `aemo_price_caps()` | Price cap, floor and administered price limits since 2008-09 |
 
-### Market events and settlement
-
-| Function | Description |
+| Dispatch | |
 |---|---|
-| `aemo_market_notices()` | AEMO market notices (MMSDM MARKETNOTICEDATA): Lack of Reserve declarations, RERT activations, directions and other market events |
-| `aemo_outages()` | Planned and forced transmission and distribution network outages (MMSDM NETWORK_OUTAGEDETAIL) |
-| `aemo_settlement()` | Settlement cash-flow and residue tables from MMSDM |
+| `aemo_dispatch_units()` | Output and targets of each generating unit |
+| `aemo_fcas_enablement()` | Frequency control services enabled at each unit |
+| `aemo_interconnector()` | Flows, limits and losses between regions |
+| `aemo_constraints()` | Network limits that were binding, and their shadow prices |
+| `aemo_gencon()`, `aemo_spd_constraints()` | What a constraint means and the terms in it |
 
-### Low-level access and configuration
-
-| Function | Description |
+| Offers and forecasts | |
 |---|---|
-| `aemo_nemweb_ls()` | List files in any NEMweb directory |
-| `aemo_nemweb_download()` | Raw zipped-CSV download from NEMweb |
-| `aemo_cache_info()`, `aemo_clear_cache()` | Cache management |
-| `aemo_throttle()` | Request-rate configuration |
-| `aemo_snapshot()` | Provenance record for an `aemo_tbl` (sources, retrieval times, hashes) for a paper appendix or data deposit |
+| `aemo_bids()` | Price bands and quantities offered by each unit |
+| `aemo_predispatch()` | Price and demand forecasts, an hour or up to two days ahead |
+| `aemo_pasa()` | Supply outlook for a week or two years ahead |
 
-### Gas
+| Reference | |
+|---|---|
+| `aemo_units()`, `aemo_participants()` | Units and companies registered on any date |
+| `aemo_mlf()`, `aemo_dlf()` | Transmission and distribution loss factors |
+| `aemo_regions()`, `aemo_interconnectors()` | The five regions and the lines between them |
 
-| Function | Description | Interval |
-|---|---|---|
-| `aemo_gas()` | STTM (Adelaide, Brisbane, Sydney) and DWGM (Victoria) gas markets | Daily |
+| Settlement, events and gas | |
+|---|---|
+| `aemo_settlement()` | Energy, residues and ancillary service amounts by region |
+| `aemo_market_notices()` | Notices to the market, with their full text |
+| `aemo_outages()` | Planned outages of the transmission network |
+| `aemo_gas()` | Gas prices in Adelaide, Brisbane, Sydney and Victoria |
 
-## Size guards
+| Files | |
+|---|---|
+| `aemo_nemweb_ls()`, `aemo_nemweb_download()`, `aemo_read_nemweb()` | List, fetch and read any other NEMweb file |
+| `aemo_cache_info()`, `aemo_clear_cache()`, `aemo_throttle()` | Saved files and the pause between requests |
+| `aemo_snapshot()` | A record of where tables came from, with a fingerprint of each |
 
-AEMO's bid tables are large. `BIDPEROFFER_D` (per-interval bid price and volume bands) has monthly archives on the order of 0.5 to 1.5 GB zipped (much larger uncompressed). A naive full-year pull is several gigabytes of compressed data and tens of millions of rows.
+## Good to know
 
-`aemo_bids()` enforces a 30-day span guard on the per-interval bids (`resolution = "period"` or `"joined"`) and refuses longer spans without explicit consent. The daily bids (`resolution = "day"`, the default) are small and have no guard.
+- **Times** are market time: UTC+10 all year, with no daylight saving. An interval is named by the time it **ends**, so 14:05 is the five minutes from 14:00. A request from 14:00 to 15:00 gives the twelve intervals ending 14:05 to 15:00. See `vignette("timestamps", package = "aemo")`.
+- **How far back:** most tables start in January 2015. A few start later or have gaps. `vignette("tables", package = "aemo")` lists each one with the size of its files.
+- **Downloads** are kept in a cache folder, so asking again is quick. A request that needs more than 500 MB stops and says so. Raise `options(aemo.max_download_mb = )` to go ahead.
+- **Interventions:** when AEMO directs a unit to run, it solves the market twice. Prices and demand here come from the run that sets prices. Unit targets and flows come from the run that was carried out.
 
-```r
-# Works (1-day span of daily bids)
-aemo_bids(duid = "BW01", start = format(Sys.Date() - 3), end = format(Sys.Date() - 2))
+## Licence
 
-# Errors with a clear message
-aemo_bids(duid = "BW01", start = format(Sys.Date() - 92), end = format(Sys.Date() - 2),
-          resolution = "period")
-# Error: Requested span is 90 days.
-# Bids data is large (BIDPEROFFER_D monthly archives are multi-GB zipped).
-# Pass allow_large = TRUE to proceed.
-
-# Works with explicit opt-in
-aemo_bids(duid = "BW01", start = format(Sys.Date() - 92), end = format(Sys.Date() - 2),
-          resolution = "period", allow_large = TRUE)
-```
-
-## Examples
-
-### Regional spot price by hour of day
-
-```r
-library(aemo)
-
-p <- aemo_price("NSW1",
-                start = format(Sys.Date() - 2),
-                end = format(Sys.Date() - 1))
-
-p$hour <- as.integer(format(as.POSIXct(p$settlementdate), "%H"))
-avg_by_hour <- aggregate(as.numeric(p$rrp) ~ p$hour, FUN = mean, na.rm = TRUE)
-names(avg_by_hour) <- c("hour", "rrp")
-plot(avg_by_hour, type = "l", xlab = "Hour", ylab = "AUD/MWh")
-```
-
-### Interconnector flows
-
-```r
-# Heywood Interconnector (VIC-SA) flows for the past day
-i <- aemo_interconnector(flow = "V-SA",
-                          start = format(Sys.Date() - 2),
-                          end   = format(Sys.Date() - 1))
-head(i)
-
-# Project EnergyConnect (V-S-N) Stage 1 went live in April 2025
-pec <- aemo_interconnector(flow = "V-S-N",
-                           start = format(Sys.Date() - 2),
-                           end   = format(Sys.Date() - 1))
-```
-
-### Compare regions
-
-```r
-# Query each region once
-hour_start <- paste(Sys.Date() - 2, "00:00:00")
-hour_end   <- paste(Sys.Date() - 2, "01:00:00")
-nsw <- aemo_price("NSW1", hour_start, hour_end)
-vic <- aemo_price("VIC1", hour_start, hour_end)
-
-# Average price
-mean(as.numeric(nsw$rrp), na.rm = TRUE)
-mean(as.numeric(vic$rrp), na.rm = TRUE)
-```
-
-### Reference tables
-
-```r
-# No network needed
-aemo_regions()
-aemo_interconnectors()
-
-# Small generator registry (fallback shipped in package)
-aemo_units()
-```
-
-### Explore NEMweb directly
-
-```r
-# List files in a NEMweb report directory
-f <- aemo_nemweb_ls("/Reports/Current/DispatchIS_Reports/")
-head(f)
-
-# Download a specific file
-path <- aemo_nemweb_download(f$url[nrow(f)])
-path
-```
-
-## Data source and licence
-
-Data is published by AEMO via NEMweb (<https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>) under the **AEMO Copyright Permissions Notice** (not CC BY 4.0; the notice is similar but carries AEMO-specific attribution language). See <https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions> for the full terms. This package caches downloads to `tools::R_user_dir("aemo", "cache")`.
-
-Attribution on derivative work (AEMO's requirement in full): *Source: AEMO. AEMO makes no representation as to the accuracy or completeness of this data.*
+The package is MIT licensed. The data belong to AEMO, which allows their use with attribution under its [copyright permissions](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions). This package is not made or endorsed by AEMO.
 
 ## Related packages
 
-**Python equivalent:** UNSW-CEEM's [NEMOSIS](https://github.com/UNSW-CEEM/NEMOSIS) is the established Python library for NEM data. Use it if you're in Python.
+- [`cer`](https://github.com/charlescoverdale/cer): Clean Energy Regulator data, including certificates and carbon credits.
+- [`carbondata`](https://github.com/charlescoverdale/carbondata): carbon prices from around the world.
+- In Python, [NEMOSIS](https://github.com/UNSW-CEEM/NEMOSIS) reads the same archive and [NEMSEER](https://github.com/UNSW-CEEM/NEMSEER) reads its forecasts.
 
-**R ecosystem:**
-
-| Package | Description |
-|---|---|
-| [`cer`](https://github.com/charlescoverdale/cer) | Australian Clean Energy Regulator (ACCUs, Safeguard, NGER, LRET, SRES) |
-| [`carbondata`](https://github.com/charlescoverdale/carbondata) | Global carbon markets (EU ETS, UK ETS, RGGI, California, Verra, Gold Standard) |
-| [`climatekit`](https://github.com/charlescoverdale/climatekit) | 54 climate indices (temperature, precipitation, drought) |
-| [`readnoaa`](https://github.com/charlescoverdale/readnoaa) | NOAA climate and weather data |
-| [`ato`](https://github.com/charlescoverdale/ato) | Australian Taxation Office data (Australian gov data peer) |
-| [`inflationkit`](https://github.com/charlescoverdale/inflationkit) | Inflation analysis (real-terms electricity prices) |
-| [`readabs`](https://github.com/mattcowgill/readabs) | Australian Bureau of Statistics |
-| [`readrba`](https://github.com/mattcowgill/readrba) | Reserve Bank of Australia |
-
-## A note on GST
-
-All NEM wholesale prices in AEMO's published feeds, and hence in this package, are **exclusive of GST**. See National Electricity Rules, Chapter 10 (Definitions: "spot price"). When computing revenue figures for comparison against published financial statements or retail prices, gross up by 1.10 as appropriate.
-
-## References
-
-Open-source tools for NEM data, whose table and vintage conventions this package follows where they apply:
-
-- Gorman, N., Haghdadi, N., Bruce, A., & MacGill, I. (2018). *NEMOSIS: NEM Open Source Information Service: open-source access to Australian National Electricity Market Data*.  Asia-Pacific Solar Research Conference.
-- Gorman, N., Bruce, A., & MacGill, I. (2022). *Nempy: A Python package for modelling the Australian National Electricity Market dispatch procedure*. Journal of Open Source Software 7(70), 3596. [doi:10.21105/joss.03596](https://doi.org/10.21105/joss.03596).
-- Prakash, A., Bruce, A., & MacGill, I. (2023). *NEMSEER: A Python package for downloading and handling historical National Electricity Market forecast data*. Journal of Open Source Software 8(92), 5883. [doi:10.21105/joss.05883](https://doi.org/10.21105/joss.05883). The `aemo_predispatch(run_datetime =)` vintage pattern follows NEMSEER.
-
-Recent papers on the NEM:
-
-- Gonçalves, R. & Menezes, F. (2022). *The price impacts of the exit of the Hazelwood coal power plant*. Energy Economics 116, 106398. [doi:10.1016/j.eneco.2022.106398](https://doi.org/10.1016/j.eneco.2022.106398).
-- Mountain, B. (2025). *The exercise of market power in Australia's National Electricity Market following the closure of the Hazelwood Power Station*. SSRN working paper.  [doi:10.2139/ssrn.5285882](https://doi.org/10.2139/ssrn.5285882).
-- Nelson, T., Easton, L., Wand, M., Gilmore, J. & Nolan, T. (2024). *Electricity contract design and wholesale market outcomes in Australia's National Electricity Market*. Australian Journal of Agricultural and Resource Economics 68(4), 784-804. [doi:10.1111/1467-8489.12588](https://doi.org/10.1111/1467-8489.12588).
-- Rangarajan, S., Svec, J., Foley, S. & Trück, S. (2025). *Revisiting the crisis: An empirical analysis of the NEM suspension*. Energy Economics 141, 107983. [doi:10.1016/j.eneco.2024.107983](https://doi.org/10.1016/j.eneco.2024.107983).
-- Simshauser, P. & Wild, P. (2025). *Rooftop Solar PV, Coal Plant Inflexibility and the Minimum Load Problem*. The Energy Journal 46(1), 93-118.  [doi:10.1177/01956574241283732](https://doi.org/10.1177/01956574241283732).
-- Simshauser, P. & Gilmore, J. (2026). *Demand Shocks From the Gas Turbine Fleet in Australia's National Electricity Market*. Australian Journal of Agricultural and Resource Economics 70(1), 3-21.  [doi:10.1111/1467-8489.70065](https://doi.org/10.1111/1467-8489.70065).
-- Australian Energy Regulator (2025). [*State of the energy market 2025*](https://www.aer.gov.au/publications/reports/performance/state-energy-market-2025).
-
-## Citation
-
-```r
-citation("aemo")
-```
+An earlier package with this name, by Imanuel Costigan, was on CRAN from 2014. This one is a separate piece of work.
 
 ## Issues
 
-Please report bugs or requests at <https://github.com/charlescoverdale/aemo/issues>.
-
-## Keywords
-
-AEMO, Australian Energy Market Operator, NEM, National Electricity Market, electricity prices, dispatch, demand, FCAS, MMSDM, NEMweb, gas market, STTM, DWGM, Wallumbilla, AEMC, AER, energy data, electricity market, R package, Australian energy data
+Please report problems on [GitHub](https://github.com/charlescoverdale/aemo/issues).

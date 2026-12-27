@@ -7,3 +7,56 @@ navbar:
   structure:
     left:  [intro, reference, articles, news]
     right: [search, github]
+
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - timestamps
+  - tables
+
+reference:
+- title: Prices and demand
+  contents:
+  - aemo_price
+  - aemo_fcas
+  - aemo_demand
+  - aemo_rooftop_pv
+  - aemo_price_caps
+- title: Dispatch
+  contents:
+  - aemo_dispatch_units
+  - aemo_fcas_enablement
+  - aemo_interconnector
+  - aemo_constraints
+  - aemo_gencon
+  - aemo_spd_constraints
+- title: Offers and forecasts
+  contents:
+  - aemo_bids
+  - aemo_predispatch
+  - aemo_pasa
+- title: Reference tables
+  contents:
+  - aemo_units
+  - aemo_participants
+  - aemo_mlf
+  - aemo_dlf
+  - aemo_regions
+  - aemo_interconnectors
+- title: Settlement, outages, notices and gas
+  contents:
+  - aemo_settlement
+  - aemo_outages
+  - aemo_market_notices
+  - aemo_gas
+- title: Files and settings
+  contents:
+  - aemo_nemweb_ls
+  - aemo_nemweb_download
+  - aemo_read_nemweb
+  - aemo_cache_info
+  - aemo_clear_cache
+  - aemo_throttle
+  - aemo_snapshot
+  - print.aemo_tbl
