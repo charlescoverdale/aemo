@@ -4,9 +4,8 @@
 \alias{aemo_price}
 \title{Wholesale electricity prices}
 \source{
-AEMO NEMweb
-\url{https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb}, AEMO Copyright
-Permissions Notice.
+AEMO, \code{DISPATCHPRICE} and \code{TRADINGPRICE} tables, from
+\url{https://nemweb.com.au}.
 }
 \usage{
 aemo_price(
@@ -19,71 +18,80 @@ aemo_price(
 )
 }
 \arguments{
-\item{region}{One of \code{"NSW1"}, \code{"QLD1"}, \code{"SA1"}, \code{"TAS1"},
-\code{"VIC1"}. Accepts a vector.}
+\item{region}{One or more of \code{"NSW1"}, \code{"QLD1"}, \code{"SA1"}, \code{"TAS1"} and
+\code{"VIC1"}. \code{NULL} gives all five.}
 
-\item{start, end}{Start and end times (inclusive). Character
-(parsed as AEST) or \code{POSIXct}.}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{interval}{One of \code{"5min"} (default) or \code{"30min"}.}
+\item{interval}{\code{"5min"} (default) or \code{"30min"}.}
 
-\item{market}{One of \code{"energy"} (default, returns RRP) or
-\code{"fcas"} (returns the FCAS service RRPs).}
+\item{market}{\code{"energy"} (default), or \code{"fcas"} for frequency control
+ancillary services.}
 
-\item{intervention}{Logical. \code{FALSE} (default) returns only
-the market pricing run; \code{TRUE} returns both market and
-physical runs, with the \code{intervention} column preserved.}
+\item{intervention}{Logical. When AEMO intervenes in the market it runs
+dispatch twice: a pricing run, which sets the price, and a physical run,
+which sets what units are told to do. \code{FALSE} (default) returns the
+pricing run. \code{TRUE} returns both, told apart by the \code{intervention} column
+(0 for pricing, 1 for physical). It applies to five-minute prices only.}
 }
 \value{
-An \code{aemo_tbl}. Key columns include \code{settlementdate}
-(POSIXct AEST), \code{regionid}, \code{rrp} (AUD/MWh, energy) or the
-FCAS service RRPs (AUD/MW), and \code{intervention}.
+An \code{aemo_tbl} data frame sorted by time and region.
+\describe{
+\item{settlementdate}{End of the interval, in market time.}
+\item{regionid}{Region.}
+\item{rrp}{Energy price, AUD per MWh.}
+\item{rop}{Price before any cap or override, AUD per MWh.}
+\item{raise6secrrp, ...}{With \code{market = "fcas"}, the price of each
+service in AUD per MW per hour. The one-second services started on
+9 October 2023 and are \code{NA} before then.}
+}
+Five-minute results also have \code{intervention}, \code{apcflag},
+\code{marketsuspendedflag} and \code{price_status}, as published.
 }
 \description{
-Returns 5-minute dispatch prices or 30-minute trading prices
-for a NEM region over a specified window. Filters intervention
-runs by default so the returned prices are the market clearing
-prices used in settlement.
+Five-minute dispatch prices or 30-minute trading prices for the regions of
+the National Electricity Market (NEM).
 }
-\details{
-\strong{Timestamps} are AEST (UTC+10, no daylight savings) to match
-AEMO's market clock. See the package-level documentation for
-the period-ending timestamp convention (a row stamped 00:05 is
-the 5-minute period ending at 00:05).
+\section{Times}{
 
-\strong{Intervention.} \code{DISPATCHPRICE} contains both market pricing
-runs (\code{INTERVENTION = 0}) and physical / intervention runs
-(\code{INTERVENTION = 1}). The default filters to market runs.
-Pass \code{intervention = TRUE} to get both.
+Every time is market time: Australian Eastern Standard Time (UTC+10) all
+year, with no daylight saving. A row is stamped with the \strong{end} of its
+interval, so \code{00:05} is the five minutes from 00:00 to 00:05.
 
-\strong{30-minute settlement and the 5MS transition.} Before
-1 October 2021 the NEM settled on 30-minute trading prices
-from \code{TRADINGPRICE} (TRADINGIS). On 1 October 2021 five-minute
-settlement (5MS) commenced and settlement moved to native
-5-minute prices. When \code{interval = "30min"}:
-\itemize{
-\item For the pre-5MS period (\code{start < 2021-10-01}): prices are
-read from TRADINGIS (\code{TRADINGPRICE}).
-\item For the post-5MS period: prices are derived by taking the
-arithmetic mean of the six 5-minute dispatch prices within
-each 30-minute trading interval, consistent with how AEMO
-calculates the \code{TRADINGPRICE} column in TradingIS post-5MS.
+\code{start} and \code{end} pick the intervals that end after \code{start} and up to
+\code{end}. One whole day is \verb{start = "2026-11-15", end = "2026-11-16"}, which
+gives 288 five-minute intervals for each region.
 }
 
-\strong{Data availability.} NEMweb holds the 5-minute dispatch files in
-its Current directory for only about two days, and daily (dispatch)
-or weekly (trading) rollups in its Archive for about 13 months. Each
-day of a query is read from an Archive rollup when one exists and
-from Current files otherwise. For queries older than the Archive
-window, use \code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}} with an MMSDM URL directly.
+\section{Which price}{
+
+\code{rrp} is the regional reference price, the one the market settles on, after
+any cap or administered price. \code{rop} is the price before those were
+applied, and \code{apcflag} is above zero where one was.
+
+Prices come from AEMO's monthly archive when it has the month (from January
+2015 to about a month ago), because prices there include later revisions.
+More recent ones come from NEMweb's daily files.
 }
+
+\section{30-minute prices}{
+
+Until 30 September 2021 the market settled on 30-minute prices, each the
+average of six five-minute ones. For that period \code{interval = "30min"}
+returns AEMO's own \code{TRADINGPRICE} table. From 1 October 2021 the market
+settles every five minutes, so 30-minute prices are worked out here as the
+plain average of the six five-minute prices. Half-hours with a missing
+five-minute price are left out, with a warning.
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
   p <- aemo_price("NSW1", now - 3600, now)
-  head(p)
+  p[, c("settlementdate", "regionid", "rrp")]
 })
 options(op)
 }

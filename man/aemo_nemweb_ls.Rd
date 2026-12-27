@@ -2,25 +2,31 @@
 % Please edit documentation in R/nemweb.R
 \name{aemo_nemweb_ls}
 \alias{aemo_nemweb_ls}
-\title{List files in a NEMweb directory}
+\title{List files in a NEMweb folder}
 \source{
-AEMO NEMweb
-\url{https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb}, published under
-the AEMO Copyright Permissions Notice.
+AEMO NEMweb, \url{https://nemweb.com.au}.
 }
 \usage{
 aemo_nemweb_ls(path)
 }
 \arguments{
-\item{path}{NEMweb subpath (e.g. \code{"/Reports/Current/DispatchIS_Reports/"}).
-Leading and trailing slashes are optional.}
+\item{path}{Folder path such as \code{"/Reports/Current/DispatchIS_Reports/"},
+or a full address. Leading and trailing slashes are optional.}
 }
 \value{
-A data frame with \code{name}, \code{modified}, \code{size}, \code{url}.
+A data frame with one row per file or sub-folder:
+\describe{
+\item{name}{File or folder name.}
+\item{modified}{When it was last changed, in market time (UTC+10).}
+\item{size}{Size in bytes; \code{NA} for a folder.}
+\item{is_dir}{\code{TRUE} for a folder.}
+\item{url}{Full address.}
+}
+An empty folder gives no rows.
 }
 \description{
-Returns a data frame of files in a NEMweb path, parsed from
-the Apache directory-listing HTML.
+Reads one of NEMweb's folder pages. Use it to find reports that aemo has
+no function for, then fetch them with \code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}}.
 }
 \examples{
 \donttest{
@@ -34,6 +40,7 @@ options(op)
 }
 \seealso{
 Other low-level:
-\code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}}
+\code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}},
+\code{\link[=aemo_read_nemweb]{aemo_read_nemweb()}}
 }
 \concept{low-level}

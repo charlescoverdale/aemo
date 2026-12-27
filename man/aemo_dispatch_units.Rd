@@ -2,62 +2,82 @@
 % Please edit documentation in R/dispatch.R
 \name{aemo_dispatch_units}
 \alias{aemo_dispatch_units}
-\title{Per-DUID dispatch output}
+\title{Output of each generating unit}
+\source{
+AEMO, \code{DISPATCH_UNIT_SCADA} and \code{DISPATCHLOAD} tables, from
+\url{https://nemweb.com.au}.
+}
 \usage{
 aemo_dispatch_units(
   duid = NULL,
   start,
   end,
-  measure = c("scada_mw", "target_mw", "both")
+  measure = c("scada_mw", "target_mw", "both"),
+  intervention = FALSE
 )
 }
 \arguments{
-\item{duid}{Optional character vector of DUIDs. \code{NULL} returns
-all generators.}
+\item{duid}{Optional. One or more dispatchable unit identifiers, such as
+\code{"BW01"}. The default is every unit. \code{\link[=aemo_units]{aemo_units()}} lists them.}
 
-\item{start, end}{Window (inclusive).}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{measure}{One of \code{"scada_mw"} (default), \code{"target_mw"},
-or \code{"both"}.}
+\item{measure}{\code{"scada_mw"} (default), \code{"target_mw"} or \code{"both"}.}
+
+\item{intervention}{Logical, for targets. When AEMO intervenes it runs
+dispatch twice. \code{FALSE} (default) returns the physical run, which is
+what units were told to do. \code{TRUE} returns both, told apart by the
+\code{intervention} column (0 for the pricing run, 1 for the physical run).}
 }
 \value{
-An \code{aemo_tbl} with columns \code{settlementdate}, \code{duid},
-and the requested measure(s).
+An \code{aemo_tbl} data frame sorted by time and unit, with
+\code{settlementdate} (end of the interval, in market time), \code{duid} and:
+\describe{
+\item{scadavalue}{Output at the start of the interval, MW.}
+\item{initialmw}{The same, as used by the dispatch run, MW.}
+\item{totalcleared}{Target for the end of the interval, MW.}
+\item{availability}{The most the unit offered, MW; for wind and solar
+farms, capped by the forecast.}
+\item{rampuprate, rampdownrate}{MW per hour.}
+\item{semidispatchcap}{1 if a wind or solar farm was told to stay at or
+below its target.}
+\item{intervention}{Which run the row is from.}
+}
 }
 \description{
-Returns 5-minute generator output for one or more DUIDs.
-Three measures are available:
+What every scheduled and semi-scheduled unit in the NEM was producing, and
+what it was told to produce, every five minutes.
 }
-\details{
-\itemize{
-\item \code{"scada_mw"} (default): actual metered output from
-\code{DISPATCH_UNIT_SCADA} (\code{SCADAVALUE}).
-\item \code{"target_mw"}: dispatch target from \code{DISPATCHLOAD}
-(\code{TOTALCLEARED}). This is the MW AEMO \emph{asked} the unit to
-produce at the end of the interval.
-\item \code{"both"}: returns \code{SCADAVALUE}, \code{INITIALMW} (SCADA at the
-start of the interval) and \code{TOTALCLEARED} (target at the
-end) in a single row per DUID per interval. Use this for
-ramp-trajectory research: the ramp applied during the
-interval is the straight line from \code{INITIALMW} to
-\code{TOTALCLEARED}.
+\section{Which number}{
+
+\describe{
+\item{\code{"scada_mw"} (default)}{\code{scadavalue}: the unit's output from AEMO's
+control system at the \strong{start} of the interval. The row stamped 14:05
+is the output at 14:00. Some non-scheduled units are included.}
+\item{\code{"target_mw"}}{\code{totalcleared}: the output the unit was told to
+reach by the \strong{end} of the interval, with \code{initialmw} (output at its
+start) and \code{availability}.}
+\item{\code{"both"}}{The two joined, one row per unit and interval.}
+}
+AEMO publishes targets the morning after, so \code{"target_mw"} and \code{"both"}
+stop at 04:00 today or earlier.
+
+Batteries and pumps can be negative: they are taking power from the grid.
 }
 
-Timestamps are AEST (UTC+10, no DST).
+\section{Download size}{
+
+AEMO files are not split by unit, so asking for one unit downloads the file
+for all of them: about 1 MB a day for output and 8 MB a day for targets.
 }
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  # SCADA actual
-  d <- aemo_dispatch_units(duid = "BW01", start = now - 3600,
-                            end = now)
-
-  # Paired: INITIALMW, TOTALCLEARED, SCADAVALUE (ramp research)
-  d_both <- aemo_dispatch_units(duid = "BW01",
-                                 start = now - 3600, end = now,
-                                 measure = "both")
+  aemo_dispatch_units("BW01", now - 3600, now)
 })
 options(op)
 }
@@ -71,7 +91,6 @@ Other dispatch:
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
 \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

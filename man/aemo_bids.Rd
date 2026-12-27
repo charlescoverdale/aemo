@@ -2,7 +2,11 @@
 % Please edit documentation in R/bids.R
 \name{aemo_bids}
 \alias{aemo_bids}
-\title{Generator bid stack}
+\title{Offers from generators, batteries and loads}
+\source{
+AEMO, \code{BIDDAYOFFER_D} and \code{BIDPEROFFER_D} tables, from
+\url{https://nemweb.com.au}.
+}
 \usage{
 aemo_bids(
   duid,
@@ -13,56 +17,87 @@ aemo_bids(
 )
 }
 \arguments{
-\item{duid}{Character vector of DUIDs. Required.}
+\item{duid}{One or more dispatchable unit identifiers, such as \code{"BW01"}.
+See \code{\link[=aemo_units]{aemo_units()}}.}
 
-\item{start, end}{Window.}
+\item{start, end}{Start and end of the period, in market time. With
+\code{resolution = "day"} you get every market day that the period touches,
+so \verb{start = "2026-11-15 04:00", end = "2026-11-16 04:00"} is one day and
+\code{start = "2026-11-15"} also brings in the market day of the 14th.}
 
-\item{resolution}{One of \code{"day"} (default, BIDDAYOFFER_D
-only), \code{"period"} (BIDPEROFFER_D only), or \code{"joined"}
-(BIDDAYOFFER_D inner-joined to BIDPEROFFER_D on
-\verb{(duid, settlementdate, bidtype)}).}
+\item{resolution}{\code{"day"} (default), \code{"period"} or \code{"joined"}. See \strong{How an
+offer works}.}
 
-\item{allow_large}{Logical. Default \code{FALSE}.}
+\item{allow_large}{Logical. \code{TRUE} lifts the limit on the size of a
+download (option \code{aemo.max_download_mb}, 500 by default) for this call.}
 }
 \value{
-An \code{aemo_tbl}.
+An \code{aemo_tbl} data frame with:
+\describe{
+\item{settlementdate}{The market day, as a date.}
+\item{interval_datetime}{End of the interval, except for \code{"day"}.}
+\item{duid, bidtype, direction}{The unit; the market, \code{"ENERGY"} or an
+FCAS service such as \code{"RAISE6SEC"}; and whether the offer is to
+generate (\code{"GEN"}), to consume (\code{"LOAD"}) or both
+(\code{"BIDIRECTIONAL"}). Blank in files from before 2024.}
+\item{offerdate}{When the offer was made.}
+\item{priceband1 to priceband10}{Prices, AUD per MWh for energy and
+AUD per MW per hour for FCAS. \code{"day"} and \code{"joined"}.}
+\item{bandavail1 to bandavail10}{MW offered in each band. \code{"period"}
+and \code{"joined"}.}
+\item{maxavail}{The most the unit offers in the interval, in MW. The
+amounts in the bands can add up to more. \code{"period"} and \code{"joined"}.}
+}
+\code{"day"} also has \code{participantid}, \code{entrytype} (\code{"DAILY"} if made before
+12:30 on the day before, otherwise \code{"REBID"}), \code{rebidexplanation},
+\code{dailyenergyconstraint}, \code{minimumload} and the fast-start times \code{t1} to
+\code{t4}. \code{"period"} and \code{"joined"} also have \code{fixedload}, \code{rocup} and
+\code{rocdown} (ramp rates in MW per minute), \code{pasaavailability}, and for FCAS
+\code{enablementmin}, \code{enablementmax}, \code{lowbreakpoint} and \code{highbreakpoint}.
 }
 \description{
-Returns \code{BIDDAYOFFER_D} (daily bid summary: 10 price bands,
-MaxAvail, fixed load, locked at 12:30 D-1), \code{BIDPEROFFER_D}
-(per-interval availability and rebids), or the two joined on
-\verb{(duid, settlementdate, bidtype)}.
+What each unit offered to sell or buy, at which prices, for energy and for
+each FCAS market.
 }
-\details{
-\strong{Parent / child structure.} \code{BIDDAYOFFER_D} carries the
-\strong{price bands} (\code{priceband1..priceband10}), which are locked
-at 12:30 on the day ahead and cannot be rebid.
-\code{BIDPEROFFER_D} carries the \strong{per-interval availability
-bands} (\code{bandavail1..bandavail10}), which can be rebid
-intraday. Serious bidding analysis (Goncalves & Menezes 2022
-Energy Economics 113 106398; Nelson et al. 2024 AJARE 68(4))
-needs both joined.
+\section{How an offer works}{
 
-\strong{Size warning.} \code{BIDPEROFFER_D} monthly archives are
-multi-gigabyte. By default \code{aemo_bids()} refuses spans longer
-than 30 days; pass \code{allow_large = TRUE} to override.
+A unit offers its capacity in ten price bands. The ten prices are fixed at
+12:30 on the day before and hold for the whole market day, which runs from
+04:00 to 04:00. The amount offered in each band is set for every
+five-minute interval and can be changed by a rebid until shortly before
+dispatch.
 
-\strong{Upstream gap.} AEMO has a documented gap in
-\code{BIDPEROFFER_D} between March 2021 and July 2024. Rows in
-that range may be missing.
+AEMO publishes the two parts in separate tables, the morning after:
+\describe{
+\item{\code{resolution = "day"}}{\code{BIDDAYOFFER_D}: one row per unit, market and
+day, with the prices. The row is the offer in force when the market day
+began, so \code{offerdate}, \code{entrytype} and \code{rebidexplanation} do not cover
+rebids made later in the day.}
+\item{\code{resolution = "period"}}{\code{BIDPEROFFER_D}: one row per interval,
+with the amounts in the offer that was used. \code{offerdate} shows when it
+was made.}
+\item{\code{resolution = "joined"}}{The amounts with the prices beside them.}
 }
+Every version of every offer, with the reasons for rebids, is in the folder
+\verb{/Reports/Current/Next_Day_Offer_Energy_SPARSE/}. Read it with
+\code{\link[=aemo_read_nemweb]{aemo_read_nemweb()}}.
+}
+
+\section{What AEMO keeps}{
+
+About 60 days of daily files of 9 MB, and a monthly file of the prices
+(about 2 MB) and of the amounts (about 190 MB). \strong{The monthly archive has
+neither table from March 2021 to July 2024.}
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  now <- Sys.time()
-  # Daily bid summary (price bands)
-  b <- aemo_bids(duid = "BW01",
-                  start = now - 86400, end = now)
-
-  # Joined: price bands + per-interval volumes
-  bj <- aemo_bids(duid = "BW01", start = now - 86400, end = now,
-                   resolution = "joined")
+  # The latest full market day (a 9 MB download)
+  day <- Sys.Date() - 2
+  b <- aemo_bids("BW01", paste(day, "04:00"), paste(day + 1, "04:00"))
+  b[b$bidtype == "ENERGY", c("settlementdate", "priceband1", "priceband10")]
 })
 options(op)
 }
@@ -76,7 +111,6 @@ Other dispatch:
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
 \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

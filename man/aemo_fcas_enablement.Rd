@@ -2,9 +2,9 @@
 % Please edit documentation in R/dispatch.R
 \name{aemo_fcas_enablement}
 \alias{aemo_fcas_enablement}
-\title{FCAS enablement volumes by generator unit}
+\title{FCAS amounts enabled for each unit}
 \source{
-AEMO NEMweb DISPATCHIS_Reports, DISPATCHLOAD table.
+AEMO, \code{DISPATCHLOAD} table, from \url{https://nemweb.com.au}.
 }
 \usage{
 aemo_fcas_enablement(
@@ -16,51 +16,49 @@ aemo_fcas_enablement(
 )
 }
 \arguments{
-\item{duid}{Optional character vector of DUIDs. \code{NULL} returns
-all units. See \code{\link[=aemo_units]{aemo_units()}} for the full DUID registry.}
+\item{duid}{Optional. One or more dispatchable unit identifiers, such as
+\code{"BW01"}. The default is every unit. \code{\link[=aemo_units]{aemo_units()}} lists them.}
 
-\item{start, end}{Window (inclusive), character or POSIXct.}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{service}{Optional character vector of service names,
-e.g. \code{c("raise6sec", "lowerreg")}. Case-insensitive.
-\code{NULL} returns all ten services.}
+\item{service}{Optional. One or more of \code{"RAISE1SEC"}, \code{"RAISE6SEC"},
+\code{"RAISE60SEC"}, \code{"RAISE5MIN"}, \code{"RAISEREG"}, \code{"LOWER1SEC"},
+\code{"LOWER6SEC"}, \code{"LOWER60SEC"}, \code{"LOWER5MIN"} and \code{"LOWERREG"}. The
+default is all ten.}
 
-\item{intervention}{Logical. Default \code{FALSE}.}
+\item{intervention}{Logical, for targets. When AEMO intervenes it runs
+dispatch twice. \code{FALSE} (default) returns the physical run, which is
+what units were told to do. \code{TRUE} returns both, told apart by the
+\code{intervention} column (0 for the pricing run, 1 for the physical run).}
 }
 \value{
-An \code{aemo_tbl} with columns \code{settlementdate}, \code{duid},
-and one column per FCAS service (\code{raise1secmw},
-\code{lower1secmw}, \code{raise6secmw}, \code{lower6secmw},
-\code{raise60secmw}, \code{lower60secmw}, \code{raise5minmw},
-\code{lower5minmw}, \code{raiseregmw}, \code{lowerregmw}). Values are
-MW; zero means the unit was not enabled for that service.
+An \code{aemo_tbl} data frame with \code{settlementdate} (end of the
+interval, in market time), \code{duid}, one column per service in MW (for
+example \code{raise6sec}) and \code{intervention}. The one-second services are
+\code{NA} before 9 October 2023.
 }
 \description{
-Returns the MW enabled for each of the ten Frequency Control
-Ancillary Services (FCAS) per DUID per 5-minute dispatch
-interval from \code{DISPATCHLOAD}. This is the quantity side of
-the FCAS market: how much each unit was enabled (dispatched)
-to provide each service, as distinct from the price returned
-by \code{\link[=aemo_fcas]{aemo_fcas()}}.
+How much of each frequency control ancillary service (FCAS) every unit was
+enabled to provide, every five minutes. These are targets from the
+dispatch run, not measured responses.
 }
 \details{
-Ten services are active since 9 October 2023 when Very Fast
-(\code{RAISE1SEC} / \code{LOWER1SEC}) commenced. Before that date only
-eight services are present; the \code{raise1secmw} / \code{lower1secmw}
-columns will be \code{NA} for intervals before that date.
+AEMO publishes them the morning after, about 8 MB for each day.
 }
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  now <- Sys.time()
-  e <- aemo_fcas_enablement(start = now - 3600, end = now)
-  head(e)
+  day <- Sys.Date() - 3
+  aemo_fcas_enablement("HPR1", day, day + 1, service = "RAISEREG")
 })
 options(op)
 }
 }
 \seealso{
+\code{\link[=aemo_fcas]{aemo_fcas()}} for prices.
+
 Other dispatch:
 \code{\link[=aemo_bids]{aemo_bids()}},
 \code{\link[=aemo_constraints]{aemo_constraints()}},
@@ -69,7 +67,6 @@ Other dispatch:
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
 \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

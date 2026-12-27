@@ -2,64 +2,105 @@
 % Please edit documentation in R/settlement.R
 \name{aemo_settlement}
 \alias{aemo_settlement}
-\title{Settlement cash-flow and residue tables}
+\title{Settlement by region}
 \source{
-AEMO NEMweb MMSDM archive, SETCFM /
-SETFCASREGIONRECOVERY / SETRESIDUECONTRACTPAYMENT.
-AEMO Copyright Permissions Notice.
+AEMO, \code{SET_ENERGY_REGION_SUMMARY}, \code{SETIRSURPLUS},
+\code{SETFCASREGIONRECOVERY} and \code{SET_ANCILLARY_SUMMARY} tables, from
+\url{https://nemweb.com.au}.
 }
 \usage{
-aemo_settlement(table = c("cashflow", "fcas_recovery", "residues"), start, end)
+aemo_settlement(
+  table = c("energy", "residues", "fcas_recovery", "ancillary"),
+  start,
+  end,
+  revised = FALSE
+)
 }
 \arguments{
-\item{table}{One of \code{"cashflow"}, \code{"fcas_recovery"}, or
-\code{"residues"}.}
+\item{table}{Which table:
+\describe{
+\item{\code{"energy"}}{Energy bought and sold, in MWh and dollars.}
+\item{\code{"residues"}}{Settlement residue on each interconnector: the
+value of the energy arriving less that of the energy leaving.}
+\item{\code{"fcas_recovery"}}{Cost of frequency control services recovered
+in each region.}
+\item{\code{"ancillary"}}{Payments for other ancillary services, such as
+system restart and reactive power.}
+}}
 
-\item{start, end}{Window (inclusive) applied to
-\code{SETTLEMENTDATE} / \code{PAYMENTDATE}.}
+\item{start, end}{Period. Gives the intervals that end after \code{start}, up to
+and including \code{end}. A date means midnight at its start, so one day is
+\verb{start = "2026-10-15", end = "2026-10-16"}. Times are market time (UTC+10,
+no daylight saving). AEMO's monthly files appear about a week after the
+month ends.}
+
+\item{revised}{Whether to look for the revisions made 20 and 30 weeks
+later. It takes more downloads.}
 }
 \value{
-An \code{aemo_tbl} with the raw MMSDM columns for the
-requested table.
+An \code{aemo_tbl} data frame. All have \code{interval_datetime} (end of the
+five-minute interval, or half hour before 1 October 2021), \code{regionid},
+\code{run} (settlement run number) and \code{lastchanged} (when it was run).
+
+\code{"energy"} adds, as AEMO signs them, consumption as negative and
+generation as positive: \code{ce_mwh} (energy consumed), \code{ufea_mwh}
+(unaccounted-for energy), \code{ace_mwh} and \code{ace_amount} (adjusted consumed
+energy, and dollars), \code{asoe_mwh} and \code{asoe_amount} (adjusted sent-out
+energy, and dollars), and \code{total_mwh} and \code{total_amount}.
+
+\code{"residues"} adds \code{interconnectorid}, \code{flow_mwh} (energy into the region
+at its reference node, negative for energy out), \code{losses_mwh} and
+\code{surplusvalue} (dollars). Each interval has a row for each end, and the
+surplus is the sum of the two. AEMO calls the second and third \code{MWFLOW}
+and \code{LOSSFACTOR}, though they are energy.
+
+\code{"fcas_recovery"} adds \code{bidtype} (the service) and the amounts recovered:
+\code{regionrecovery} until 2 June 2024, and after it \code{regionrecoveryamount},
+split into \code{regionrecoveryamount_ace} and \code{regionrecoveryamount_asoe},
+with the energy it was spread over.
+
+\code{"ancillary"} adds \code{service}, \code{paymenttype} and \code{paymentamount}
+(dollars).
 }
 \description{
-Returns settlement reconciliation tables from MMSDM. Three
-views are exposed, corresponding to the three tables gentailer
-hedging workflows most commonly need:
+What AEMO's settlement of the market came to, by region: energy and money,
+surpluses on interconnectors, and the cost of ancillary services. Amounts
+for a single company are confidential and are not on NEMweb.
 }
-\details{
-\itemize{
-\item \code{"cashflow"} (default): \code{SETCFM} (NEMDE-derived energy
-settlement amounts per participant per trading interval).
-\item \code{"fcas_recovery"}: \code{SETFCASREGIONRECOVERY} (the recovery
-allocation of FCAS costs to customer load per region per
-trading interval).
-\item \code{"residues"}: \code{SETRESIDUECONTRACTPAYMENT} (settlement
-residue auction (SRA) contract payments against
-interconnector settlement residues).
+\section{Runs}{
+
+AEMO settles each day several times as meter data improve: the next day,
+then for the preliminary and final statements about one and three weeks
+later, then in revisions about 20 and 30 weeks later. You get one row for
+each interval, from the last run made up to five weeks after \code{end}. That is
+normally the final statement. \code{revised = TRUE} also reads the files that
+hold the revisions, which come months later. For \code{"energy"} the files stop
+at about a week after the month, so late days have an earlier run and
+\code{revised} makes no difference from August 2026.
 }
 
-\strong{Access.} These tables are in the MMSDM monthly archive
-(not the NEMweb Current retention). Expect two-month latency
-between trading date and availability.
+\section{What AEMO's files cover}{
+
+Files are monthly, by the date of the run. Those for May to November 2021
+and for January to November of 2022 and 2023 are nearly empty, and the
+December file has the whole year. For \code{"fcas_recovery"} those December files
+are 330 to 870 MB each, so they need a higher \code{aemo.max_download_mb}. The
+first runs for January to July 2024 were never archived: the figures for
+those months are from the revisions. \code{"energy"} starts on 2 June 2024.
 }
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  s <- aemo_settlement(table = "cashflow",
-                        start = "2024-06-01",
-                        end   = "2024-06-02")
-  head(s)
+  # Surplus on each interconnector over a day
+  s <- aemo_settlement("residues", "2026-10-15", "2026-10-16")
+  tapply(s$surplusvalue, s$interconnectorid, sum)
 })
 options(op)
 }
 }
 \seealso{
-\code{\link[=aemo_mlf]{aemo_mlf()}} for the transmission loss factors that
-scale settlement amounts; \code{\link[=aemo_interconnector]{aemo_interconnector()}} for the
-flow side of the residue calculation.
-
 Other reference:
 \code{\link[=aemo_dlf]{aemo_dlf()}},
 \code{\link[=aemo_interconnectors]{aemo_interconnectors()}},

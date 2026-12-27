@@ -18,7 +18,7 @@ aemo_cache_dir <- function() {
   if (normalizePath(dir, mustWork = FALSE) == normalizePath(own, mustWork = FALSE)) {
     return(files)
   }
-  pattern <- "^([0-9a-f]{16}|[0-9]{10}_[0-9]{4})(\\.[A-Za-z0-9]+)?$"
+  pattern <- "^([0-9a-f]{16}|[0-9]{10}_[0-9]{4})(\\.[A-Za-z0-9]+)?(\\.part[0-9]+)?$"
   files[grepl(pattern, basename(files)) & !dir.exists(files)]
 }
 
@@ -89,19 +89,22 @@ aemo_cache_info <- function() {
 
 #' Configure request throttling
 #'
-#' Controls the delay between successive NEMweb requests.
-#' Defaults to 1 second (half a request per second).
+#' Sets the pause between requests to NEMweb. The default is one second.
+#' NEMweb is a shared public server and turns away clients that ask too
+#' quickly, so shorten the pause with care.
 #'
-#' @param delay Numeric. Minimum delay between requests in
-#'   seconds. Internally this becomes `httr2::req_throttle(rate = 1/delay)`.
-#' @return Invisibly returns the previous value.
+#' @param delay Seconds between requests, above zero.
+#' @return The previous value, invisibly.
 #' @family configuration
 #' @export
 #' @examples
-#' old <- aemo_throttle(0.5)  # 2 requests per second
-#' aemo_throttle(old)         # restore
+#' old <- aemo_throttle(2)
+#' aemo_throttle(old)
 aemo_throttle <- function(delay = 1) {
-  stopifnot(is.numeric(delay), length(delay) == 1L, delay > 0)
+  if (!is.numeric(delay) || length(delay) != 1L || !is.finite(delay) || delay <= 0) {
+    cli::cli_abort("{.arg delay} must be one number above zero.",
+                   class = "aemo_bad_argument")
+  }
   old <- getOption("aemo.throttle_delay", 1)
   options(aemo.throttle_delay = delay)
   invisible(old)

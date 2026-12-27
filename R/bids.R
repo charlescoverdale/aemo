@@ -1,36 +1,72 @@
-#' Generator bid stack
+#' Offers from generators, batteries and loads
 #'
-#' Returns `BIDDAYOFFER_D` (daily bid summary: 10 price bands,
-#' MaxAvail, fixed load, locked at 12:30 D-1), `BIDPEROFFER_D`
-#' (per-interval availability and rebids), or the two joined on
-#' `(duid, settlementdate, bidtype)`.
+#' What each unit offered to sell or buy, at which prices, for energy and for
+#' each FCAS market.
 #'
-#' **Parent / child structure.** `BIDDAYOFFER_D` carries the
-#' **price bands** (`priceband1..priceband10`), which are locked
-#' at 12:30 on the day ahead and cannot be rebid.
-#' `BIDPEROFFER_D` carries the **per-interval availability
-#' bands** (`bandavail1..bandavail10`), which can be rebid
-#' intraday. Serious bidding analysis (Goncalves & Menezes 2022
-#' Energy Economics 113 106398; Nelson et al. 2024 AJARE 68(4))
-#' needs both joined.
+#' @section How an offer works:
+#' A unit offers its capacity in ten price bands. The ten prices are fixed at
+#' 12:30 on the day before and hold for the whole market day, which runs from
+#' 04:00 to 04:00. The amount offered in each band is set for every
+#' five-minute interval and can be changed by a rebid until shortly before
+#' dispatch.
 #'
-#' **Size warning.** `BIDPEROFFER_D` monthly archives are
-#' multi-gigabyte. By default `aemo_bids()` refuses spans longer
-#' than 30 days; pass `allow_large = TRUE` to override.
+#' AEMO publishes the two parts in separate tables, the morning after:
+#' \describe{
+#'   \item{`resolution = "day"`}{`BIDDAYOFFER_D`: one row per unit, market and
+#'     day, with the prices. The row is the offer in force when the market day
+#'     began, so `offerdate`, `entrytype` and `rebidexplanation` do not cover
+#'     rebids made later in the day.}
+#'   \item{`resolution = "period"`}{`BIDPEROFFER_D`: one row per interval,
+#'     with the amounts in the offer that was used. `offerdate` shows when it
+#'     was made.}
+#'   \item{`resolution = "joined"`}{The amounts with the prices beside them.}
+#' }
+#' Every version of every offer, with the reasons for rebids, is in the folder
+#' `/Reports/Current/Next_Day_Offer_Energy_SPARSE/`. Read it with
+#' [aemo_read_nemweb()].
 #'
-#' **Upstream gap.** AEMO has a documented gap in
-#' `BIDPEROFFER_D` between March 2021 and July 2024. Rows in
-#' that range may be missing.
+#' @section What AEMO keeps:
+#' About 60 days of daily files of 9 MB, and a monthly file of the prices
+#' (about 2 MB) and of the amounts (about 190 MB). **The monthly archive has
+#' neither table from March 2021 to July 2024.**
 #'
-#' @param duid Character vector of DUIDs. Required.
-#' @param start,end Window.
-#' @param resolution One of `"day"` (default, BIDDAYOFFER_D
-#'   only), `"period"` (BIDPEROFFER_D only), or `"joined"`
-#'   (BIDDAYOFFER_D inner-joined to BIDPEROFFER_D on
-#'   `(duid, settlementdate, bidtype)`).
-#' @param allow_large Logical. Default `FALSE`.
+#' @inheritParams aemo_price
+#' @param duid One or more dispatchable unit identifiers, such as `"BW01"`.
+#'   See [aemo_units()].
+#' @param start,end Start and end of the period, in market time. With
+#'   `resolution = "day"` you get every market day that the period touches,
+#'   so `start = "2026-11-15 04:00", end = "2026-11-16 04:00"` is one day and
+#'   `start = "2026-11-15"` also brings in the market day of the 14th.
+#' @param resolution `"day"` (default), `"period"` or `"joined"`. See **How an
+#'   offer works**.
+#' @param allow_large Logical. `TRUE` lifts the limit on the size of a
+#'   download (option `aemo.max_download_mb`, 500 by default) for this call.
 #'
-#' @return An `aemo_tbl`.
+#' @return An `aemo_tbl` data frame with:
+#'   \describe{
+#'     \item{settlementdate}{The market day, as a date.}
+#'     \item{interval_datetime}{End of the interval, except for `"day"`.}
+#'     \item{duid, bidtype, direction}{The unit; the market, `"ENERGY"` or an
+#'       FCAS service such as `"RAISE6SEC"`; and whether the offer is to
+#'       generate (`"GEN"`), to consume (`"LOAD"`) or both
+#'       (`"BIDIRECTIONAL"`). Blank in files from before 2024.}
+#'     \item{offerdate}{When the offer was made.}
+#'     \item{priceband1 to priceband10}{Prices, AUD per MWh for energy and
+#'       AUD per MW per hour for FCAS. `"day"` and `"joined"`.}
+#'     \item{bandavail1 to bandavail10}{MW offered in each band. `"period"`
+#'       and `"joined"`.}
+#'     \item{maxavail}{The most the unit offers in the interval, in MW. The
+#'       amounts in the bands can add up to more. `"period"` and `"joined"`.}
+#'   }
+#'   `"day"` also has `participantid`, `entrytype` (`"DAILY"` if made before
+#'   12:30 on the day before, otherwise `"REBID"`), `rebidexplanation`,
+#'   `dailyenergyconstraint`, `minimumload` and the fast-start times `t1` to
+#'   `t4`. `"period"` and `"joined"` also have `fixedload`, `rocup` and
+#'   `rocdown` (ramp rates in MW per minute), `pasaavailability`, and for FCAS
+#'   `enablementmin`, `enablementmax`, `lowbreakpoint` and `highbreakpoint`.
+#'
+#' @source AEMO, `BIDDAYOFFER_D` and `BIDPEROFFER_D` tables, from
+#'   <https://nemweb.com.au>.
 #'
 #' @family dispatch
 #' @export
@@ -38,143 +74,72 @@
 #' \donttest{
 #' op <- options(aemo.cache_dir = tempdir())
 #' try({
-#'   now <- Sys.time()
-#'   # Daily bid summary (price bands)
-#'   b <- aemo_bids(duid = "BW01",
-#'                   start = now - 86400, end = now)
-#'
-#'   # Joined: price bands + per-interval volumes
-#'   bj <- aemo_bids(duid = "BW01", start = now - 86400, end = now,
-#'                    resolution = "joined")
+#'   # The latest full market day (a 9 MB download)
+#'   day <- Sys.Date() - 2
+#'   b <- aemo_bids("BW01", paste(day, "04:00"), paste(day + 1, "04:00"))
+#'   b[b$bidtype == "ENERGY", c("settlementdate", "priceband1", "priceband10")]
 #' })
 #' options(op)
 #' }
 aemo_bids <- function(duid, start, end,
                       resolution = c("day", "period", "joined"),
                       allow_large = FALSE) {
-  if (missing(duid) || is.null(duid) || length(duid) == 0L) {
-    cli::cli_abort("{.arg duid} is required. Pass at least one DUID.")
-  }
+  if (missing(duid)) duid <- NULL
+  duid <- aemo_validate_ids(duid, "duid", required = TRUE)
   resolution <- match.arg(resolution)
-  start <- aemo_parse_time(start)
-  end <- aemo_parse_time(end)
-  stopifnot(end >= start)
-
-  span_days <- as.numeric(difftime(end, start, units = "days"))
-  # The size guard applies whenever BIDPEROFFER_D is touched.
-  if (resolution %in% c("period", "joined") && span_days > 30 &&
-      !allow_large) {
-    cli::cli_abort(c(
-      "Requested span is {round(span_days)} days.",
-      "i" = "Bids data is large (BIDPEROFFER_D monthly archives are multi-GB zipped).",
-      "i" = "Pass {.code allow_large = TRUE} to proceed."
-    ))
+  aemo_validate_flag(allow_large, "allow_large")
+  when <- aemo_validate_period(start, end)
+  if (allow_large) {
+    old <- options(aemo.max_download_mb = Inf)
+    on.exit(options(old), add = TRUE)
   }
 
-  if (resolution == "joined") {
-    return(aemo_bids_joined(duid = duid, start = start, end = end))
+  ids <- c("duid", "bidtype", "direction")
+  prices <- paste0("priceband", 1:10)
+  amounts <- paste0("bandavail", 1:10)
+  if (resolution != "period") {
+    day <- aemo_bid_table("bid_day", when, duid)
+    day <- aemo_dedupe(day, c("settlementdate", ids))
   }
-
-  # Both tables come from Bidmove_Complete. Next_Day_Offer_Energy, which
-  # the day resolution used to read, is now empty: AEMO publishes it as
-  # Next_Day_Offer_Energy_SPARSE, whose BIDDAYOFFER holds every rebid
-  # version rather than the final _D bid. The table is named explicitly
-  # because a Bidmove_Complete file holds both, BIDDAYOFFER_D first.
-  df <- aemo_fetch_report_range(
-    current_dir = "/Reports/Current/Bidmove_Complete/",
-    archive_dir = "/Reports/Archive/Bidmove_Complete/",
-    pattern = "BIDMOVE_COMPLETE", start = start, end = end,
-    table = if (resolution == "day") "bid_biddayoffer_d" else "bid_bidperoffer_d"
-  )
-  df <- aemo_coerce_types(df)
-  df <- aemo_apply_filters(df, start = start, end = end)
-
-  if ("duid" %in% names(df)) {
-    df <- df[toupper(df$duid) %in% toupper(duid), , drop = FALSE]
-    rownames(df) <- NULL
+  if (resolution == "day") {
+    df <- aemo_columns(day, c("settlementdate", ids, "participantid",
+                              "offerdate", "entrytype", prices,
+                              "dailyenergyconstraint", "minimumload",
+                              "t1", "t2", "t3", "t4", "rebidexplanation"))
+    df <- aemo_arrange(df, c("settlementdate", ids))
+  } else {
+    df <- aemo_bid_table("bid_period", when, duid)
+    df <- aemo_dedupe(df, c("interval_datetime", ids))
+    if (resolution == "joined") {
+      key <- function(x) do.call(paste, c(x[c("settlementdate", ids)], sep = "\r"))
+      row <- match(key(df), key(day))
+      files <- c(attr(df, "aemo_files"), attr(day, "aemo_files"))
+      for (nm in prices) df[[nm]] <- day[[nm]][row]
+      attr(df, "aemo_files") <- unique(files)
+    }
+    df <- aemo_columns(df, c("settlementdate", "interval_datetime", ids,
+                             "offerdate", "maxavail",
+                             if (resolution == "joined") prices, amounts,
+                             "fixedload", "rocup", "rocdown",
+                             "pasaavailability", "enablementmin",
+                             "enablementmax", "lowbreakpoint",
+                             "highbreakpoint"))
+    df <- aemo_arrange(df, c("interval_datetime", ids))
+    front <- c("settlementdate", "interval_datetime")
+    files <- attr(df, "aemo_files")
+    df <- df[, c(front, setdiff(names(df), front)), drop = FALSE]
+    attr(df, "aemo_files") <- files
   }
-  new_aemo_tbl(df,
-               source = "https://nemweb.com.au",
-               title = paste0("AEMO bids (", resolution, ")"))
+  aemo_check_known(duid, df$duid, "unit")
+  new_aemo_tbl(df, title = paste0("Offers (", resolution, "), ",
+                                  aemo_list_some(duid)))
 }
 
-#' Inner-join BIDDAYOFFER_D (price bands) to BIDPEROFFER_D (volumes).
-#'
-#' Joins on `(duid, settlementdate, bidtype)`. Returns one row per
-#' (duid, 5-min interval, bidtype) with both the locked price
-#' bands and the rebiddable volume bands.
 #' @noRd
-aemo_bids_joined <- function(duid, start, end) {
-  # BIDDAYOFFER is pulled for the day range spanning the query.
-  day_start <- as.POSIXct(format(start - as.difftime(1, units = "days"),
-                                  "%Y-%m-%d 00:00:00"),
-                          tz = AEMO_TIMEZONE)
-  day_end <- as.POSIXct(format(end + as.difftime(1, units = "days"),
-                                "%Y-%m-%d 23:55:00"),
-                        tz = AEMO_TIMEZONE)
-
-  day <- aemo_fetch_report_range(
-    current_dir = "/Reports/Current/Bidmove_Complete/",
-    archive_dir = "/Reports/Archive/Bidmove_Complete/",
-    pattern = "BIDMOVE_COMPLETE",
-    start = day_start, end = day_end, table = "bid_biddayoffer_d"
-  )
-  day <- aemo_coerce_types(day)
-
-  per <- aemo_fetch_report_range(
-    current_dir = "/Reports/Current/Bidmove_Complete/",
-    archive_dir = "/Reports/Archive/Bidmove_Complete/",
-    pattern = "BIDMOVE_COMPLETE",
-    start = start, end = end, table = "bid_bidperoffer_d"
-  )
-  per <- aemo_coerce_types(per)
-  per <- aemo_apply_filters(per, start = start, end = end)
-
-  for (d in list(day, per)) {
-    if ("duid" %in% names(d)) {
-      # Filter each side to the requested DUIDs before joining.
-      assign(if (identical(d, day)) "day" else "per",
-             d[toupper(d$duid) %in% toupper(duid), , drop = FALSE])
-    }
-  }
-  day <- day[toupper(day$duid) %in% toupper(duid), , drop = FALSE]
-  per <- per[toupper(per$duid) %in% toupper(duid), , drop = FALSE]
-
-  # BIDDAYOFFER carries price bands 1..10; BIDPEROFFER carries bandavail 1..10.
-  # Join key: (duid, bidtype) + the trading-day of the per-interval row.
-  price_cols <- grep("^priceband\\d+$", names(day), value = TRUE)
-  vol_cols   <- grep("^bandavail\\d+$", names(per), value = TRUE)
-  day_keep <- intersect(c("duid", "bidtype", "settlementdate",
-                           "maxavail", "fixedload", "daaavailability",
-                           price_cols),
-                         names(day))
-  per_keep <- intersect(c("duid", "bidtype", "settlementdate",
-                           "offerdate", "maxavail", "rampuprate",
-                           "rampdownrate", vol_cols),
-                         names(per))
-
-  day <- day[, day_keep, drop = FALSE]
-  per <- per[, per_keep, drop = FALSE]
-  # Rename BIDDAYOFFER's settlementdate to trading_day for the join;
-  # BIDPEROFFER's settlementdate is the 5-min period ending.
-  if ("settlementdate" %in% names(day)) {
-    day$trading_day <- as.Date(day$settlementdate, tz = AEMO_TIMEZONE)
-    day$settlementdate <- NULL
-  }
-  if ("settlementdate" %in% names(per)) {
-    per$trading_day <- as.Date(per$settlementdate, tz = AEMO_TIMEZONE)
-  }
-  # Suffix collisions handled explicitly: keep BIDPEROFFER's maxavail.
-  if ("maxavail" %in% names(day) && "maxavail" %in% names(per)) {
-    names(day)[names(day) == "maxavail"] <- "maxavail_day"
-  }
-
-  joined <- merge(per, day,
-                   by = intersect(c("duid", "bidtype", "trading_day"),
-                                  intersect(names(per), names(day))),
-                   all.x = TRUE, sort = FALSE)
-  rownames(joined) <- NULL
-  new_aemo_tbl(joined,
-               source = "https://nemweb.com.au",
-               title = "AEMO bids (joined: BIDDAYOFFER + BIDPEROFFER)")
+aemo_bid_table <- function(name, when, duid) {
+  df <- aemo_fetch(name, when$start, when$end, contains = duid)
+  df <- aemo_keep(df, "duid", duid)
+  df$settlementdate <- as.Date(df$settlementdate, tz = AEMO_TIMEZONE)
+  if (is.null(df$direction)) df$direction <- rep(NA_character_, nrow(df))
+  df
 }

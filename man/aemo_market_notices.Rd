@@ -2,56 +2,75 @@
 % Please edit documentation in R/market_notices.R
 \name{aemo_market_notices}
 \alias{aemo_market_notices}
-\title{NEM market notices}
+\title{Market notices}
 \source{
-AEMO NEMweb MMSDM archive, MARKETNOTICEDATA table.
-AEMO Copyright Permissions Notice.
+AEMO, \code{MARKETNOTICEDATA} table and market notice reports, from
+\url{https://nemweb.com.au}.
 }
 \usage{
 aemo_market_notices(start, end, notice_type = NULL, region = NULL)
 }
 \arguments{
-\item{start, end}{Window (inclusive) applied to \code{EFFECTIVEDATE}.}
+\item{start, end}{Period, by time of issue. A date means midnight at its
+start, so one day is \verb{start = "2022-06-15", end = "2022-06-16"}. Times are
+market time (UTC+10, no daylight saving).}
 
-\item{notice_type}{Optional character vector (e.g. \code{"LOR1"},
-\code{"RERT"}, \code{"PRICES SUBJECT TO REVIEW"}). Case-insensitive
-substring match.}
+\item{notice_type}{Words to look for, such as \code{"LOR3"} or
+\code{"MARKET SUSPENSION"}. A notice with any of them is returned.}
 
-\item{region}{Optional NEM region code.}
+\item{region}{Region codes. The default is every notice, whether or not it
+names a region.}
 }
 \value{
-An \code{aemo_tbl} with columns from MARKETNOTICEDATA:
-\code{noticeid}, \code{effectivedate}, \code{typeid} (notice category),
-\code{originator}, \code{priority}, \code{reason} (the notice text),
-\code{externalreference}, and where present \code{regionid}.
+An \code{aemo_tbl} data frame with one row per notice:
+\describe{
+\item{noticeid}{AEMO's number for the notice.}
+\item{effectivedate}{Time of issue.}
+\item{typeid}{AEMO's type of notice.}
+\item{externalreference}{Title.}
+\item{reason}{Text of the notice.}
+}
 }
 \description{
-Returns the \code{MARKETNOTICEDATA} feed from MMSDM. Market
-notices are AEMO's free-text log of market-relevant events:
-Lack of Reserve (LOR1/2/3) declarations, Reliability and
-Emergency Reserve Trader (RERT) activations, market
-suspensions, market directions, unit withdrawals, system
-security events, administered price declarations, and
-operator advisories.
+AEMO's notices to the market: forecasts and declarations of a lack of
+reserve, directions, use of the reserve trader, market suspensions,
+administered prices, prices under review, network events and more.
 }
-\details{
-Pair with \code{\link[=aemo_constraints]{aemo_constraints()}} and \code{\link[=aemo_price]{aemo_price()}} to sequence
-the causal chain of a price event. Rangarajan, Svec, Foley
-and Trück (2025, \emph{Energy Economics} 141) use
-\code{MARKETNOTICEDATA} to order the intervention messages that
-mark entry to and exit from the June 2022 NEM suspension.
+\section{What AEMO keeps}{
+
+Two sets of notices are public, with a gap between them:
+\itemize{
+\item January 2015 to July 2024, in the monthly archive.
+\item About the last two months, on NEMweb. Each notice is a file of its own,
+and the package reads one a second, so a week takes a few minutes the
+first time.
 }
+
+A period in the gap is an error. A period that is partly in it gives a
+warning.
+}
+
+\section{Finding notices}{
+
+\code{typeid} is broad: every notice about a lack of reserve is a
+\code{"RESERVE NOTICE"}. So \code{notice_type} looks for your words in the type, the
+title and the text. It matches the start of a word and ignores case:
+\code{"LOR"} finds LOR1, LOR2 and LOR3. A notice that cancels a declaration, or
+only mentions it, matches too.
+
+Notices have no field for the region. \code{region} finds those that name it,
+such as "NSW Region", "New South Wales" or "VIC1-NSW1".
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # LOR declarations during the June 2022 NEM suspension
-  n <- aemo_market_notices(
-    start = "2022-06-13",
-    end   = "2022-06-14",
-    notice_type = "LOR"
-  )
-  head(n)
+  # The day AEMO suspended the market
+  n <- aemo_market_notices("2022-06-15", "2022-06-16",
+                           notice_type = "MARKET SUSPENSION")
+  n[, c("effectivedate", "externalreference")]
+  cat(n$reason[1])
 })
 options(op)
 }
@@ -65,7 +84,6 @@ Other dispatch:
 \code{\link[=aemo_gencon]{aemo_gencon()}},
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

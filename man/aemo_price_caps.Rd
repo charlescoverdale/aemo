@@ -2,41 +2,50 @@
 % Please edit documentation in R/price_caps.R
 \name{aemo_price_caps}
 \alias{aemo_price_caps}
-\title{NEM market price caps, price floor, and CPT by financial year}
+\title{Market price cap, floor and cumulative price threshold}
+\source{
+AEMO, \code{MARKET_PRICE_THRESHOLDS} and \code{REGIONAPCINTERVALS} tables,
+from \url{https://nemweb.com.au}. The start of the AUD 300 administered cap is
+from the \href{https://www.aemc.gov.au/markets-reviews-advice/determination-of-schedule-for-the-administered-pri}{AEMC's 2008 determination}.
+AEMO's \href{https://www.aemo.com.au/-/media/files/electricity/nem/security_and_reliability/dispatch/policy_and_process/guide-to-administered-pricing.pdf}{guide to administered pricing}
+explains how the threshold works.
+}
 \usage{
 aemo_price_caps()
 }
 \value{
-An \code{aemo_tbl} with columns \code{year} (financial year,
-\code{"YYYY-YY"}), \code{market_price_cap_aud_per_mwh},
-\code{market_price_floor_aud_per_mwh},
-\code{cumulative_price_threshold_aud},
-\code{administered_price_cap_aud_per_mwh}, and \code{source}.
+An \code{aemo_tbl} data frame with one row for each period in which
+nothing changed. 2021-22 and 2022-23 have two rows. The columns are
+\code{year} (financial year, \code{"2025-26"}), \code{effective_from}, \code{effective_to}
+(the last day), \code{market_price_cap_aud_per_mwh},
+\code{market_price_floor_aud_per_mwh}, \code{cumulative_price_threshold_aud},
+\code{administered_price_cap_aud_per_mwh} and
+\code{administered_price_floor_aud_per_mwh}.
 }
 \description{
-Returns a static reference table of the \strong{Market Price Cap
-(MPC)}, \strong{Market Price Floor (MPF)}, \strong{Cumulative Price
-Threshold (CPT)}, and \strong{Administered Price Cap (APC)} that
-apply in each NEM financial year (1 July to 30 June). These
-are set by the AEMC under NER 3.9.4 and indexed annually to
-CPI.
+The limits on NEM prices for each financial year from 2008-09, taken from
+AEMO's own register. The table comes with the package, so this needs no
+download.
 }
 \details{
-Use this table to interpret spot-price extremes: any RRP
-hitting the MPC (typically AUD 15,000 to 17,500 per MWh
-depending on year) indicates a price cap event; when the
-rolling-seven-day cumulative price in a region exceeds the
-CPT (~AUD 1.5 million per MWh-equivalent), AEMO imposes the
-APC (AUD 300/MWh) until the CPT falls back below the threshold.
+Prices normally stay between the market price floor and the market price
+cap. If the prices of the last seven days in a region add up to more than
+the cumulative price threshold, AEMO applies the administered cap and floor
+there instead. Since 1 October 2021 the sum is over 2,016 five-minute
+prices. Before, it was over 336 half-hour prices, which is why the threshold
+rose sixfold on that day while the market price cap stayed the same.
 
-The table covers 2015-16 onwards and is updated on each
-package release. For the authoritative current values see
-\url{https://www.aemc.gov.au/regulation/energy-rules/national-electricity-rules}
-and the AEMO Reliability Settings publications.
+The administered cap has been the same in every region since 25 May 2008. It
+rose from AUD 300 to AUD 600 on 1 December 2022.
 }
 \examples{
 caps <- aemo_price_caps()
-head(caps)
+tail(caps[, c("year", "market_price_cap_aud_per_mwh",
+              "cumulative_price_threshold_aud")], 5)
+
+# The cap on a given day
+day <- as.Date("2022-06-14")
+caps[caps$effective_from <= day & caps$effective_to >= day, ]
 }
 \seealso{
 Other reference:

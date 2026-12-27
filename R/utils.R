@@ -3,460 +3,397 @@
 #' @noRd
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
-#' Build a verified MMSDM archive URL for a named table.
+#' NEM market timezone: fixed AEST (UTC+10), no daylight saving.
 #'
-#' MMSDM monthly archives use the naming convention:
-#' `PUBLIC_ARCHIVE#TABLENAME#FILE01#YYYYMM010000.zip`
-#' (with `#` URL-encoded as `%23`). This helper constructs the
-#' URL and is the single source of truth for the pattern.
-#'
-#' The base URL is read from `options("aemo.mmsdm_base")` so the
-#' 30 April 2026 NEMweb migration can be handled without a
-#' reinstall.
-#'
-#' @param table  AEMO table name in UPPER_CASE (e.g. "DUDETAILSUMMARY").
-#' @param year   4-digit year string (e.g. "2025").
-#' @param month  2-digit month string with leading zero (e.g. "03").
-#' @param base   MMSDM base URL. Defaults to the current NEMweb path;
-#'   set `options(aemo.mmsdm_base = "...")` to override globally.
-#' @return A fully-qualified URL string.
+#' AEMO's files are stamped in Australian Eastern Standard Time all year.
+#' `"Australia/Brisbane"` keeps that clock; `"Australia/Sydney"` would move
+#' every summer interval by an hour.
 #' @noRd
-AEMO_MMSDM_BASE <- "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM"
+AEMO_TIMEZONE <- "Australia/Brisbane"
+
+#' The time and the market's date. Tests put the clock back.
+#' @noRd
+aemo_now <- function() Sys.time()
 
 #' @noRd
-aemo_mmsdm_base <- function() {
-  getOption("aemo.mmsdm_base", default = AEMO_MMSDM_BASE)
-}
+aemo_today <- function() as.Date(aemo_now(), tz = AEMO_TIMEZONE)
 
 #' @noRd
-aemo_mmsdm_url <- function(table, year, month,
-                             base = aemo_mmsdm_base()) {
-  sprintf(
-    "%s/%s/MMSDM_%s_%s/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%%23%s%%23FILE01%%23%s%s010000.zip",
-    base, year, year, month, table, year, month
-  )
-}
+AEMO_REGIONS <- c("NSW1", "QLD1", "SA1", "TAS1", "VIC1")
 
-#' Fetch one MMSDM table from recent monthly archives, trying back
-#' up to `max_months_back` months. Returns the first data frame
-#' with at least `min_rows` rows, or NULL.
 #' @noRd
-aemo_fetch_mmsdm_table <- function(table, min_rows = 1L,
-                                    max_months_back = 6L) {
-  now <- Sys.time()
-  attr(now, "tzone") <- AEMO_TIMEZONE
-  for (offset in seq_len(max_months_back)) {
-    target <- as.Date(now) - (offset * 30L)
-    df <- tryCatch(
-      aemo_mmsdm_month(table, format(target, "%Y"), format(target, "%m")),
-      error = function(e) NULL
-    )
-    if (!is.null(df) && nrow(df) >= min_rows) {
-      return(aemo_coerce_types(df))
-    }
-  }
-  NULL
-}
-
-#' Download and parse one monthly MMSDM table (character columns).
-#' @noRd
-aemo_mmsdm_month <- function(table, year, month) {
-  zip_path <- aemo_download_cached(aemo_mmsdm_url(table, year, month))
-  tmp <- tempfile(paste0("aemo_", tolower(table), "_"))
-  dir.create(tmp, recursive = TRUE)
-  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
-  utils::unzip(zip_path, exdir = tmp)
-  csvs <- list.files(tmp, pattern = "\\.[Cc][Ss][Vv]$", full.names = TRUE)
-  if (length(csvs) == 0L) stop("no csv in zip")
-  parsed <- aemo_parse_csv(csvs[[1L]])
-  if (length(parsed) == 0L) stop("empty parse")
-  parsed[[1L]]
-}
+AEMO_LICENCE <- "AEMO Copyright Permissions Notice"
 
 #' @noRd
 aemo_format_bytes <- function(x) {
-  if (is.na(x) || x < 1024) return(paste0(x, " B"))
+  if (is.na(x) || x < 1000) return(paste0(x, " B"))
   units <- c("KB", "MB", "GB", "TB")
   for (i in seq_along(units)) {
-    x <- x / 1024
-    if (x < 1024 || i == length(units)) {
+    x <- x / 1000
+    if (x < 1000 || i == length(units)) {
       return(sprintf("%.1f %s", x, units[i]))
     }
   }
 }
 
+#' A few identifiers for a title.
+#' @noRd
+aemo_list_some <- function(x, n = 4L) {
+  if (length(x) <= n) return(paste(x, collapse = ", "))
+  paste0(paste(x[seq_len(n)], collapse = ", "), " and ", length(x) - n, " more")
+}
+
+#' @noRd
+aemo_say_time <- function(x) format(x, "%Y-%m-%d %H:%M", tz = AEMO_TIMEZONE)
+
 #' @noRd
 aemo_clean_names <- function(x) {
   x <- tolower(x)
   x <- gsub("[^a-z0-9]+", "_", x)
-  x <- gsub("^_+|_+$", "", x)
-  x <- gsub("_+", "_", x)
-  x
+  gsub("^_+|_+$", "", x)
 }
 
-#' NEM market timezone: fixed AEST (UTC+10), no daylight savings.
-#'
-#' AEMO operates the NEM on Australian Eastern Standard Time
-#' year-round (National Electricity Rules clause 2.2.6). We use
-#' `"Australia/Brisbane"` rather than `"Australia/Sydney"`
-#' because Sydney observes DST and would silently shift every
-#' summer timestamp by one hour relative to the AEMO file clock.
-#' @noRd
-AEMO_TIMEZONE <- "Australia/Brisbane"
+# --- Arguments ---------------------------------------------------------------
 
-#' Valid NEM region codes
-#' @noRd
-AEMO_REGIONS <- c("NSW1", "QLD1", "SA1", "TAS1", "VIC1")
-
-#' Validate region against the known NEM set.
+#' Check region codes. `NULL` means every region.
 #' @noRd
 aemo_validate_region <- function(region) {
-  region <- toupper(region)
+  if (is.null(region)) return(AEMO_REGIONS)
+  if (!is.character(region) || length(region) == 0L || anyNA(region)) {
+    cli::cli_abort("{.arg region} must be region codes such as {.val NSW1}.",
+                   class = "aemo_bad_argument", call = NULL)
+  }
+  region <- toupper(trimws(region))
+  short <- region %in% sub("1$", "", AEMO_REGIONS)
+  region[short] <- paste0(region[short], "1")
   bad <- setdiff(region, AEMO_REGIONS)
   if (length(bad) > 0L) {
     cli::cli_abort(c(
       "Unknown NEM region{?s}: {.val {bad}}.",
-      "i" = "Valid regions: {.val {AEMO_REGIONS}}."
-    ))
+      "i" = "Valid regions: {.val {AEMO_REGIONS}}.",
+      "i" = "Western Australia and the Northern Territory are not in the NEM."
+    ), class = "aemo_bad_argument", call = NULL)
   }
-  region
+  unique(region)
 }
 
-#' Parse a user-supplied timestamp to POSIXct in AEMO market time.
-#'
-#' Always returns AEST (UTC+10, no DST) to match the clock used
-#' throughout NEMweb files.
+#' Check a vector of identifiers (units, constraints, interconnectors).
 #' @noRd
-aemo_parse_time <- function(x) {
-  if (inherits(x, "POSIXct")) {
-    return(as.POSIXct(format(x, tz = AEMO_TIMEZONE),
-                      tz = AEMO_TIMEZONE))
+aemo_validate_ids <- function(x, arg, required = FALSE, upper = TRUE) {
+  if (is.null(x)) {
+    if (!required) return(NULL)
+    cli::cli_abort("{.arg {arg}} is required.", class = "aemo_bad_argument",
+                   call = NULL)
   }
-  if (inherits(x, "Date")) {
-    return(as.POSIXct(paste0(x, " 00:00:00"), tz = AEMO_TIMEZONE))
+  if (!is.character(x) || length(x) == 0L || anyNA(x) || !all(nzchar(trimws(x)))) {
+    cli::cli_abort("{.arg {arg}} must be a character vector with no missing values.",
+                   class = "aemo_bad_argument", call = NULL)
   }
-  if (is.character(x)) {
-    return(as.POSIXct(x, tz = AEMO_TIMEZONE))
-  }
-  cli::cli_abort("Could not parse time {.val {x}}.")
+  x <- unique(trimws(x))
+  if (upper) toupper(x) else x
 }
 
-#' Parse an AEMO-format timestamp column to POSIXct AEST.
+#' @noRd
+aemo_validate_flag <- function(x, arg) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    cli::cli_abort("{.arg {arg}} must be {.code TRUE} or {.code FALSE}.",
+                   class = "aemo_bad_argument", call = NULL)
+  }
+  x
+}
+
+#' Read a time given by the user, in market time.
 #'
-#' AEMO timestamps appear in several near-identical forms across
-#' tables and vintages: `"2024/06/01 00:05:00"`,
-#' `"2024-06-01 00:05:00"`, and occasionally ISO 8601. This
-#' helper tries each in turn.
+#' A date means midnight at its start. Text without a time zone is market
+#' time. A date-time object is an instant and is converted.
+#' @noRd
+aemo_parse_time <- function(x, arg = "time") {
+  fail <- function() {
+    cli::cli_abort(c(
+      "{.arg {arg}} must be one date or date-time.",
+      "i" = "Use {.val 2026-11-15} or {.val 2026-11-15 14:30}, in market time (UTC+10)."
+    ), class = "aemo_bad_argument", call = NULL)
+  }
+  if (length(x) != 1L || is.na(x)) fail()
+  if (inherits(x, "POSIXt")) {
+    x <- as.POSIXct(x)
+    attr(x, "tzone") <- AEMO_TIMEZONE
+    return(x)
+  }
+  if (inherits(x, "Date")) return(aemo_midnight(x))
+  if (!is.character(x)) fail()
+  x <- gsub("/", "-", sub("T", " ", trimws(x), fixed = TRUE), fixed = TRUE)
+  utc <- grepl("Z$", x)
+  x <- sub("Z$", "", x)
+  if (!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2}(:[0-9]{2})?)?$", x)) {
+    fail()
+  }
+  full <- switch(as.character(nchar(x)),
+                 "10" = paste0(x, " 00:00:00"), "16" = paste0(x, ":00"), x)
+  out <- as.POSIXct(full, format = "%Y-%m-%d %H:%M:%S",
+                    tz = if (utc) "UTC" else AEMO_TIMEZONE)
+  if (is.na(out)) fail()
+  attr(out, "tzone") <- AEMO_TIMEZONE
+  out
+}
+
+#' Check a period.
+#' @noRd
+aemo_validate_period <- function(start, end) {
+  start <- aemo_parse_time(start, "start")
+  end <- aemo_parse_time(end, "end")
+  if (end <= start) {
+    cli::cli_abort(c(
+      "{.arg start} must be before {.arg end}.",
+      "i" = "A date means midnight at its start, so one day is {.code start = \"2026-11-15\", end = \"2026-11-16\"}."
+    ), class = "aemo_bad_argument", call = NULL)
+  }
+  list(start = start, end = end)
+}
+
+# --- Column types ------------------------------------------------------------
+
+#' Columns that AEMO's data model defines as text.
+#'
+#' Kept as text even when every value looks like a number: an identifier
+#' such as "0123" is not 123. Built from the MMS Data Model Report by
+#' `data-raw/text_columns.R`.
+#' @noRd
+AEMO_TEXT_COLS <- c(
+  "acn", "additionalnotes", "address1", "address2", "address3", "address4",
+  "adg_id", "agccapability", "agcflag", "authorisedby", "bidtype",
+  "cdindicator", "city", "co2e_data_source", "co2e_energy_source",
+  "companyrefcode", "connectionpointid", "constraintid", "constrainttype",
+  "contractid", "demand_poe_type", "description", "direction", "dispatch",
+  "dispatchinterval", "dispatchsubtype", "dispatchtype", "duid", "dynamicrhs",
+  "emsmeasurand", "entrytype", "equipmentid", "equipmenttype",
+  "exportgenconid", "externalreference", "fromregionid", "genconid",
+  "gensetid", "gensetname", "gensettype", "ictype", "impact",
+  "importgenconid", "interconnectorid", "intermittentflag", "invalidflag",
+  "limittype", "lor", "lrc", "mii_status", "mktgeneratorind", "modifications",
+  "mtpasa", "name", "normallyonflag", "normalstatus", "noticetype",
+  "ocd_status", "operation", "outagestatuscode", "ownerid",
+  "p5min_scope_override", "parameterterm1", "parameterterm2",
+  "parameterterm3", "participantclassid", "participantid", "paymenttype",
+  "physicaldetailsflag", "postcode", "predispatch", "predispatchseqno",
+  "price_confidence", "price_status", "primarybusiness", "reason",
+  "rebidexplanation", "regionfrom", "regionid", "regionto",
+  "resubmitreason", "rsoid", "runtype", "schedule_type", "scope", "service",
+  "source", "spd_id", "spd_type", "spinningflag", "spinningreserveflag",
+  "ssm_groupid", "ssm_regionid", "starttype", "state", "stationid",
+  "stationname", "status", "stpasa", "substationid", "systemsecurity",
+  "type", "typeid", "voltage", "voltlevel"
+)
+
+AEMO_TIME_RX <- "^[0-9]{4}[/-][0-9]{2}[/-][0-9]{2}( [0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?)?$"
+AEMO_TIME_COLS_RX <- "date$|datetime$|time$|^lastchanged$|^day$|^start_$|^valid(from|to)$"
+
+#' Give the text columns of a table their types.
+#'
+#' Whole columns are converted or left alone. A column becomes a number only
+#' when every value in it is one, so nothing turns into `NA` on the way.
+#' @noRd
+aemo_types <- function(df) {
+  if (!is.data.frame(df)) return(df)
+  keep <- attributes(df)
+  for (nm in names(df)) {
+    x <- df[[nm]]
+    if (!is.character(x) || nm %in% AEMO_TEXT_COLS) next
+    u <- unique(x)
+    v <- u[!is.na(u)]
+    if (length(v) == 0L) {
+      df[[nm]] <- if (grepl(AEMO_TIME_COLS_RX, nm)) {
+        as.POSIXct(rep(NA_real_, length(x)), origin = "1970-01-01",
+                   tz = AEMO_TIMEZONE)
+      } else {
+        rep(NA_real_, length(x))
+      }
+    } else if (all(grepl(AEMO_TIME_RX, v))) {
+      df[[nm]] <- aemo_parse_col_time(u)[match(x, u)]
+    } else {
+      num <- suppressWarnings(as.numeric(u))
+      if (!anyNA(num[!is.na(u)]) && !any(grepl("^0[xX]|^[iInN]", v))) {
+        df[[nm]] <- num[match(x, u)]
+      }
+    }
+  }
+  attr(df, "aemo_files") <- keep$aemo_files
+  df
+}
+
+#' Read AEMO's timestamps.
 #' @noRd
 aemo_parse_col_time <- function(x) {
-  x <- as.character(x)
-  out <- rep(as.POSIXct(NA, tz = AEMO_TIMEZONE), length(x))
-  fmts <- c("%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M:%S",
-            "%Y/%m/%d %H:%M", "%Y-%m-%d %H:%M",
-            "%Y/%m/%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S")
-  for (fmt in fmts) {
-    todo <- is.na(out) & !is.na(x) & nzchar(x)
-    if (!any(todo)) break
-    parsed <- suppressWarnings(
-      as.POSIXct(x[todo], format = fmt, tz = AEMO_TIMEZONE)
-    )
-    out[todo][!is.na(parsed)] <- parsed[!is.na(parsed)]
-  }
-  out
+  x <- gsub("/", "-", as.character(x), fixed = TRUE)
+  bare <- !is.na(x) & nchar(x) == 10L
+  x[bare] <- paste0(x[bare], " 00:00:00")
+  as.POSIXct(x, format = "%Y-%m-%d %H:%M:%S", tz = AEMO_TIMEZONE)
 }
 
-#' Extract the timestamp encoded in a NEMweb filename.
+#' Stack typed data frames, keeping every column.
+#' @noRd
+aemo_stack_typed <- function(parts) {
+  parts <- parts[!vapply(parts, is.null, logical(1))]
+  if (length(parts) == 1L) {
+    rownames(parts[[1L]]) <- NULL
+    return(parts[[1L]])
+  }
+  # Column order follows the newest file; dropped columns go to the end.
+  cols <- unique(unlist(lapply(rev(parts), names), use.names = FALSE))
+  n <- vapply(parts, nrow, integer(1))
+  out <- lapply(cols, function(nm) {
+    vals <- lapply(parts, `[[`, nm)
+    here <- !vapply(vals, is.null, logical(1))
+    kinds <- unique(vapply(vals[here & n > 0L], function(v) class(v)[1L],
+                           character(1)))
+    if (length(kinds) == 0L) kinds <- class(vals[here][[1L]])[1L]
+    kind <- if (length(kinds) == 1L) kinds else "character"
+    blank <- switch(kind,
+      POSIXct = function(k) as.POSIXct(rep(NA_real_, k), origin = "1970-01-01",
+                                       tz = AEMO_TIMEZONE),
+      numeric = function(k) rep(NA_real_, k),
+      function(k) rep(NA_character_, k))
+    vals <- Map(function(v, k) {
+      if (is.null(v) || k == 0L) return(blank(k))
+      if (kind == "character") as.character(v) else v
+    }, vals, n)
+    v <- do.call(c, vals)
+    if (kind == "POSIXct") attr(v, "tzone") <- AEMO_TIMEZONE
+    v
+  })
+  names(out) <- cols
+  as.data.frame(out, stringsAsFactors = FALSE, optional = TRUE)
+}
+
+#' Add the run time to predispatch rows.
 #'
-#' Filenames follow the pattern
-#' `PUBLIC_<REPORT>_YYYYMMDDHHMM_<seq>.zip` (or `YYYYMMDD` for
-#' Archive daily rollups). Returns POSIXct in AEMO_TIMEZONE or
-#' NA for filenames that do not match.
+#' `PREDISPATCHSEQNO` is the market day and the half-hour of the run: run 01
+#' is the half-hour ending 04:30 and run 48 the one ending 04:00 next day.
+#' @noRd
+aemo_add_run_time <- function(df) {
+  if (is.null(df) || !"predispatchseqno" %in% names(df) ||
+      "run_datetime" %in% names(df)) {
+    return(df)
+  }
+  s <- df$predispatchseqno
+  run <- as.POSIXct(substr(s, 1L, 8L), format = "%Y%m%d", tz = AEMO_TIMEZONE) +
+    4 * 3600 + as.numeric(substr(s, 9L, 10L)) * 1800
+  df <- cbind(run_datetime = run, df)
+  df
+}
+
+# --- Rows --------------------------------------------------------------------
+
+#' Keep the rows of some regions.
+#' @noRd
+aemo_keep <- function(df, col, values) {
+  if (is.null(values) || nrow(df) == 0L) return(df)
+  df[toupper(df[[col]]) %in% toupper(values), , drop = FALSE]
+}
+
+#' Drop intervention pricing runs unless asked for.
+#'
+#' When AEMO intervenes it runs dispatch twice. The run with
+#' `intervention = 0` sets prices; the one with `1` is what the units were
+#' told to do.
+#' @noRd
+aemo_keep_run <- function(df, intervention) {
+  if (intervention || !"intervention" %in% names(df)) return(df)
+  df[is.na(df$intervention) | df$intervention == 0, , drop = FALSE]
+}
+
+#' Drop repeated rows, keeping the one changed last.
+#'
+#' Rollups and monthly files overlap by a few hours, and a corrected row is
+#' published beside the one it replaces.
+#' @noRd
+aemo_dedupe <- function(df, by) {
+  by <- intersect(by, names(df))
+  if (nrow(df) == 0L || length(by) == 0L) return(df)
+  files <- attr(df, "aemo_files")
+  if ("lastchanged" %in% names(df)) {
+    ord <- order(df$lastchanged, na.last = FALSE)
+    df <- df[ord, , drop = FALSE]
+  }
+  key <- do.call(paste, c(lapply(df[by], function(x) {
+    if (inherits(x, "POSIXct")) as.numeric(x) else x
+  }), sep = "\r"))
+  df <- df[!duplicated(key, fromLast = TRUE), , drop = FALSE]
+  attr(df, "aemo_files") <- files
+  df
+}
+
+#' Sort by the named columns and tidy row names.
+#' @noRd
+aemo_arrange <- function(df, by) {
+  files <- attr(df, "aemo_files")
+  by <- intersect(by, names(df))
+  if (nrow(df) > 1L && length(by) > 0L) {
+    df <- df[do.call(order, unname(as.list(df[by]))), , drop = FALSE]
+  }
+  first <- by
+  df <- df[, c(first, setdiff(names(df), first)), drop = FALSE]
+  rownames(df) <- NULL
+  attr(df, "aemo_files") <- files
+  df
+}
+
+# --- File names --------------------------------------------------------------
+
+#' The time written in a NEMweb file name.
+#'
+#' `PUBLIC_DISPATCHIS_202612270830_<sequence>.zip`, or a date alone for a
+#' day's file. The first run of 14, 12 or 8 digits that is a real date is
+#' used; sequence numbers have 16 digits and are passed over.
 #' @noRd
 aemo_file_timestamp <- function(filenames) {
-  out <- rep(as.POSIXct(NA, tz = AEMO_TIMEZONE), length(filenames))
-  # regexpr() keeps one entry per input (-1 for no match), so matches stay
-  # aligned with `filenames`; regmatches() alone would drop non-matches.
-  first_match <- function(x, rx) {
-    m <- regexpr(rx, x)
-    ifelse(m > 0L, substring(x, m, m + attr(m, "match.length") - 1L), NA)
-  }
-  # Try 12-digit (YYYYMMDDHHMM) first
-  m12 <- first_match(filenames, "[0-9]{12}")
-  ok <- !is.na(m12)
-  out[ok] <- suppressWarnings(
-    as.POSIXct(m12[ok], format = "%Y%m%d%H%M", tz = AEMO_TIMEZONE)
-  )
-  # Fall back to 8-digit (YYYYMMDD) for Archive rollups
-  todo <- is.na(out)
-  m8 <- first_match(filenames[todo], "[0-9]{8}")
-  ok8 <- !is.na(m8)
-  out[which(todo)[ok8]] <- suppressWarnings(
-    as.POSIXct(m8[ok8], format = "%Y%m%d", tz = AEMO_TIMEZONE)
-  )
+  out <- rep(as.POSIXct(NA_real_, origin = "1970-01-01", tz = AEMO_TIMEZONE),
+             length(filenames))
+  m <- regexpr("(?<![0-9])([0-9]{14}|[0-9]{12}|[0-9]{8})(?![0-9])",
+               filenames, perl = TRUE)
+  ok <- !is.na(m) & m > 0L
+  txt <- substring(filenames, m, m + attr(m, "match.length") - 1L)[ok]
+  txt <- substr(paste0(txt, "000000"), 1L, 14L)
+  out[ok] <- as.POSIXct(txt, format = "%Y%m%d%H%M%S", tz = AEMO_TIMEZONE)
   out
 }
 
-#' Calendar days of intervals held in each NEMweb Archive rollup.
+#' Calendar days named by each NEMweb Archive rollup.
 #'
-#' Daily rollups (`PUBLIC_DISPATCHIS_20260902.zip`) hold the intervals
-#' ending 00:05 on that day to 00:00 the next. Weekly rollups
-#' (`PUBLIC_TRADINGIS_20251012_20251018.zip`) span the two dates named.
-#' @param filenames Archive file names.
+#' Daily rollups (`PUBLIC_DISPATCHIS_20260902.zip`) are named by their day.
+#' Weekly and monthly ones are named by their first day, or by both ends
+#' (`PUBLIC_TRADINGIS_20251012_20251018.zip`).
 #' @return A list of Date vectors, one per file.
 #' @noRd
 aemo_archive_days <- function(filenames) {
   dates <- lapply(filenames, function(f) {
-    d <- regmatches(f, gregexpr("(?<![0-9])[0-9]{8}(?![0-9])", f, perl = TRUE))[[1]]
+    d <- regmatches(f, gregexpr("(?<![0-9])[0-9]{8}(?![0-9])", f, perl = TRUE))[[1L]]
     d <- as.Date(d, format = "%Y%m%d")
     d[!is.na(d)]
   })
-  # A rollup named by one date runs from that date up to the next rollup:
-  # one day for the daily dispatch archives, about a month for the bids
-  # archives (PUBLIC_BIDMOVE_COMPLETE_20251002.zip holds 2 October to
-  # 1 November). The last rollup is assumed to span the usual gap.
-  single <- vapply(dates, length, integer(1)) == 1L
-  starts <- sort(unique(do.call(c, c(list(as.Date(character(0))), dates[single]))))
-  gap <- if (length(starts) > 1L) stats::median(as.numeric(diff(starts))) else 1
-  lapply(dates, function(d) {
-    if (length(d) == 0L) return(as.Date(character(0)))
-    if (length(d) > 1L) return(seq(min(d), max(d), by = "day"))
-    nxt <- starts[starts > d]
-    end <- if (length(nxt) > 0L) nxt[1L] - 1 else d + gap - 1
-    seq(d, max(d, end), by = "day")
-  })
-}
-
-#' List NEMweb Current-directory files in a date range.
-#'
-#' @param path NEMweb subpath under `/Reports/Current/`.
-#' @param pattern Regex applied to filenames (e.g. `"DISPATCHIS"`).
-#' @param start,end POSIXct in AEMO_TIMEZONE.
-#' @return A data frame of files (name, url, file_ts), filtered.
-#' @noRd
-aemo_select_files_in_range <- function(path, pattern, start, end) {
-  files <- aemo_nemweb_ls(path)
-  if (nrow(files) == 0L) {
-    return(data.frame(name = character(0), url = character(0),
-                      file_ts = as.POSIXct(character(0), tz = AEMO_TIMEZONE),
-                      stringsAsFactors = FALSE))
-  }
-  files <- files[grepl(pattern, files$name, ignore.case = TRUE), ,
-                 drop = FALSE]
-  if (nrow(files) == 0L) return(files)
-  files$file_ts <- aemo_file_timestamp(files$name)
-  # NEM dispatch files are named by their period-end timestamp;
-  # the file named 00:05 contains data for the 5-min period
-  # ending at 00:05. Allow a 5-min buffer on each side.
-  buffer <- as.difftime(5, units = "mins")
-  keep <- !is.na(files$file_ts) &
-    files$file_ts >= (start - buffer) &
-    files$file_ts <= (end + buffer)
-  files[keep, , drop = FALSE]
-}
-
-#' Coerce character columns to likely types based on column names.
-#'
-#' NEMweb CSV parsing returns every column as character. This
-#' helper applies a conservative type coercion:
-#' - Columns named `*DATE*`, `*DATETIME*`, `*INTERVAL_DATETIME*`
-#'   are parsed as POSIXct in AEMO_TIMEZONE.
-#' - Columns whose names match known numeric patterns (RRP,
-#'   PRICE, MW, FACTOR, LIMIT, LOSS, VOLUME, CAPACITY, DEMAND,
-#'   GENERATION, FLOW, ENABLEMENT, INTERCHANGE, and the 10-band
-#'   bid price/availability columns) are coerced to numeric.
-#' - ID / text columns (DUID, REGIONID, STATION, INTERVENTION,
-#'   RUNNO, HUBID, MARKETSUSPENDEDFLAG, etc.) stay character.
-#' @noRd
-aemo_coerce_types <- function(df) {
-  if (!is.data.frame(df) || ncol(df) == 0L) return(df)
-  nm <- names(df)
-  # Time columns: name ends in "date" or contains "datetime"/"interval_datetime"/"settlementdate"
-  time_cols <- grep("(date$|datetime|settlementdate|interval_datetime)",
-                    nm, value = TRUE)
-  for (col in time_cols) {
-    parsed <- aemo_parse_col_time(df[[col]])
-    if (sum(!is.na(parsed)) > 0L) df[[col]] <- parsed
-  }
-  # Numeric columns: explicit known tokens (conservative).
-  # "intervention" is numeric 0/1 but kept as character to match
-  # the rest of AEMO's flag columns.
-  num_tokens <- c(
-    "rrp$", "price$", "pricerrp$",
-    "^mw", "mw$", "_mw",
-    "availability", "availability_mw",
-    "demand", "generation", "interchange", "flow",
-    "losses", "lossfactor", "marginalvalue", "shadowprice",
-    "enablement", "dispatch", "target",
-    "priceband", "bandavail", "maxavail",
-    "rooftop_pv", "scada", "capacity",
-    "total", "lor", "reserve",
-    "nplong", "npshort"
-  )
-  num_re <- paste(num_tokens, collapse = "|")
-  num_cols <- grep(num_re, nm, value = TRUE, ignore.case = TRUE)
-  # Exclude columns already parsed as time + flag-like columns.
-  num_cols <- setdiff(num_cols, time_cols)
-  num_cols <- setdiff(num_cols, grep("^(runno|regionid|duid|marketsuspendedflag|intervention|semi_dispatch_cap)$",
-                                      nm, value = TRUE))
-  for (col in num_cols) {
-    parsed <- suppressWarnings(as.numeric(df[[col]]))
-    # Only replace if a material share parses (>30%). Otherwise
-    # the column is probably not numeric despite the name match.
-    non_na_char <- sum(!is.na(df[[col]]) & nzchar(as.character(df[[col]])))
-    if (non_na_char > 0L && sum(!is.na(parsed)) / non_na_char > 0.3) {
-      df[[col]] <- parsed
+  # A rollup named by one date runs up to the next one with the same stem.
+  stem <- sub("_[0-9]{8}.*$", "", filenames)
+  single <- lengths(dates) == 1L
+  out <- vector("list", length(filenames))
+  for (s in unique(stem)) {
+    idx <- which(stem == s)
+    starts <- sort(unique(do.call(c, c(list(as.Date(character(0))),
+                                       dates[intersect(idx, which(single))]))))
+    gap <- if (length(starts) > 1L) stats::median(as.numeric(diff(starts))) else 1
+    for (i in idx) {
+      d <- dates[[i]]
+      out[[i]] <- if (length(d) == 0L) {
+        as.Date(character(0))
+      } else if (length(d) > 1L) {
+        seq(min(d), max(d), by = "day")
+      } else {
+        nxt <- starts[starts > d]
+        # A missing rollup must not stretch the one before it.
+        len <- if (length(nxt) > 0L) min(as.numeric(nxt[1L] - d), max(gap, 31)) else gap
+        if (gap <= 7) len <- min(len, gap)
+        seq(d, d + max(len, 1) - 1, by = "day")
+      }
     }
   }
-  df
-}
-
-#' Apply range + intervention + region filters to a parsed
-#' AEMO table.
-#'
-#' @param df A data frame from `aemo_parse_csv()`.
-#' @param start,end POSIXct bounds.
-#' @param region Optional character vector of region IDs.
-#' @param intervention Logical: include intervention runs?
-#'   Default `FALSE` filters to `INTERVENTION = 0`.
-#' @noRd
-aemo_apply_filters <- function(df, start = NULL, end = NULL,
-                                region = NULL, intervention = FALSE) {
-  if (is.null(df) || nrow(df) == 0L) return(df)
-  if (!is.null(region) && "regionid" %in% names(df)) {
-    df <- df[df$regionid %in% toupper(region), , drop = FALSE]
-  }
-  if (!intervention && "intervention" %in% names(df)) {
-    iv <- suppressWarnings(as.integer(df$intervention))
-    df <- df[is.na(iv) | iv == 0L, , drop = FALSE]
-  }
-  if ((!is.null(start) || !is.null(end)) && "settlementdate" %in% names(df)) {
-    ts <- if (inherits(df$settlementdate, "POSIXct")) {
-      df$settlementdate
-    } else {
-      aemo_parse_col_time(df$settlementdate)
-    }
-    keep <- !is.na(ts)
-    if (!is.null(start)) keep <- keep & ts >= start
-    if (!is.null(end))   keep <- keep & ts <= end
-    df <- df[keep, , drop = FALSE]
-  }
-  rownames(df) <- NULL
-  df
-}
-
-#' Fetch a NEMweb report over a date range and stitch results.
-#'
-#' NEMweb keeps two copies of most reports: the five-minute (or
-#' half-hourly) files in `Current/`, held for only a couple of days, and
-#' daily or weekly rollups in `Archive/`, held for about 13 months. Rather
-#' than assume a fixed retention, each calendar day in the range is taken
-#' from an Archive rollup when one covers it, and from `Current/` files
-#' otherwise. Older data lives in MMSDM.
-#'
-#' @param current_dir NEMweb Current subpath (e.g.
-#'   `"/Reports/Current/DispatchIS_Reports/"`).
-#' @param archive_dir NEMweb Archive subpath, or `NULL` if the
-#'   report has no Archive rollup.
-#' @param pattern Filename regex (e.g. `"DISPATCHIS"`).
-#' @param start,end POSIXct AEST.
-#' @param table Name of the parsed table to extract from each
-#'   file (lowercase `<report>_<table>`, e.g. `"dispatch_price"`).
-#'   If `NULL`, returns the first table per file.
-#' @return A single stacked data frame (character types before
-#'   user coercion).
-#' @noRd
-aemo_fetch_report_range <- function(current_dir, archive_dir = NULL,
-                                     pattern, start, end, table = NULL) {
-  # Files are named by interval end, so the interval ending at 00:00
-  # belongs to the previous day's rollup; step back one second.
-  one_sec <- as.difftime(1, units = "secs")
-  days <- seq(as.Date(start - one_sec, tz = AEMO_TIMEZONE),
-              as.Date(end - one_sec, tz = AEMO_TIMEZONE), by = "day")
-
-  urls <- character(0)
-  covered <- as.Date(character(0))
-  earliest_archive <- NA
-
-  if (!is.null(archive_dir)) {
-    arch <- aemo_nemweb_ls(archive_dir)
-    arch <- arch[grepl(pattern, arch$name, ignore.case = TRUE), , drop = FALSE]
-    if (nrow(arch) > 0L) {
-      spans <- aemo_archive_days(arch$name)
-      earliest_archive <- suppressWarnings(min(do.call(c, spans)))
-      hit <- vapply(spans, function(d) any(d %in% days), logical(1))
-      urls <- c(urls, arch$url[hit])
-      covered <- unique(do.call(c, c(list(as.Date(character(0))), spans[hit])))
-    }
-  }
-
-  if (!all(days %in% covered)) {
-    cur <- aemo_select_files_in_range(current_dir, pattern, start, end)
-    if (nrow(cur) > 0L) {
-      cur_day <- as.Date(cur$file_ts - one_sec, tz = AEMO_TIMEZONE)
-      urls <- c(urls, cur$url[!cur_day %in% covered])
-    }
-  }
-
-  if (length(urls) == 0L) {
-    held <- if (!is.na(earliest_archive)) {
-      paste0("NEMweb holds this report from {.val ", format(earliest_archive),
-             "}; earlier data is in MMSDM (see {.fn aemo_nemweb_download}).")
-    } else {
-      "Older data is in MMSDM (see {.fn aemo_nemweb_download})."
-    }
-    cli::cli_abort(c(
-      "No NEMweb files matched the requested range.",
-      "i" = "Check {.arg start} and {.arg end}, or the pattern {.val {pattern}}.",
-      "i" = held
-    ))
-  }
-
-  all_parts <- list()
-  failed <- character(0)
-  for (url in urls) {
-    tables <- tryCatch(aemo_fetch_zip(url, start = start, end = end),
-                       error = function(e) {
-                         failed <<- c(failed, url)
-                         NULL
-                       })
-    if (is.null(tables)) next
-    df <- if (!is.null(table) && !is.null(tables[[table]])) {
-      tables[[table]]
-    } else if (length(tables) > 0L) {
-      tables[[1L]]
-    } else NULL
-    if (!is.null(df) && nrow(df) > 0L) {
-      all_parts[[length(all_parts) + 1L]] <- df
-    }
-  }
-
-  if (length(all_parts) == 0L) {
-    if (length(failed) > 0L) {
-      cli::cli_abort(c(
-        "Every NEMweb download for the requested range failed.",
-        "i" = "{length(failed)} file{?s}, for example {.url {failed[1]}}.",
-        "i" = "NEMweb may be slow or unavailable; try again later."
-      ), class = "aemo_download_error")
-    }
-    cli::cli_abort("No data rows found in the fetched files.")
-  }
-  # A partial result is easy to mistake for a complete one, so say so once,
-  # plainly, rather than once per file.
-  if (length(failed) > 0L) {
-    cli::cli_warn(c(
-      "{length(failed)} of {length(urls)} NEMweb file{?s} could not be downloaded, so the result is missing those intervals.",
-      "i" = "Missing: {.url {failed}}",
-      "i" = "Run the call again to retry; files already downloaded are reused from the cache."
-    ), class = "aemo_partial_download")
-  }
-
-  # Stack on common columns only (handles schema drift)
-  common <- Reduce(intersect, lapply(all_parts, names))
-  common <- common[nzchar(common)]
-  stacked <- do.call(
-    rbind,
-    lapply(all_parts, function(d) d[, common, drop = FALSE])
-  )
-  rownames(stacked) <- NULL
-  stacked
+  out
 }

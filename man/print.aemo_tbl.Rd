@@ -4,24 +4,22 @@
 \alias{print.aemo_tbl}
 \title{Print an aemo_tbl}
 \usage{
-\method{print}{aemo_tbl}(x, ...)
+\method{print}{aemo_tbl}(x, n = 10L, ...)
 }
 \arguments{
 \item{x}{An \code{aemo_tbl}.}
 
-\item{...}{Passed to the next print method.}
+\item{n}{Number of rows to show.}
+
+\item{...}{Passed to the data frame print method.}
 }
 \value{
-Invisibly returns \code{x}.
+\code{x}, invisibly.
 }
 \description{
-Print an aemo_tbl
+Shows what the data are, where they came from and the first rows. The full
+list of files read is in \code{attr(x, "aemo_source")}.
 }
 \examples{
-x <- data.frame(settlementdate = Sys.time(), region = "NSW1", rrp = 80)
-x <- structure(x, aemo_title = "Demo", aemo_source = "https://nemweb.com.au",
-               aemo_licence = "AEMO Copyright Permissions Notice",
-               aemo_retrieved = Sys.time(),
-               class = c("aemo_tbl", "data.frame"))
-print(x)
+aemo_regions()
 }

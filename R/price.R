@@ -1,66 +1,76 @@
 # Price functions
 
-# 5-minute settlement commenced 1 October 2021 (NER cl. 3.15.1A).
-# Before this date 30-min prices came from TRADINGPRICE (TRADINGIS).
-# After this date TRADINGIS is still published but the authoritative
-# 30-min price for post-5MS periods is the arithmetic mean of the
-# six 5-min dispatch prices within each trading interval.
+# Five-minute settlement began with the interval after midnight on
+# 1 October 2021. The half-hour ending at that midnight is the last one
+# settled on a 30-minute price.
+#' @noRd
 FIVE_MS_START <- as.POSIXct("2021-10-01 00:00:00", tz = "Australia/Brisbane")
+
+#' @noRd
+AEMO_FCAS_SERVICES <- c(
+  "raise1sec", "raise6sec", "raise60sec", "raise5min", "raisereg",
+  "lower1sec", "lower6sec", "lower60sec", "lower5min", "lowerreg"
+)
 
 #' Wholesale electricity prices
 #'
-#' Returns 5-minute dispatch prices or 30-minute trading prices
-#' for a NEM region over a specified window. Filters intervention
-#' runs by default so the returned prices are the market clearing
-#' prices used in settlement.
+#' Five-minute dispatch prices or 30-minute trading prices for the regions of
+#' the National Electricity Market (NEM).
 #'
-#' **Timestamps** are AEST (UTC+10, no daylight savings) to match
-#' AEMO's market clock. See the package-level documentation for
-#' the period-ending timestamp convention (a row stamped 00:05 is
-#' the 5-minute period ending at 00:05).
+#' @section Times:
+#' Every time is market time: Australian Eastern Standard Time (UTC+10) all
+#' year, with no daylight saving. A row is stamped with the **end** of its
+#' interval, so `00:05` is the five minutes from 00:00 to 00:05.
 #'
-#' **Intervention.** `DISPATCHPRICE` contains both market pricing
-#' runs (`INTERVENTION = 0`) and physical / intervention runs
-#' (`INTERVENTION = 1`). The default filters to market runs.
-#' Pass `intervention = TRUE` to get both.
+#' `start` and `end` pick the intervals that end after `start` and up to
+#' `end`. One whole day is `start = "2026-11-15", end = "2026-11-16"`, which
+#' gives 288 five-minute intervals for each region.
 #'
-#' **30-minute settlement and the 5MS transition.** Before
-#' 1 October 2021 the NEM settled on 30-minute trading prices
-#' from `TRADINGPRICE` (TRADINGIS). On 1 October 2021 five-minute
-#' settlement (5MS) commenced and settlement moved to native
-#' 5-minute prices. When `interval = "30min"`:
-#' - For the pre-5MS period (`start < 2021-10-01`): prices are
-#'   read from TRADINGIS (`TRADINGPRICE`).
-#' - For the post-5MS period: prices are derived by taking the
-#'   arithmetic mean of the six 5-minute dispatch prices within
-#'   each 30-minute trading interval, consistent with how AEMO
-#'   calculates the `TRADINGPRICE` column in TradingIS post-5MS.
+#' @section Which price:
+#' `rrp` is the regional reference price, the one the market settles on, after
+#' any cap or administered price. `rop` is the price before those were
+#' applied, and `apcflag` is above zero where one was.
 #'
-#' **Data availability.** NEMweb holds the 5-minute dispatch files in
-#' its Current directory for only about two days, and daily (dispatch)
-#' or weekly (trading) rollups in its Archive for about 13 months. Each
-#' day of a query is read from an Archive rollup when one exists and
-#' from Current files otherwise. For queries older than the Archive
-#' window, use [aemo_nemweb_download()] with an MMSDM URL directly.
+#' Prices come from AEMO's monthly archive when it has the month (from January
+#' 2015 to about a month ago), because prices there include later revisions.
+#' More recent ones come from NEMweb's daily files.
 #'
-#' @param region One of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"`,
-#'   `"VIC1"`. Accepts a vector.
-#' @param start,end Start and end times (inclusive). Character
-#'   (parsed as AEST) or `POSIXct`.
-#' @param interval One of `"5min"` (default) or `"30min"`.
-#' @param market One of `"energy"` (default, returns RRP) or
-#'   `"fcas"` (returns the FCAS service RRPs).
-#' @param intervention Logical. `FALSE` (default) returns only
-#'   the market pricing run; `TRUE` returns both market and
-#'   physical runs, with the `intervention` column preserved.
+#' @section 30-minute prices:
+#' Until 30 September 2021 the market settled on 30-minute prices, each the
+#' average of six five-minute ones. For that period `interval = "30min"`
+#' returns AEMO's own `TRADINGPRICE` table. From 1 October 2021 the market
+#' settles every five minutes, so 30-minute prices are worked out here as the
+#' plain average of the six five-minute prices. Half-hours with a missing
+#' five-minute price are left out, with a warning.
 #'
-#' @return An `aemo_tbl`. Key columns include `settlementdate`
-#'   (POSIXct AEST), `regionid`, `rrp` (AUD/MWh, energy) or the
-#'   FCAS service RRPs (AUD/MW), and `intervention`.
+#' @param region One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and
+#'   `"VIC1"`. `NULL` gives all five.
+#' @param start,end The period, as dates, date-times or text such as
+#'   `"2026-11-15 14:30"`. See **Times**.
+#' @param interval `"5min"` (default) or `"30min"`.
+#' @param market `"energy"` (default), or `"fcas"` for frequency control
+#'   ancillary services.
+#' @param intervention Logical. When AEMO intervenes in the market it runs
+#'   dispatch twice: a pricing run, which sets the price, and a physical run,
+#'   which sets what units are told to do. `FALSE` (default) returns the
+#'   pricing run. `TRUE` returns both, told apart by the `intervention` column
+#'   (0 for pricing, 1 for physical). It applies to five-minute prices only.
 #'
-#' @source AEMO NEMweb
-#'   <https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>, AEMO Copyright
-#'   Permissions Notice.
+#' @return An `aemo_tbl` data frame sorted by time and region.
+#'   \describe{
+#'     \item{settlementdate}{End of the interval, in market time.}
+#'     \item{regionid}{Region.}
+#'     \item{rrp}{Energy price, AUD per MWh.}
+#'     \item{rop}{Price before any cap or override, AUD per MWh.}
+#'     \item{raise6secrrp, ...}{With `market = "fcas"`, the price of each
+#'       service in AUD per MW per hour. The one-second services started on
+#'       9 October 2023 and are `NA` before then.}
+#'   }
+#'   Five-minute results also have `intervention`, `apcflag`,
+#'   `marketsuspendedflag` and `price_status`, as published.
+#'
+#' @source AEMO, `DISPATCHPRICE` and `TRADINGPRICE` tables, from
+#'   <https://nemweb.com.au>.
 #'
 #' @family price
 #' @export
@@ -70,186 +80,155 @@ FIVE_MS_START <- as.POSIXct("2021-10-01 00:00:00", tz = "Australia/Brisbane")
 #' try({
 #'   now <- Sys.time()
 #'   p <- aemo_price("NSW1", now - 3600, now)
-#'   head(p)
+#'   p[, c("settlementdate", "regionid", "rrp")]
 #' })
 #' options(op)
 #' }
 aemo_price <- function(region, start, end,
-                        interval = c("5min", "30min"),
-                        market = c("energy", "fcas"),
-                        intervention = FALSE) {
+                       interval = c("5min", "30min"),
+                       market = c("energy", "fcas"),
+                       intervention = FALSE) {
   region <- aemo_validate_region(region)
   interval <- match.arg(interval)
   market <- match.arg(market)
-  start <- aemo_parse_time(start)
-  end <- aemo_parse_time(end)
-  stopifnot(end >= start)
+  aemo_validate_flag(intervention, "intervention")
+  when <- aemo_validate_period(start, end)
+
+  if (interval == "30min" && intervention) {
+    cli::cli_abort(c(
+      "30-minute prices come from the pricing run only.",
+      "i" = "Use {.code interval = \"5min\"} with {.code intervention = TRUE}."
+    ), class = "aemo_bad_argument")
+  }
+  values <- if (market == "energy") {
+    c("rrp", "rop")
+  } else {
+    paste0(AEMO_FCAS_SERVICES, "rrp")
+  }
 
   if (interval == "5min") {
-    df <- aemo_fetch_report_range(
-      current_dir = "/Reports/Current/DispatchIS_Reports/",
-      archive_dir = "/Reports/Archive/DispatchIS_Reports/",
-      pattern = "DISPATCHIS",
-      start = start, end = end,
-      table = "dispatch_price"
-    )
-    df <- aemo_coerce_types(df)
-    df <- aemo_apply_filters(df, start = start, end = end,
-                             region = region, intervention = intervention)
+    df <- aemo_dispatch_price(region, when$start, when$end, intervention)
+    flags <- if (market == "energy") {
+      c("intervention", "apcflag", "marketsuspendedflag", "price_status")
+    } else {
+      "intervention"
+    }
+    df <- aemo_columns(df, c("settlementdate", "regionid", values, flags))
   } else {
-    df <- aemo_price_30min(region = region, start = start, end = end,
-                           intervention = intervention)
+    df <- aemo_price_30min(region, when$start, when$end, values)
   }
 
-  if (market == "fcas") {
-    fcas_cols <- grep("(raise|lower).*rrp$", names(df),
-                      value = TRUE, ignore.case = TRUE)
-    keep <- intersect(
-      c("settlementdate", "regionid", "runno", "intervention", fcas_cols),
-      names(df)
-    )
-    df <- df[, keep, drop = FALSE]
-  }
-
-  new_aemo_tbl(df,
-               source = "https://nemweb.com.au",
-               title = sprintf("AEMO %s %s price %s",
-                                interval, market,
-                                paste(region, collapse = "+")))
+  new_aemo_tbl(df, title = sprintf(
+    "%s %s prices, %s", interval,
+    if (market == "energy") "energy" else "FCAS", paste(region, collapse = ", ")
+  ))
 }
 
-#' Fetch 30-minute prices spanning the 5MS transition boundary.
-#'
-#' Pre-5MS (before 2021-10-01): TRADINGIS, table `trading_price`.
-#' Post-5MS (from 2021-10-01): aggregate 6 x 5-min dispatch prices
-#' within each 30-min trading interval (arithmetic mean of RRP).
 #' @noRd
-aemo_price_30min <- function(region, start, end, intervention) {
+aemo_dispatch_price <- function(region, start, end, intervention = FALSE) {
+  df <- aemo_fetch("price", start, end)
+  df <- aemo_keep_run(aemo_keep(df, "regionid", region), intervention)
+  df <- aemo_dedupe(df, c("settlementdate", "regionid", "intervention"))
+  aemo_arrange(df, c("settlementdate", "regionid", "intervention"))
+}
+
+#' Pick columns in a fixed order, adding any AEMO did not yet publish.
+#' @noRd
+aemo_columns <- function(df, cols) {
+  files <- attr(df, "aemo_files")
+  for (nm in setdiff(cols, names(df))) {
+    df[[nm]] <- rep(if (nm %in% AEMO_TEXT_COLS) NA_character_ else NA_real_,
+                    nrow(df))
+  }
+  df <- df[, cols, drop = FALSE]
+  rownames(df) <- NULL
+  attr(df, "aemo_files") <- files
+  df
+}
+
+#' 30-minute prices on either side of five-minute settlement.
+#' @noRd
+aemo_price_30min <- function(region, start, end, values) {
+  # Half-hours that end in (start, end] need every five minutes in them.
+  from <- aemo_floor_30(start)
+  to <- aemo_floor_30(end)
+  if (from >= to) {
+    cli::cli_abort(c(
+      "No half-hour ends in that period.",
+      "i" = "Half-hours end on the hour and at half past."
+    ), class = "aemo_bad_argument", call = NULL)
+  }
+  cols <- c("settlementdate", "regionid", values)
   parts <- list()
-
-  # Pre-5MS portion
-  if (start < FIVE_MS_START) {
-    pre_end <- min(end, FIVE_MS_START - as.difftime(1, units = "secs"))
-    df_pre <- tryCatch(
-      aemo_fetch_report_range(
-        current_dir = "/Reports/Current/TradingIS_Reports/",
-        archive_dir = "/Reports/Archive/TradingIS_Reports/",
-        pattern = "TRADINGIS",
-        start = start, end = pre_end,
-        table = "trading_price"
-      ),
-      error = function(e) NULL
-    )
-    if (!is.null(df_pre) && nrow(df_pre) > 0L) {
-      df_pre <- aemo_coerce_types(df_pre)
-      df_pre <- aemo_apply_filters(df_pre, start = start, end = pre_end,
-                                   region = region, intervention = intervention)
-      if ("tradingdate" %in% names(df_pre) && !"settlementdate" %in% names(df_pre)) {
-        names(df_pre)[names(df_pre) == "tradingdate"] <- "settlementdate"
-      }
-      parts[["pre"]] <- df_pre
-    }
+  files <- character(0)
+  if (from < FIVE_MS_START) {
+    old <- aemo_fetch("trading_price", from, min(to, FIVE_MS_START))
+    files <- attr(old, "aemo_files")
+    old <- aemo_dedupe(aemo_keep(old, "regionid", region),
+                       c("settlementdate", "regionid"))
+    parts$old <- aemo_columns(old, cols)
   }
-
-  # Post-5MS portion: aggregate 5-min dispatch to 30-min
-  if (end >= FIVE_MS_START) {
-    post_start <- max(start, FIVE_MS_START)
-    df5 <- tryCatch(
-      aemo_fetch_report_range(
-        current_dir = "/Reports/Current/DispatchIS_Reports/",
-        archive_dir = "/Reports/Archive/DispatchIS_Reports/",
-        pattern = "DISPATCHIS",
-        start = post_start, end = end,
-        table = "dispatch_price"
-      ),
-      error = function(e) NULL
-    )
-    if (!is.null(df5) && nrow(df5) > 0L) {
-      df5 <- aemo_coerce_types(df5)
-      df5 <- aemo_apply_filters(df5, start = post_start, end = end,
-                                region = region, intervention = intervention)
-      df_post <- aemo_aggregate_to_30min(df5)
-      if (nrow(df_post) > 0L) parts[["post"]] <- df_post
-    }
+  if (to > FIVE_MS_START) {
+    new <- aemo_dispatch_price(region, max(from, FIVE_MS_START), to)
+    files <- c(files, attr(new, "aemo_files"))
+    parts$new <- aemo_mean_30min(new, values)
   }
-
-  if (length(parts) == 0L) {
-    cli::cli_abort("No 30-minute price data found for the requested range.")
-  }
-  if (length(parts) == 1L) return(parts[[1L]])
-
-  common <- Reduce(intersect, lapply(parts, names))
-  stacked <- do.call(rbind,
-                     lapply(parts, function(d) d[, common, drop = FALSE]))
-  rownames(stacked) <- NULL
-  stacked
+  out <- aemo_stack_typed(unname(parts))
+  attr(out, "aemo_files") <- files
+  aemo_arrange(out, c("settlementdate", "regionid"))
 }
 
-#' Aggregate 5-minute dispatch prices to 30-minute trading intervals.
-#'
-#' The 30-minute trading period ending at time T contains the six
-#' 5-minute dispatch intervals ending at T-25, T-20, T-15, T-10,
-#' T-5, and T. The representative price is the arithmetic mean
-#' of the six RRPs (matching AEMO's post-5MS TRADINGPRICE
-#' derivation in TRADINGIS).
-#'
-#' Implementation note: O(n) via `split()` on a composite key.
-#' v0.1.0 used an O(n^2) nested loop; the new path is ~200x
-#' faster on a one-year NSW query.
 #' @noRd
-aemo_aggregate_to_30min <- function(df) {
-  if (!"settlementdate" %in% names(df)) return(df)
-  if (!"rrp" %in% names(df)) return(df)
+aemo_floor_30 <- function(x) {
+  as.POSIXct((as.numeric(x) %/% 1800) * 1800, origin = "1970-01-01",
+             tz = AEMO_TIMEZONE)
+}
 
-  # Trading interval end: the 30-min period that contains this 5-min interval.
-  # NEM convention is period-ENDING timestamps throughout. A dispatch interval
-  # stamped 14:05 belongs to the trading interval ending 14:30; one stamped
-  # exactly 14:30 also belongs to the interval ending 14:30 (it IS that
-  # interval's final 5-min period).
-  #
-  # Arithmetic: ((epoch - 1) %/% 1800 + 1) * 1800 so that the half-open
-  # boundary [14:00:01, 14:30:00] maps to 14:30. Naive ceiling(epoch/1800)
-  # misplaces exactly-on-boundary 14:00:00 into 14:00 instead of 14:30.
-  epoch <- as.numeric(df$settlementdate)
-  ti_end_num <- ((epoch - 1L) %/% 1800L + 1L) * 1800L
-  ti_end <- as.POSIXct(ti_end_num, origin = "1970-01-01", tz = AEMO_TIMEZONE)
-
-  region <- if ("regionid" %in% names(df)) df$regionid else rep("", nrow(df))
-  key <- paste(region, ti_end_num, sep = "|")
-
-  idx_by_key <- split(seq_len(nrow(df)), key)
-  rrp_mean <- vapply(idx_by_key,
-                     function(ix) mean(df$rrp[ix], na.rm = TRUE),
-                     numeric(1L))
-
-  # One representative row per group: take the first source row, overwrite
-  # settlementdate and rrp. Column order matches the input data frame.
-  first_idx <- vapply(idx_by_key, `[`, integer(1L), 1L)
-  result <- df[first_idx, , drop = FALSE]
-  result$settlementdate <- ti_end[first_idx]
-  result$rrp <- unname(rrp_mean)
-  rownames(result) <- NULL
-  result[order(result$settlementdate), , drop = FALSE]
+#' Average five-minute rows into the half-hour they end in.
+#'
+#' The half-hour ending at 14:30 holds the intervals ending 14:05, 14:10,
+#' 14:15, 14:20, 14:25 and 14:30.
+#' @noRd
+aemo_mean_30min <- function(df, values) {
+  values <- intersect(values, names(df))
+  df <- df[order(df$settlementdate, df$regionid), , drop = FALSE]
+  half <- (ceiling(as.numeric(df$settlementdate) / 1800)) * 1800
+  key <- paste(half, df$regionid)
+  first <- !duplicated(key)
+  group <- match(key, key[first])
+  n <- tabulate(group, sum(first))
+  sums <- rowsum(as.matrix(df[, values, drop = FALSE]), group, reorder = FALSE)
+  out <- data.frame(
+    settlementdate = as.POSIXct(half[first], origin = "1970-01-01",
+                                tz = AEMO_TIMEZONE),
+    regionid = df$regionid[first], stringsAsFactors = FALSE)
+  out <- cbind(out, as.data.frame(sums / n))
+  out <- out[n == 6L, , drop = FALSE]
+  rownames(out) <- NULL
+  out
 }
 
 #' Frequency control ancillary services (FCAS) prices
 #'
-#' Returns regional FCAS market prices across the eight
-#' contingency services plus the two regulation services. Ten
-#' services are live in the NEM since R1/L1 Very Fast commenced
-#' on 9 October 2023.
+#' Prices for the services that keep the power system at 50 hertz: raise and
+#' lower, each at 1 second, 6 seconds, 60 seconds and 5 minutes, plus
+#' regulation. It is a shortcut for `aemo_price(market = "fcas")`.
 #'
-#' Thin wrapper over `aemo_price(..., market = "fcas")`.
+#' The one-second (very fast) services started on 9 October 2023, so their
+#' prices are `NA` before then.
 #'
-#' @param region NEM region code.
-#' @param start,end Window (inclusive).
-#' @param service Optional character vector of service names
-#'   (e.g. `"RAISE6SEC"`, `"LOWER60SEC"`, `"RAISE1SEC"`).
-#' @param intervention Logical. See [aemo_price()].
+#' @inheritParams aemo_price
+#' @param service Optional. One or more of `"RAISE1SEC"`, `"RAISE6SEC"`,
+#'   `"RAISE60SEC"`, `"RAISE5MIN"`, `"RAISEREG"`, `"LOWER1SEC"`,
+#'   `"LOWER6SEC"`, `"LOWER60SEC"`, `"LOWER5MIN"` and `"LOWERREG"`. The
+#'   default is all ten.
 #'
-#' @return An `aemo_tbl` with one row per interval and columns
-#'   for each requested FCAS RRP (AUD/MW).
+#' @return An `aemo_tbl` data frame with `settlementdate`, `regionid`, one
+#'   column per service (for example `raise6secrrp`, in AUD per MW per hour)
+#'   and `intervention`.
 #'
+#' @seealso [aemo_fcas_enablement()] for the amounts each unit provided.
+#' @source AEMO, `DISPATCHPRICE` table, from <https://nemweb.com.au>.
 #' @family price
 #' @export
 #' @examples
@@ -257,21 +236,31 @@ aemo_aggregate_to_30min <- function(df) {
 #' op <- options(aemo.cache_dir = tempdir())
 #' try({
 #'   now <- Sys.time()
-#'   f <- aemo_fcas("NSW1", now - 3600, now)
-#'   head(f)
+#'   aemo_fcas("NSW1", now - 3600, now, service = "RAISEREG")
 #' })
 #' options(op)
 #' }
 aemo_fcas <- function(region, start, end, service = NULL,
-                       intervention = FALSE) {
+                      intervention = FALSE) {
+  service <- aemo_validate_service(service)
   df <- aemo_price(region = region, start = start, end = end,
                    interval = "5min", market = "fcas",
                    intervention = intervention)
-  if (!is.null(service)) {
-    service_cols <- paste0(tolower(service), "rrp")
-    keep <- union(c("settlementdate", "regionid", "runno", "intervention"),
-                  service_cols)
-    df <- df[, intersect(keep, names(df)), drop = FALSE]
-  }
+  drop <- setdiff(AEMO_FCAS_SERVICES, service)
+  for (nm in paste0(drop, "rrp")) df[[nm]] <- NULL
   df
+}
+
+#' @noRd
+aemo_validate_service <- function(service) {
+  if (is.null(service)) return(AEMO_FCAS_SERVICES)
+  service <- tolower(aemo_validate_ids(service, "service"))
+  bad <- setdiff(service, AEMO_FCAS_SERVICES)
+  if (length(bad) > 0L) {
+    cli::cli_abort(c(
+      "Unknown FCAS service{?s}: {.val {toupper(bad)}}.",
+      "i" = "Valid services: {.val {toupper(AEMO_FCAS_SERVICES)}}."
+    ), class = "aemo_bad_argument", call = NULL)
+  }
+  service
 }

@@ -2,10 +2,9 @@
 % Please edit documentation in R/constraints.R
 \name{aemo_constraints}
 \alias{aemo_constraints}
-\title{Binding transmission and system constraints}
+\title{Constraints that bound in dispatch}
 \source{
-AEMO NEMweb DISPATCHIS_Reports, DISPATCHCONSTRAINT
-table.
+AEMO, \code{DISPATCHCONSTRAINT} table, from \url{https://nemweb.com.au}.
 }
 \usage{
 aemo_constraints(
@@ -17,55 +16,75 @@ aemo_constraints(
 )
 }
 \arguments{
-\item{start, end}{Window (inclusive), character or POSIXct.}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{constraint_id}{Optional character vector of constraint
-IDs (e.g. \code{"N>>N-NIL_1"}, \code{"V::S_NIL_TBSE"}). \code{NULL}
-returns all binding constraints in the window.}
+\item{constraint_id}{Optional. One or more constraint identifiers, exactly
+as AEMO writes them. The default is all of them.}
 
-\item{intervention}{Logical. Default \code{FALSE}.}
+\item{intervention}{Logical. When AEMO intervenes in the market it runs
+dispatch twice: a pricing run, which sets the price, and a physical run,
+which sets what units are told to do. \code{FALSE} (default) returns the
+pricing run. \code{TRUE} returns both, told apart by the \code{intervention} column
+(0 for pricing, 1 for physical). It applies to five-minute prices only.}
 
-\item{min_marginal_value}{Numeric. Only return constraints
-with marginal value at or above this threshold (AUD/MWh).
-\code{0} returns every row; the default of \code{0.01} filters out
-near-zero shadow prices that are typically noise.}
+\item{min_marginal_value}{Smallest shadow price to keep, ignoring its
+sign. The default, 0.01, keeps constraints that bound. \code{0} keeps every
+constraint AEMO reported, about 1,000 in each interval.}
 }
 \value{
-An \code{aemo_tbl} with columns \code{settlementdate},
-\code{constraintid}, \code{rhs}, \code{marginalvalue}, \code{violationdegree},
-\code{lhs}, plus the intervention flag.
+An \code{aemo_tbl} data frame sorted by time and constraint.
+\describe{
+\item{settlementdate}{End of the interval, in market time.}
+\item{constraintid}{Constraint identifier.}
+\item{marginalvalue}{Shadow price, AUD per MWh. See above.}
+\item{rhs, lhs}{Right-hand side (the limit) and left-hand side.}
+\item{violationdegree}{How far the limit was broken, MW.}
+\item{genconid_effectivedate, genconid_versionno}{Which version of the
+definition was used. \code{\link[=aemo_gencon]{aemo_gencon()}} looks it up.}
+\item{intervention}{0 for the pricing run, 1 for the physical run.}
+}
 }
 \description{
-Returns the \code{DISPATCHCONSTRAINT} table from NEMweb: one row
-per binding (or near-binding) constraint per 5-minute dispatch
-interval. Each row records the constraint ID, the left-hand
-side (LHS) and right-hand side (RHS) values, the marginal
-value (shadow price on the constraint in AUD/MWh), and the
-violation degree if any.
+AEMO's dispatch run is held within limits on the network and on units,
+each written as a constraint. This returns the constraints that limited
+dispatch in each five minutes, with their shadow prices. It is the place
+to look when asking why a price was high, or why a wind farm was turned
+down.
 }
-\details{
-This is the table that answers the question "why was the RRP
-so high at 17:35?": the sum of marginal values across
-binding constraints at the Regional Reference Node equals the
-regional price component attributable to network limits.
+\section{Reading the shadow price}{
 
-Constraint equations and RHS terms (\code{GENCONDATA},
-\code{GENCONSETINVOKE}) are published through MMSDM on a separate
-cadence and are not exposed directly by this function; use
-\code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}} on an MMSDM URL for those.
+\code{marginalvalue} is what one more MW on the right-hand side would have
+saved, in AUD per MWh. Its sign follows from the way the constraint is
+written: it is \strong{negative or zero for \code{<=} constraints}, which most
+network limits are, positive or zero for \code{>=} constraints, such as
+ancillary service requirements, and either for \code{=} ones. Rank by \code{abs(marginalvalue)}. Values
+in the millions are penalty prices that the dispatch engine uses to keep
+to its most important limits; nobody pays them.
 }
+
+\section{Download size}{
+
+The files hold every constraint, so this is one of the larger tables:
+about 6 MB for each day, or 180 MB for a month.
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  c <- aemo_constraints(start = now - 3600, end = now)
-  head(c)
+  b <- aemo_constraints(now - 1800, now)
+  b <- b[order(-abs(b$marginalvalue)), ]
+  head(b[, c("settlementdate", "constraintid", "marginalvalue", "rhs")])
 })
 options(op)
 }
 }
 \seealso{
+\code{\link[=aemo_gencon]{aemo_gencon()}} for what each constraint means, and
+\code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}} for the terms in it.
+
 Other dispatch:
 \code{\link[=aemo_bids]{aemo_bids()}},
 \code{\link[=aemo_dispatch_units]{aemo_dispatch_units()}},
@@ -74,7 +93,6 @@ Other dispatch:
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
 \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

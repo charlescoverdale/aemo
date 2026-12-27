@@ -2,71 +2,91 @@
 % Please edit documentation in R/outages.R
 \name{aemo_outages}
 \alias{aemo_outages}
-\title{Planned and forced network outages}
+\title{Planned outages on the transmission network}
 \source{
-AEMO NEMweb MMSDM archive, NETWORK_OUTAGEDETAIL
-table. AEMO Copyright Permissions Notice.
+AEMO, \code{NETWORK_OUTAGEDETAIL}, \code{NETWORK_SUBSTATIONDETAIL} and
+\code{NETWORK_EQUIPMENTDETAIL} tables, from \url{https://nemweb.com.au}. The full
+list, back to 2003, is one file of about 25 MB.
 }
 \usage{
-aemo_outages(start, end, element_id = NULL, outage_type = NULL, region = NULL)
+aemo_outages(start, end, equipment_id = NULL, region = NULL, withdrawn = FALSE)
 }
 \arguments{
-\item{start, end}{Outage window (inclusive). Filters on
-\code{starttime} and \code{endtime}: any outage active during the
-window is returned. Character or POSIXct.}
+\item{start, end}{Period. A date means midnight at its start, so one day is
+\verb{start = "2026-11-15", end = "2026-11-16"}. Times are market time (UTC+10,
+no daylight saving). Dates in the future are allowed.}
 
-\item{element_id}{Optional character vector of network
-element IDs. \code{NULL} returns all elements.}
+\item{equipment_id}{Equipment, as in the column \code{equipmentid}, such as
+\code{"275KV_8869"}. The default is all. Owners reuse short names such as
+\code{"89"}, so check the substation too.}
 
-\item{outage_type}{Optional character. One of \code{"PLANNED"},
-\code{"FORCED"}, or \code{NULL} (both). Case-insensitive.}
+\item{region}{Region codes. The default is all. About one outage in eight is
+at a place that AEMO's list of substations does not have, so its region is
+not known: asking for a region leaves those out, and says how many.}
 
-\item{region}{Optional NEM region code. Filters on the
-region column where available.}
+\item{withdrawn}{Whether to include outages that were withdrawn or
+replaced.}
 }
 \value{
-An \code{aemo_tbl} with columns from
-NETWORK_OUTAGEDETAIL including \code{outageid}, \code{starttime},
-\code{endtime}, \code{substationid}, \code{equipmenttype},
-\code{equipmentid}, \code{outagetype}, \code{regionid}, and
-\code{restarttimeunknown}. Exact column set depends on the
-MMSDM version.
+An \code{aemo_tbl} data frame with one row per outage and piece of
+equipment:
+\describe{
+\item{outageid}{AEMO's number for the outage.}
+\item{starttime, endtime}{Planned start and end.}
+\item{actual_starttime, actual_endtime}{Actual start and end, where
+recorded.}
+\item{status}{Such as \code{"Completed"}, \code{"Submitted"}, \code{"Permission to Proceed"}, \code{"Unlikely to proceed"} or \code{"Withdrawn"}.}
+\item{regionid, substationid, substation}{Where it is.}
+\item{equipmenttype}{\code{"LINE"}, \code{"TRANS"} (transformer), \code{"CB"} (circuit
+breaker), \code{"BUS"} (busbar), \code{"CAP"} (capacitor), \code{"REAC"} (reactor)
+and others.}
+\item{equipmentid, equipment}{Name and description.}
+\item{issecondary}{1 if the equipment itself stays in service.}
+\item{reason}{Reason the owner gave.}
+\item{recalltimeday, recalltimenight}{Minutes needed to bring the
+equipment back, by day and by night.}
+\item{submitteddate}{When it was first submitted.}
+\item{resubmitoutageid}{Number of the outage that replaced it.}
+}
 }
 \description{
-Returns the \code{NETWORK_OUTAGEDETAIL} table from MMSDM, which
-records every planned and forced outage on NEM transmission
-and distribution network elements. Outages are a primary
-driver of binding constraints and price spikes: when a line
-or transformer is out of service the network is more
-constrained, reducing the thermal limits that appear as RHS
-values in DISPATCHCONSTRAINT.
+Lines, transformers and other equipment that their owners took, or plan to
+take, out of service. With \code{\link[=aemo_constraints]{aemo_constraints()}} this helps explain why part
+of the network was at its limit.
 }
-\details{
-\strong{Use case.} Pair with \code{\link[=aemo_constraints]{aemo_constraints()}} to explain a
-price spike: \code{aemo_outages()} tells you which elements were
-off-service at the time; \code{aemo_constraints()} tells you
-which constraints bound; together they answer "why was SA
-spot price AUD 15,000 at 17:35?".
+\section{What is in it}{
+
+\itemize{
+\item AEMO's list is of \emph{planned} outages that owners submit. It has no record
+of faults: look for those in \code{\link[=aemo_market_notices]{aemo_market_notices()}}.
+\item About half of the entries never went ahead: they were withdrawn, or
+submitted again with new dates. They are left out unless
+\code{withdrawn = TRUE}.
+\item Where \code{issecondary} is 1 the work is on secondary equipment, such as
+protection, and the line or transformer itself stays in service.
+\item A line has a row for each end, with the same \code{outageid}.
 }
+}
+
+\section{Times}{
+
+An outage counts as in the period if any part of it is. The actual start
+and end are used where AEMO has them, and the planned ones otherwise. For
+outages still to come, only the plan is known, and plans can be years
+ahead.
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Forced outages during a recent high-price period in SA
-  o <- aemo_outages(
-    start = "2024-03-01",
-    end   = "2024-03-02",
-    outage_type = "FORCED"
-  )
-  head(o)
+  o <- aemo_outages("2026-11-15", "2026-11-16", region = "SA1")
+  o[o$equipmenttype == "LINE", c("starttime", "endtime", "equipment")]
 })
 options(op)
 }
 }
 \seealso{
-\code{\link[=aemo_constraints]{aemo_constraints()}} for the binding constraint
-shadow prices that these outages drive.
-
 Other dispatch:
 \code{\link[=aemo_bids]{aemo_bids()}},
 \code{\link[=aemo_constraints]{aemo_constraints()}},
@@ -75,7 +95,6 @@ Other dispatch:
 \code{\link[=aemo_gencon]{aemo_gencon()}},
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

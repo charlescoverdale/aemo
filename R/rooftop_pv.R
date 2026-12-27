@@ -1,57 +1,86 @@
-#' Rooftop PV actuals and forecasts
+#' Rooftop solar output
 #'
-#' Returns AEMO's region-level estimate of rooftop PV generation,
-#' either actuals or forecasts. Published at 30-minute resolution.
+#' AEMO's half-hourly estimates of rooftop solar generation in each NEM
+#' region, or its forecasts.
 #'
-#' The "actual" figure is an AEMO estimate derived from the APVI
-#' sampling model and weather data, not metered SCADA output. It
-#' is the best available public measure of aggregate rooftop PV
-#' generation but is subject to revision.
+#' @section Actuals:
+#' Rooftop solar is not metered centrally, so AEMO estimates it, up to three
+#' ways for the same half-hour. One row is returned for each half-hour and
+#' region, from the best estimate there is: `DAILY` (made the next day), then
+#' `MEASUREMENT` (from sample systems), then `SATELLITE`. The `type` column
+#' says which. Set `estimates = "all"` for every row.
 #'
-#' @param region NEM region code.
-#' @param start,end Window.
-#' @param type One of `"actual"` (default) or `"forecast"`.
+#' @section Forecasts:
+#' With `type = "forecast"`, `start` and `end` pick when a forecast was
+#' **made**. AEMO makes one every half-hour, reaching about eight days ahead,
+#' so an hour of forecasts already holds many rows.
 #'
-#' @return An `aemo_tbl`.
+#' @inheritParams aemo_price
+#' @param type `"actual"` (default) or `"forecast"`.
+#' @param estimates For actuals: `"best"` (default) or `"all"`.
 #'
-#' @family dispatch
+#' @return An `aemo_tbl` data frame.
+#'   \describe{
+#'     \item{settlementdate}{End of the half-hour, in market time.}
+#'     \item{regionid}{Region.}
+#'     \item{power}{Actuals: estimated output in MW.}
+#'     \item{type, qi}{Actuals: how it was estimated, and AEMO's quality
+#'       score from 0 to 1.}
+#'     \item{version_datetime}{Forecasts: when it was made.}
+#'     \item{powermean, powerpoe50}{Forecasts: mean and median, in MW.}
+#'     \item{powerpoelow, powerpoehigh}{Forecasts: the levels with a 90% and
+#'       a 10% chance of being exceeded, in MW.}
+#'   }
+#'
+#' @source AEMO, `ROOFTOP_PV_ACTUAL` and `ROOFTOP_PV_FORECAST` tables, from
+#'   <https://nemweb.com.au>.
+#'
+#' @family demand
 #' @export
 #' @examples
 #' \donttest{
 #' op <- options(aemo.cache_dir = tempdir())
 #' try({
 #'   now <- Sys.time()
-#'   r <- aemo_rooftop_pv("NSW1",
-#'                         start = now - 3600, end = now)
-#'   head(r)
+#'   aemo_rooftop_pv("NSW1", now - 6 * 3600, now)
 #' })
 #' options(op)
 #' }
 aemo_rooftop_pv <- function(region, start, end,
-                             type = c("actual", "forecast")) {
+                            type = c("actual", "forecast"),
+                            estimates = c("best", "all")) {
   region <- aemo_validate_region(region)
   type <- match.arg(type)
-  start <- aemo_parse_time(start)
-  end <- aemo_parse_time(end)
-  stopifnot(end >= start)
+  estimates <- match.arg(estimates)
+  when <- aemo_validate_period(start, end)
 
-  sub <- if (type == "actual") "ACTUAL" else "FORECAST"
-  df <- aemo_fetch_report_range(
-    current_dir = paste0("/Reports/Current/ROOFTOP_PV/", sub, "/"),
-    archive_dir = paste0("/Reports/Archive/ROOFTOP_PV/", sub, "/"),
-    pattern = "ROOFTOP_PV",
-    start = start, end = end
-  )
-  df <- aemo_coerce_types(df)
-  # Rooftop PV uses INTERVAL_DATETIME rather than SETTLEMENTDATE.
-  if (!"settlementdate" %in% names(df) &&
-      "interval_datetime" %in% names(df)) {
-    df$settlementdate <- df$interval_datetime
+  df <- aemo_fetch(paste0("rooftop_", type), when$start, when$end)
+  df <- aemo_keep(df, "regionid", region)
+  df$settlementdate <- df$interval_datetime
+  if (type == "actual") {
+    df <- aemo_dedupe(df, c("settlementdate", "regionid", "type"))
+    if (estimates == "best") df <- aemo_best_rooftop(df)
+    df <- aemo_columns(df, c("settlementdate", "regionid", "power", "type", "qi"))
+    df <- aemo_arrange(df, c("settlementdate", "regionid"))
+  } else {
+    df <- aemo_dedupe(df, c("version_datetime", "settlementdate", "regionid"))
+    df <- aemo_columns(df, c("version_datetime", "settlementdate", "regionid",
+                             "powermean", "powerpoe50", "powerpoelow",
+                             "powerpoehigh"))
+    df <- aemo_arrange(df, c("version_datetime", "settlementdate", "regionid"))
   }
-  df <- aemo_apply_filters(df, start = start, end = end, region = region)
+  new_aemo_tbl(df, title = paste0("Rooftop solar ", type, "s, ",
+                                  paste(region, collapse = ", ")))
+}
 
-  new_aemo_tbl(df,
-               source = "https://nemweb.com.au",
-               title = paste0("AEMO rooftop PV ", type, " ",
-                              paste(region, collapse = "+")))
+#' @noRd
+aemo_best_rooftop <- function(df) {
+  files <- attr(df, "aemo_files")
+  df <- df[!is.na(df$power), , drop = FALSE]
+  rank <- match(df$type, c("DAILY", "MEASUREMENT", "SATELLITE"), nomatch = 4L)
+  df <- df[order(rank), , drop = FALSE]
+  df <- df[!duplicated(paste(as.numeric(df$settlementdate), df$regionid)), ,
+           drop = FALSE]
+  attr(df, "aemo_files") <- files
+  df
 }

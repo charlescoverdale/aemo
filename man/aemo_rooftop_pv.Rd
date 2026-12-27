@@ -2,52 +2,77 @@
 % Please edit documentation in R/rooftop_pv.R
 \name{aemo_rooftop_pv}
 \alias{aemo_rooftop_pv}
-\title{Rooftop PV actuals and forecasts}
+\title{Rooftop solar output}
+\source{
+AEMO, \code{ROOFTOP_PV_ACTUAL} and \code{ROOFTOP_PV_FORECAST} tables, from
+\url{https://nemweb.com.au}.
+}
 \usage{
-aemo_rooftop_pv(region, start, end, type = c("actual", "forecast"))
+aemo_rooftop_pv(
+  region,
+  start,
+  end,
+  type = c("actual", "forecast"),
+  estimates = c("best", "all")
+)
 }
 \arguments{
-\item{region}{NEM region code.}
+\item{region}{One or more of \code{"NSW1"}, \code{"QLD1"}, \code{"SA1"}, \code{"TAS1"} and
+\code{"VIC1"}. \code{NULL} gives all five.}
 
-\item{start, end}{Window.}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{type}{One of \code{"actual"} (default) or \code{"forecast"}.}
+\item{type}{\code{"actual"} (default) or \code{"forecast"}.}
+
+\item{estimates}{For actuals: \code{"best"} (default) or \code{"all"}.}
 }
 \value{
-An \code{aemo_tbl}.
+An \code{aemo_tbl} data frame.
+\describe{
+\item{settlementdate}{End of the half-hour, in market time.}
+\item{regionid}{Region.}
+\item{power}{Actuals: estimated output in MW.}
+\item{type, qi}{Actuals: how it was estimated, and AEMO's quality
+score from 0 to 1.}
+\item{version_datetime}{Forecasts: when it was made.}
+\item{powermean, powerpoe50}{Forecasts: mean and median, in MW.}
+\item{powerpoelow, powerpoehigh}{Forecasts: the levels with a 90\% and
+a 10\% chance of being exceeded, in MW.}
+}
 }
 \description{
-Returns AEMO's region-level estimate of rooftop PV generation,
-either actuals or forecasts. Published at 30-minute resolution.
+AEMO's half-hourly estimates of rooftop solar generation in each NEM
+region, or its forecasts.
 }
-\details{
-The "actual" figure is an AEMO estimate derived from the APVI
-sampling model and weather data, not metered SCADA output. It
-is the best available public measure of aggregate rooftop PV
-generation but is subject to revision.
+\section{Actuals}{
+
+Rooftop solar is not metered centrally, so AEMO estimates it, up to three
+ways for the same half-hour. One row is returned for each half-hour and
+region, from the best estimate there is: \code{DAILY} (made the next day), then
+\code{MEASUREMENT} (from sample systems), then \code{SATELLITE}. The \code{type} column
+says which. Set \code{estimates = "all"} for every row.
 }
+
+\section{Forecasts}{
+
+With \code{type = "forecast"}, \code{start} and \code{end} pick when a forecast was
+\strong{made}. AEMO makes one every half-hour, reaching about eight days ahead,
+so an hour of forecasts already holds many rows.
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  r <- aemo_rooftop_pv("NSW1",
-                        start = now - 3600, end = now)
-  head(r)
+  aemo_rooftop_pv("NSW1", now - 6 * 3600, now)
 })
 options(op)
 }
 }
 \seealso{
-Other dispatch:
-\code{\link[=aemo_bids]{aemo_bids()}},
-\code{\link[=aemo_constraints]{aemo_constraints()}},
-\code{\link[=aemo_dispatch_units]{aemo_dispatch_units()}},
-\code{\link[=aemo_fcas_enablement]{aemo_fcas_enablement()}},
-\code{\link[=aemo_gencon]{aemo_gencon()}},
-\code{\link[=aemo_interconnector]{aemo_interconnector()}},
-\code{\link[=aemo_market_notices]{aemo_market_notices()}},
-\code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
+Other demand:
+\code{\link[=aemo_demand]{aemo_demand()}}
 }
-\concept{dispatch}
+\concept{demand}

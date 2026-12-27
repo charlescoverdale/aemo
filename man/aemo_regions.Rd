@@ -2,23 +2,41 @@
 % Please edit documentation in R/reference.R
 \name{aemo_regions}
 \alias{aemo_regions}
-\title{NEM regions}
+\title{Regions of the National Electricity Market}
+\source{
+AEMO, \code{REGION} table, from \url{https://nemweb.com.au}. Dates:
+Australian Energy Regulator (2008), \emph{State of the energy market 2008},
+chapter 2; AEMO (2024), \emph{Interconnector Capabilities}.
+}
 \usage{
 aemo_regions()
 }
 \value{
-An \code{aemo_tbl} with columns \code{region}, \code{name}, \code{state},
-\code{wall_timezone}, \code{market_timezone}, \code{commenced}.
+An \code{aemo_tbl} data frame with one row per region:
+\describe{
+\item{region}{Region code, the \code{regionid} of every other table.}
+\item{name, state}{State. The New South Wales region includes the
+Australian Capital Territory.}
+\item{wall_timezone}{Time zone people in the region live by.}
+\item{market_timezone}{Time zone of the market.}
+\item{commenced}{Date the region joined the market.}
+}
+A sixth region, Snowy (\code{SNOWY1}), was abolished on 1 July 2008.
 }
 \description{
-Returns a static table of the five NEM regions with metadata.
-The \code{market_timezone} column is the AEMO market clock (AEST,
-UTC+10, no DST, year-round) that applies to every timestamp
-in NEMweb files; \code{wall_timezone} is the local civil time zone
-consumers experience (observes DST in NSW/VIC/TAS/SA).
+The five regions, with their time zones.
+}
+\details{
+Every time in AEMO's files, and in this package, is market time: Australian
+Eastern Standard Time (UTC+10) all year, with no daylight saving. Use
+\code{wall_timezone} to turn it into the time on local clocks.
 }
 \examples{
 aemo_regions()
+
+# The summer evening peak in Melbourne, in local time
+peak <- as.POSIXct("2026-01-27 17:30", tz = "Australia/Brisbane")
+format(peak, tz = "Australia/Melbourne")
 }
 \seealso{
 Other reference:

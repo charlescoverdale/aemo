@@ -1,52 +1,63 @@
 # aemo_tbl S3 class
 
 #' @noRd
-new_aemo_tbl <- function(df, source = NULL,
-                          licence = "AEMO Copyright Permissions Notice",
-                          retrieved = Sys.time(), title = NULL) {
-  stopifnot(is.data.frame(df))
-  attr(df, "aemo_source") <- source
+new_aemo_tbl <- function(df, title, source = NULL, licence = AEMO_LICENCE,
+                         retrieved = Sys.time()) {
+  files <- attr(df, "aemo_files")
+  if (length(files) == 0L) files <- NULL
+  attr(df, "aemo_source") <- source %||% files %||% aemo_base_url()
+  attr(df, "aemo_files") <- NULL
   attr(df, "aemo_licence") <- licence
   attr(df, "aemo_retrieved") <- retrieved
   attr(df, "aemo_title") <- title
-  class(df) <- c("aemo_tbl", class(df))
+  rownames(df) <- NULL
+  class(df) <- c("aemo_tbl", setdiff(class(df), "aemo_tbl"))
   df
 }
 
 #' Print an aemo_tbl
 #'
+#' Shows what the data are, where they came from and the first rows. The full
+#' list of files read is in `attr(x, "aemo_source")`.
+#'
 #' @param x An `aemo_tbl`.
-#' @param ... Passed to the next print method.
-#' @return Invisibly returns `x`.
+#' @param n Number of rows to show.
+#' @param ... Passed to the data frame print method.
+#' @return `x`, invisibly.
 #' @export
 #' @examples
-#' x <- data.frame(settlementdate = Sys.time(), region = "NSW1", rrp = 80)
-#' x <- structure(x, aemo_title = "Demo", aemo_source = "https://nemweb.com.au",
-#'                aemo_licence = "AEMO Copyright Permissions Notice",
-#'                aemo_retrieved = Sys.time(),
-#'                class = c("aemo_tbl", "data.frame"))
-#' print(x)
-print.aemo_tbl <- function(x, ...) {
-  title <- attr(x, "aemo_title") %||% "AEMO data"
+#' aemo_regions()
+print.aemo_tbl <- function(x, n = 10L, ...) {
   source <- attr(x, "aemo_source") %||% "https://nemweb.com.au"
-  licence <- attr(x, "aemo_licence") %||% "AEMO Copyright Permissions Notice"
   retrieved <- attr(x, "aemo_retrieved")
-  retrieved_str <- if (!is.null(retrieved)) {
-    format(retrieved, "%Y-%m-%d %H:%M %Z")
-  } else {
-    "-"
+  cat("# ", attr(x, "aemo_title") %||% "AEMO data", "\n", sep = "")
+  cat("# Source:  ", source[1L], "\n", sep = "")
+  if (length(source) > 1L) {
+    cat("#          and ", length(source) - 1L, " more file",
+        if (length(source) > 2L) "s", "\n", sep = "")
   }
-
-  cat("# aemo_tbl: ", title, "\n", sep = "")
-  cat("# Source:   ", source, "\n", sep = "")
-  cat("# Licence:  ", licence, "\n", sep = "")
-  cat("# Retrieved:", retrieved_str, "\n")
-  cat("# Rows: ", formatC(nrow(x), big.mark = ",", format = "d"),
-      "  Cols: ", ncol(x), "\n", sep = "")
-  cat("\n")
-
+  cat("# Licence: ", attr(x, "aemo_licence") %||% AEMO_LICENCE, "\n", sep = "")
+  if (!is.null(retrieved)) {
+    cat("# Read:    ", format(retrieved, "%Y-%m-%d %H:%M %Z"), "\n", sep = "")
+  }
+  cat("# ", format(nrow(x), big.mark = ","), " rows, ", ncol(x), " columns\n\n",
+      sep = "")
   y <- x
   class(y) <- setdiff(class(y), "aemo_tbl")
-  print(y, ...)
+  print(utils::head(y, n), ...)
+  if (nrow(y) > n) {
+    cat("# ... ", format(nrow(y) - n, big.mark = ","), " more rows\n", sep = "")
+  }
   invisible(x)
+}
+
+#' @export
+`[.aemo_tbl` <- function(x, ...) {
+  out <- NextMethod()
+  if (is.data.frame(out)) {
+    for (a in c("aemo_source", "aemo_licence", "aemo_retrieved", "aemo_title")) {
+      attr(out, a) <- attr(x, a)
+    }
+  }
+  out
 }

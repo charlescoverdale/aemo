@@ -2,47 +2,53 @@
 % Please edit documentation in R/loss_factors.R
 \name{aemo_dlf}
 \alias{aemo_dlf}
-\title{Distribution Loss Factors (DLF) by connection point}
+\title{Distribution loss factors of units}
 \source{
-AEMO MMSDM archive, LOSSFACTORMODEL table.
-AEMO Copyright Permissions Notice.
+AEMO, \code{DUDETAILSUMMARY} table, from \url{https://nemweb.com.au}.
 }
 \usage{
-aemo_dlf(year = NULL, connection_point_id = NULL)
+aemo_dlf(year = NULL, connection_point_id = NULL, duid = NULL)
 }
 \arguments{
-\item{year}{Financial year(s) as \code{"YYYY-YY"}. \code{NULL} returns
-all available years.}
+\item{year}{Financial years, such as \code{"2025-26"}. The default is the
+current one.}
 
-\item{connection_point_id}{Optional character vector of
-connection point IDs.}
+\item{connection_point_id}{Connection points, such as \code{"SMTL3H"}. The
+default is all.}
+
+\item{duid}{Units. The default is all.}
 }
 \value{
-An \code{aemo_tbl} with at minimum \code{financial_year},
-\code{connectionpointid}, and \code{dlf}.
+An \code{aemo_tbl} data frame with one row per unit, or more if its
+factor changed during the year: \code{financial_year}, \code{connectionpointid},
+\code{duid}, \code{regionid}, \code{dlf} and \code{effectivedate}.
 }
 \description{
-Returns the Distribution Loss Factor for NEM connection
-points from the MMSDM \code{LOSSFACTORMODEL} table. DLFs measure
-the average energy loss on the distribution network between
-a connection point and the transmission network boundary; a
-DLF of 1.02 means the generator must produce 2\% more energy
-than it delivers to the transmission system.
+The distribution loss factor (DLF) of each generating unit and scheduled
+load. It is 1 for a unit on the transmission network. For one inside a
+distribution network, AEMO multiplies its metered energy by the factor
+before working out payment, so a generator with a DLF of 1.02 is credited
+with 2 per cent more energy than it metered, and one with 0.95 with 5 per
+cent less.
 }
 \details{
-DLFs are published annually by AEMO (NER 3.6.3) and combined
-with MLFs in settlement to give the total loss factor (TLF =
-MLF x DLF) used in energy payments.
+Factors for ordinary customers are not on NEMweb. AEMO publishes them each
+year as a document on its website.
 }
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  dlf <- aemo_dlf(year = "2024-25")
-  head(dlf)
+  d <- aemo_dlf("2025-26")
+  # Units that are credited with much less than they generate
+  d[d$dlf < 0.95, ]
 })
 options(op)
 }
+}
+\references{
+AEMO (2012). \emph{Treatment of Loss Factors in the National Electricity
+Market}. Sections 6.1 and 9.
 }
 \seealso{
 Other reference:

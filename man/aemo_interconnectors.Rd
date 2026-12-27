@@ -2,19 +2,33 @@
 % Please edit documentation in R/reference.R
 \name{aemo_interconnectors}
 \alias{aemo_interconnectors}
-\title{NEM interconnectors}
+\title{Interconnectors between regions}
+\source{
+AEMO, \code{INTERCONNECTOR} and \code{DISPATCHINTERCONNECTORRES} tables, from
+\url{https://nemweb.com.au}, and AEMO (2024), \emph{Interconnector Capabilities}.
+}
 \usage{
 aemo_interconnectors()
 }
 \value{
-An \code{aemo_tbl} with columns \code{interconnector_id},
-\code{from_region}, \code{to_region}, \code{name}, \code{energised}.
+An \code{aemo_tbl} data frame with one row per interconnector:
+\describe{
+\item{interconnector_id}{AEMO's code, the \code{interconnectorid} of
+\code{\link[=aemo_interconnector]{aemo_interconnector()}}.}
+\item{from_region, to_region}{A positive flow runs from the first to the
+second.}
+\item{name}{The name in common use.}
+\item{commissioned}{Year it was commissioned. \code{NA} for Victoria to New
+South Wales, which grew with the Snowy scheme. For Project
+EnergyConnect it is the year AEMO began to dispatch it.}
+}
+Two more codes, \code{SNOWY1} and \code{V-SN}, are in data from before 1 July 2008,
+when the Snowy region was abolished. \code{NSW1-SA1} is in data from 1 October
+2026.
 }
 \description{
-Returns a static table of the seven NEM interconnectors. The
-seventh entry is Project EnergyConnect (PEC), whose Stage 1
-was energised on 30 April 2025 with full ~800 MW capability
-expected mid-2026.
+The seven interconnectors in AEMO's dispatch, and which way a positive flow
+runs.
 }
 \examples{
 aemo_interconnectors()

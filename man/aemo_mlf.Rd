@@ -2,64 +2,70 @@
 % Please edit documentation in R/loss_factors.R
 \name{aemo_mlf}
 \alias{aemo_mlf}
-\title{Marginal Loss Factors (MLF) by DUID and financial year}
+\title{Marginal loss factors}
 \source{
-AEMO MMSDM archive, TRANSMISSIONLOSSFACTOR table.
-AEMO Copyright Permissions Notice.
+AEMO, daily marginal loss factor reports (from 2020-21), and the
+\code{TRANSMISSIONLOSSFACTOR} and \code{DUDETAILSUMMARY} tables, from
+\url{https://nemweb.com.au}.
 }
 \usage{
 aemo_mlf(year = NULL, duid = NULL)
 }
 \arguments{
-\item{year}{Financial year(s) as \code{"YYYY-YY"} strings (e.g.
-\code{"2025-26"}). \code{NULL} (the default) returns the current
-financial year. Multiple years accepted; each needs up to 13
-small downloads.}
+\item{year}{Financial years, such as \code{"2025-26"}. The default is the
+current one.}
 
-\item{duid}{Optional character vector of DUIDs to filter on.
-MMSDM publishes MLFs by connection point, so DUIDs are mapped
-to connection points through the unit registry (\code{\link[=aemo_units]{aemo_units()}}),
-which adds a \code{duid} column. \code{NULL} returns every connection
+\item{duid}{Units, such as \code{"ARWF1"}. The default is every connection
 point.}
 }
 \value{
-An \code{aemo_tbl} with one row per connection point and
-effective date: \code{financial_year}, \code{connectionpointid},
-\code{regionid}, \code{mlf}, \code{effectivedate}, \code{versionno},
-\code{secondary_tlf} and \code{lastchanged}, plus \code{duid} when \code{duid} is
-given. A factor revised during the year appears once per
-effective date.
+An \code{aemo_tbl} data frame:
+\describe{
+\item{financial_year}{Year asked for, 1 July to 30 June.}
+\item{connectionpointid}{Connection point.}
+\item{duid}{Unit at that point, if it has one.}
+\item{regionid}{Region.}
+\item{mlf}{Marginal loss factor. For a unit that both uses and generates
+power and has two factors, the one for when it uses power.}
+\item{secondary_mlf}{The factor for when such a unit generates. Missing
+if \code{mlf} applies to both. Mostly batteries.}
+\item{effectivedate}{Date it took effect.}
+}
 }
 \description{
-Returns the Marginal Loss Factor applicable to each DUID for
-the requested financial year(s). MLFs measure the incremental
-network loss at a connection point relative to the Regional
-Reference Node (RRN); a DUID with MLF = 0.97 receives 97\% of
-the regional RRP per MWh generated.
+The marginal loss factor (MLF) of each point where a generator, load or
+distribution network joins the transmission network. AEMO multiplies the
+regional price by it, so a unit with an MLF of 0.97 is paid 97 per cent of
+the price.
 }
 \details{
-MLFs are published annually by AEMO under NER 3.6.2 and are
-used in settlement calculations and in PPA revenue
-reconstruction. Each year's determination is read from the
-\code{TRANSMISSIONLOSSFACTOR} table of the June MMSDM archive that
-precedes it, together with the revisions in the monthly archives
-after it. There is no bundled fallback: if MMSDM cannot be reached
-the function errors rather than return unsourced values.
+AEMO sets a factor for each point every year, from 1 July. New points and
+corrections come during the year, so a point can have more than one row for
+a year: use the last \code{effectivedate} on or before the day you need. The
+first row for a point can have a date before the year began, if its factor
+did not change on 1 July.
+
+With \code{duid}, factors come from AEMO's register of units, which goes back to
+1998-99. Without it you get every connection point, including those of
+distribution networks, from 2015-16. For 2015-16 to 2019-20 the list is made
+from the changes AEMO published each month from June 2015, so a point whose
+factor has not changed since then is missing.
 }
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  mlf <- aemo_mlf(year = "2024-25")
-  head(mlf)
+  # Ararat Wind Farm over the years
+  aemo_mlf(c("2017-18", "2019-20", "2025-26"), duid = "ARWF1")
 })
 options(op)
 }
 }
+\references{
+AEMO (2012). \emph{Treatment of Loss Factors in the National Electricity
+Market}. Sections 6.1 and 9.
+}
 \seealso{
-\code{\link[=aemo_units]{aemo_units()}} for the DUID registry,
-\code{\link[=aemo_price]{aemo_price()}} for regional RRPs.
-
 Other reference:
 \code{\link[=aemo_dlf]{aemo_dlf()}},
 \code{\link[=aemo_interconnectors]{aemo_interconnectors()}},

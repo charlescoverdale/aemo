@@ -3,44 +3,57 @@
 \name{aemo_fcas}
 \alias{aemo_fcas}
 \title{Frequency control ancillary services (FCAS) prices}
+\source{
+AEMO, \code{DISPATCHPRICE} table, from \url{https://nemweb.com.au}.
+}
 \usage{
 aemo_fcas(region, start, end, service = NULL, intervention = FALSE)
 }
 \arguments{
-\item{region}{NEM region code.}
+\item{region}{One or more of \code{"NSW1"}, \code{"QLD1"}, \code{"SA1"}, \code{"TAS1"} and
+\code{"VIC1"}. \code{NULL} gives all five.}
 
-\item{start, end}{Window (inclusive).}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{service}{Optional character vector of service names
-(e.g. \code{"RAISE6SEC"}, \code{"LOWER60SEC"}, \code{"RAISE1SEC"}).}
+\item{service}{Optional. One or more of \code{"RAISE1SEC"}, \code{"RAISE6SEC"},
+\code{"RAISE60SEC"}, \code{"RAISE5MIN"}, \code{"RAISEREG"}, \code{"LOWER1SEC"},
+\code{"LOWER6SEC"}, \code{"LOWER60SEC"}, \code{"LOWER5MIN"} and \code{"LOWERREG"}. The
+default is all ten.}
 
-\item{intervention}{Logical. See \code{\link[=aemo_price]{aemo_price()}}.}
+\item{intervention}{Logical. When AEMO intervenes in the market it runs
+dispatch twice: a pricing run, which sets the price, and a physical run,
+which sets what units are told to do. \code{FALSE} (default) returns the
+pricing run. \code{TRUE} returns both, told apart by the \code{intervention} column
+(0 for pricing, 1 for physical). It applies to five-minute prices only.}
 }
 \value{
-An \code{aemo_tbl} with one row per interval and columns
-for each requested FCAS RRP (AUD/MW).
+An \code{aemo_tbl} data frame with \code{settlementdate}, \code{regionid}, one
+column per service (for example \code{raise6secrrp}, in AUD per MW per hour)
+and \code{intervention}.
 }
 \description{
-Returns regional FCAS market prices across the eight
-contingency services plus the two regulation services. Ten
-services are live in the NEM since R1/L1 Very Fast commenced
-on 9 October 2023.
+Prices for the services that keep the power system at 50 hertz: raise and
+lower, each at 1 second, 6 seconds, 60 seconds and 5 minutes, plus
+regulation. It is a shortcut for \code{aemo_price(market = "fcas")}.
 }
 \details{
-Thin wrapper over \code{aemo_price(..., market = "fcas")}.
+The one-second (very fast) services started on 9 October 2023, so their
+prices are \code{NA} before then.
 }
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  f <- aemo_fcas("NSW1", now - 3600, now)
-  head(f)
+  aemo_fcas("NSW1", now - 3600, now, service = "RAISEREG")
 })
 options(op)
 }
 }
 \seealso{
+\code{\link[=aemo_fcas_enablement]{aemo_fcas_enablement()}} for the amounts each unit provided.
+
 Other price:
 \code{\link[=aemo_price]{aemo_price()}}
 }

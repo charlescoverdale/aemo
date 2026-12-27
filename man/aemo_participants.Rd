@@ -2,44 +2,38 @@
 % Please edit documentation in R/reference.R
 \name{aemo_participants}
 \alias{aemo_participants}
-\title{NEM market participants and their registered DUIDs}
+\title{Companies and the units they are registered for}
 \source{
-AEMO NEMweb MMSDM archive, PARTICIPANT and
-DUDETAILSUMMARY tables. AEMO Copyright Permissions Notice.
+AEMO, \code{PARTICIPANT} table and those in \code{\link[=aemo_units]{aemo_units()}}, from
+\url{https://nemweb.com.au}.
 }
 \usage{
-aemo_participants()
+aemo_participants(as_of = NULL)
+}
+\arguments{
+\item{as_of}{A date. The default is today.}
 }
 \value{
-An \code{aemo_tbl} with columns \code{participantid},
-\code{participantclassid} (e.g. \code{GENERATOR}, \code{LOAD}, \code{TRADER}),
-\code{name} (company name), \code{duid}, \code{stationid}, \code{regionid},
-\code{dispatchtype}, \code{schedule_type}. Rows are one per
-participant-DUID combination. If MMSDM is unreachable,
-returns an empty table with a warning.
+An \code{aemo_tbl} data frame with one row per unit, sorted by company:
+\code{participantid}, \code{name}, \code{participantclassid}, \code{duid}, \code{stationname},
+\code{stationid}, \code{regionid}, \code{dispatchtype}, \code{schedule_type} and
+\code{registeredcapacity}. A company is often a subsidiary, so one corporate
+group can have several names.
 }
 \description{
-Returns a mapping of NEM market participants (companies) to
-their registered Dispatchable Unit Identifiers (DUIDs), joined
-from the MMSDM \code{PARTICIPANT} and \code{DUDETAILSUMMARY} tables.
-Use this for corporate ownership analysis: rolling up generator
-output or bids from DUID-level data to the company level.
+Companies and the units they are registered for
 }
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  pt <- aemo_participants()
-  # DUIDs owned by AGL
-  pt[grepl("AGL", pt$name, ignore.case = TRUE), ]
+  p <- aemo_participants()
+  p[grepl("AGL", p$name), c("name", "duid", "stationname")]
 })
 options(op)
 }
 }
 \seealso{
-\code{\link[=aemo_units]{aemo_units()}} for DUID-level registry without
-participant mapping.
-
 Other reference:
 \code{\link[=aemo_dlf]{aemo_dlf()}},
 \code{\link[=aemo_interconnectors]{aemo_interconnectors()}},

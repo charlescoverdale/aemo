@@ -6,35 +6,51 @@
 \alias{aemo-package}
 \title{aemo: Australian Energy Market Operator Data}
 \description{
-Tidy R access to AEMO's public data: wholesale electricity
-prices, demand, dispatch, interconnector flows, rooftop PV,
-bids, predispatch and PASA forecasts, FCAS markets, and gas
-markets across the NEM.
+Reads the public files of the Australian Energy Market Operator (AEMO) on
+the National Electricity Market (NEM) and the east coast gas markets into
+data frames.
 }
-\section{Main function families}{
+\section{Functions}{
 
 \itemize{
-\item \code{\link[=aemo_price]{aemo_price()}}, \code{\link[=aemo_demand]{aemo_demand()}}: workhorse price and demand.
-\item \code{\link[=aemo_dispatch_units]{aemo_dispatch_units()}}, \code{\link[=aemo_interconnector]{aemo_interconnector()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}}: dispatch and flow.
-\item \code{\link[=aemo_bids]{aemo_bids()}}, \code{\link[=aemo_predispatch]{aemo_predispatch()}}, \code{\link[=aemo_pasa]{aemo_pasa()}}: bids
-and forecasts.
-\item \code{\link[=aemo_fcas]{aemo_fcas()}}, \code{\link[=aemo_gas]{aemo_gas()}}: ancillary services and gas.
-\item \code{\link[=aemo_units]{aemo_units()}}, \code{\link[=aemo_regions]{aemo_regions()}}, \code{\link[=aemo_interconnectors]{aemo_interconnectors()}}:
-reference data.
-\item \code{\link[=aemo_nemweb_ls]{aemo_nemweb_ls()}}, \code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}}: low-level
-escape hatches for arbitrary NEMweb paths.
-\item \code{\link[=aemo_cache_info]{aemo_cache_info()}}, \code{\link[=aemo_clear_cache]{aemo_clear_cache()}}, \code{\link[=aemo_throttle]{aemo_throttle()}}:
-configuration.
+\item Prices and demand: \code{\link[=aemo_price]{aemo_price()}}, \code{\link[=aemo_fcas]{aemo_fcas()}}, \code{\link[=aemo_demand]{aemo_demand()}},
+\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}}.
+\item Dispatch: \code{\link[=aemo_dispatch_units]{aemo_dispatch_units()}}, \code{\link[=aemo_interconnector]{aemo_interconnector()}},
+\code{\link[=aemo_constraints]{aemo_constraints()}}.
+\item Bids and forecasts: \code{\link[=aemo_bids]{aemo_bids()}}, \code{\link[=aemo_predispatch]{aemo_predispatch()}}, \code{\link[=aemo_pasa]{aemo_pasa()}}.
+\item Reference: \code{\link[=aemo_units]{aemo_units()}}, \code{\link[=aemo_participants]{aemo_participants()}}, \code{\link[=aemo_regions]{aemo_regions()}},
+\code{\link[=aemo_interconnectors]{aemo_interconnectors()}}, \code{\link[=aemo_mlf]{aemo_mlf()}}, \code{\link[=aemo_dlf]{aemo_dlf()}},
+\code{\link[=aemo_price_caps]{aemo_price_caps()}}.
+\item Settlement, outages and notices: \code{\link[=aemo_settlement]{aemo_settlement()}}, \code{\link[=aemo_outages]{aemo_outages()}},
+\code{\link[=aemo_market_notices]{aemo_market_notices()}}.
+\item Gas: \code{\link[=aemo_gas]{aemo_gas()}}.
+\item Any other file: \code{\link[=aemo_nemweb_ls]{aemo_nemweb_ls()}}, \code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}},
+\code{\link[=aemo_read_nemweb]{aemo_read_nemweb()}}.
+\item Settings: \code{\link[=aemo_cache_info]{aemo_cache_info()}}, \code{\link[=aemo_clear_cache]{aemo_clear_cache()}}, \code{\link[=aemo_throttle]{aemo_throttle()}}.
+}
+}
+
+\section{Times}{
+
+All times are market time: UTC+10 all year, with no daylight saving. An
+interval is named by the time it ends. See \code{vignette("timestamps")}.
+}
+
+\section{Options}{
+
+\itemize{
+\item \code{aemo.cache_dir}: folder for downloaded files.
+\item \code{aemo.max_download_mb}: the largest download a request may make without
+stopping to ask you to shorten it. The default is 500.
+\item \code{aemo.throttle_delay}: seconds between requests, set by \code{\link[=aemo_throttle]{aemo_throttle()}}.
 }
 }
 
 \section{Data source}{
 
-Data is published by AEMO via NEMweb
-\url{https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb} under the
-AEMO Copyright Permissions Notice
-\url{https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions}.
+AEMO publishes the files on NEMweb, \url{https://nemweb.com.au}, under its
+\href{https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions}{copyright permissions}.
+This package is not made or endorsed by AEMO.
 }
 
 \seealso{
@@ -47,11 +63,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com}
+\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID})
 
 Authors:
 \itemize{
-  \item Charles Coverdale \email{charlesfcoverdale@gmail.com}
+  \item Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID})
 }
 
 }

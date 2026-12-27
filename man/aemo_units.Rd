@@ -2,58 +2,81 @@
 % Please edit documentation in R/reference.R
 \name{aemo_units}
 \alias{aemo_units}
-\title{NEM generators (DUID registry)}
+\title{Generating units, batteries and loads}
 \source{
-AEMO NEMweb MMSDM archive, DUDETAILSUMMARY table,
-AEMO Copyright Permissions Notice.
+AEMO, \code{DUDETAILSUMMARY}, \code{DUDETAIL}, \code{DUALLOC}, \code{GENUNITS},
+\code{STATION} and \code{PARTICIPANT} tables, from \url{https://nemweb.com.au}.
 }
 \usage{
 aemo_units(as_of = NULL)
 }
 \arguments{
-\item{as_of}{Optional \code{Date} or \code{POSIXct}. Returns the DUID
-registry as it was on that date. \code{NULL} (default) returns
-the current registry.}
+\item{as_of}{A date. The default is today.}
 }
 \value{
-An \code{aemo_tbl} keyed by \code{duid}. Columns include (from
-DUDETAILSUMMARY): \code{duid}, \code{stationid}, \code{regionid},
-\code{dispatchtype} (GENERATOR / LOAD), \code{connectionpointid},
-\code{schedule_type} (SCHEDULED / SEMI-SCHEDULED /
-NON-SCHEDULED), \code{start_date}, \code{end_date}.
+An \code{aemo_tbl} data frame with one row per unit:
+\describe{
+\item{duid}{Dispatchable unit identifier.}
+\item{stationname, stationid}{Power station.}
+\item{regionid}{Region.}
+\item{participantid, participant}{Code and name of the company
+registered for the unit. It is often a subsidiary, so adding up by
+this name does not give totals by corporate group.}
+\item{dispatchtype}{\code{"GENERATOR"}, \code{"LOAD"} or \code{"BIDIRECTIONAL"}
+(batteries).}
+\item{dispatchsubtype}{\code{"WDR"} for wholesale demand response, which
+AEMO treats as a load. Otherwise missing.}
+\item{schedule_type}{\code{"SCHEDULED"}, \code{"SEMI-SCHEDULED"} (large wind and
+solar) or \code{"NON-SCHEDULED"}.}
+\item{energy_source}{Fuel or technology, as AEMO records it for its
+emissions factors. More than one is separated by a semicolon.
+Missing for most loads.}
+\item{registeredcapacity, maxcapacity}{MW.}
+\item{count_capacity}{Whether to count the row in a total. See below.}
+\item{connectionpointid}{Where the unit joins the network.}
+\item{transmissionlossfactor, distributionlossfactor}{See
+\code{\link[=aemo_mlf]{aemo_mlf()}}.}
+\item{start_date, end_date}{Dates of this record, not of the unit's
+life. \code{end_date} is \code{NA} when the record is still open.}
+}
 }
 \description{
-Downloads the \code{DUDETAILSUMMARY} table from the most recent
-MMSDM monthly archive and returns one row per registered DUID
-(Dispatchable Unit Identifier) with station, region, dispatch
-type, classification, and schedule type. Typical output is
-500+ DUIDs covering scheduled, semi-scheduled, and
-non-scheduled generators, bidirectional storage (BESS), and
-loads.
+The register of units: where each one is, who runs it, what it burns and how
+big it is.
 }
-\details{
-\strong{Effective-date filtering.} \code{DUDETAILSUMMARY} is
-effective-dated (\code{START_DATE}, \code{END_DATE} per row with
-multiple \code{VERSIONNO} vintages per DUID over time). The
-default (\code{as_of = NULL}) returns rows whose
-\verb{[START_DATE, END_DATE]} interval covers the date the MMSDM
-archive was published: i.e. the \emph{current} registry. Pass an
-\code{as_of} date to get the registry as it was on that date
-(essential for historical analysis: Liddell's four DUIDs
-were retired in April 2023; pre-2023 queries need them).
+\section{Dates}{
 
-This matches the as-of-join pattern documented in Gorman et
-al. (2018) \emph{NEMOSIS} (APSRC) for correct historical joins.
+AEMO starts a new record for a unit whenever a detail changes, such as its
+loss factor every 1 July. You get the record in force on \code{as_of}, so each
+unit has one row. Units that had closed by then are left out: to study
+Hazelwood, ask for a date before it closed.
+
+The register is in AEMO's monthly archive, which appears about a week after
+the month ends. Units registered since then are missing.
 }
+
+\section{Adding up capacity}{
+
+Not every row is a power station of its own. AEMO has 29 entries of 3,000 MW
+each for reserves it may contract (\code{RT_VIC1}, \code{DG_VIC1} and so on), and it
+lists the Snowy scheme's Murray and Tumut stations both whole and machine by
+machine. Before 2002 every Snowy station has the capacity of the whole
+scheme, and Basslink, Murraylink and Directlink were once listed as
+generators. \code{count_capacity} is \code{FALSE} for the entries to leave out, so add
+up only the rows where it is \code{TRUE}.
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Current DUID registry
   u <- aemo_units()
+  gen <- u[u$dispatchtype == "GENERATOR" & u$count_capacity, ]
+  tapply(gen$registeredcapacity, gen[c("energy_source", "regionid")], sum)
 
-  # DUIDs as they were on 1 March 2023 (pre-Liddell retirement)
-  u_2023 <- aemo_units(as_of = "2023-03-01")
+  # Before Liddell closed
+  old <- aemo_units("2022-01-01")
+  old[old$stationid == "LIDDELL", c("duid", "stationname", "maxcapacity")]
 })
 options(op)
 }

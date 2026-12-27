@@ -1,85 +1,73 @@
-# Reproducibility helper: aemo_snapshot()
+# Provenance of a table
 
-#' Snapshot provenance for an aemo_tbl
+#' Record where a table came from
 #'
-#' Returns a one-row-per-source provenance record for an
-#' `aemo_tbl`, suitable for inclusion in a paper appendix, a
-#' Zenodo deposit, or a CRAN-style data manifest. The snapshot
-#' captures:
+#' Gives one row per table with its title, source, size and a fingerprint of
+#' its contents, to keep with an analysis or put in an appendix. If you run the
+#' same request later and the fingerprint differs, AEMO's data have changed, or
+#' the rows or columns are in a different order.
 #'
-#' - `title`: the human-readable title of the table;
-#' - `source`: the NEMweb / MMSDM URL family the table was drawn
-#'   from;
-#' - `licence`: the AEMO Copyright Permissions Notice (always);
-#' - `retrieved`: the `POSIXct` timestamp at which the table was
-#'   constructed;
-#' - `rows`, `cols`: observed dimensions;
-#' - `sha256`: a SHA-256 digest of the table's printed body,
-#'   stable across R versions and platforms.
+#' The fingerprint is the SHA-256 hash of the column names and values. Numbers
+#' are written to 15 significant digits and times in UTC, so it does not depend
+#' on your time zone or version of R. Fingerprints from aemo 0.4.3 and earlier
+#' were made in another way and will not match.
 #'
-#' The `sha256` column is what makes the snapshot *pinnable*: if
-#' the same query returns a different hash, the underlying data
-#' has changed (or the row-order has, which is also worth
-#' knowing). Pair with a git commit of the analysis script to
-#' give a reader a closed reproducibility loop.
-#'
-#' @param x An `aemo_tbl` (or a list of them).
-#' @return A data frame with one row per table.
+#' @param x A data frame returned by an aemo function, or a list of them.
+#' @return A data frame with one row per table: `title`, `source` (the first
+#'   file read), `n_files`, `licence`, `retrieved` (when it was read;
+#'   missing for tables that come with the package), `rows`,
+#'   `cols` and `sha256`. The addresses of all the files are in
+#'   `attr(x, "aemo_source")`.
 #'
 #' @family reference
 #' @export
 #' @examples
-#' x <- structure(
-#'   data.frame(settlementdate = Sys.time(), region = "NSW1", rrp = 80),
-#'   aemo_title = "Demo",
-#'   aemo_source = "https://nemweb.com.au",
-#'   aemo_licence = "AEMO Copyright Permissions Notice",
-#'   aemo_retrieved = Sys.time(),
-#'   class = c("aemo_tbl", "data.frame")
-#' )
-#' aemo_snapshot(x)
+#' aemo_snapshot(list(aemo_regions(), aemo_price_caps()))
 aemo_snapshot <- function(x) {
-  if (inherits(x, "aemo_tbl") || is.data.frame(x)) {
-    x <- list(x)
+  if (is.data.frame(x)) x <- list(x)
+  if (!is.list(x) || length(x) == 0L ||
+        !all(vapply(x, is.data.frame, logical(1)))) {
+    cli::cli_abort("{.arg x} must be a data frame or a list of data frames.",
+                   class = "aemo_bad_argument", call = NULL)
   }
-  if (!is.list(x) || length(x) == 0L) {
-    cli::cli_abort("{.arg x} must be an {.cls aemo_tbl} or a non-empty list of them.")
-  }
-
-  rows <- lapply(x, aemo_snapshot_row)
-  out <- do.call(rbind, rows)
+  out <- do.call(rbind, lapply(unname(x), aemo_snapshot_row))
   rownames(out) <- NULL
   out
 }
 
 #' @noRd
 aemo_snapshot_row <- function(x) {
-  if (!is.data.frame(x)) {
-    cli::cli_abort("Each element must be a data frame.")
-  }
-  title <- attr(x, "aemo_title") %||% NA_character_
-  src   <- attr(x, "aemo_source") %||% NA_character_
-  lic   <- attr(x, "aemo_licence") %||% "AEMO Copyright Permissions Notice"
-  retr  <- attr(x, "aemo_retrieved") %||% as.POSIXct(NA)
-
-  # SHA-256 over a canonical serialisation: drop attributes + row names,
-  # coerce all columns to character, paste with a sentinel separator.
-  body <- x
-  attributes(body)[setdiff(names(attributes(body)),
-                            c("names", "row.names", "class"))] <- NULL
-  class(body) <- "data.frame"
-  rownames(body) <- NULL
-  flat <- do.call(paste, c(lapply(body, as.character), sep = "\x1f"))
-  digest <- as.character(openssl::sha256(charToRaw(paste(flat, collapse = "\n"))))
-
+  source <- attr(x, "aemo_source") %||% NA_character_
+  cols <- lapply(x, aemo_canonical)
+  body <- c(paste(names(x), collapse = "\x1f"),
+            if (nrow(x) > 0L) do.call(paste, c(unname(cols), sep = "\x1f")))
   data.frame(
-    title = title,
-    source = src,
-    licence = lic,
-    retrieved = retr,
+    title = attr(x, "aemo_title") %||% NA_character_,
+    source = source[1L],
+    n_files = sum(!is.na(source)),
+    licence = attr(x, "aemo_licence") %||% NA_character_,
+    retrieved = attr(x, "aemo_retrieved") %||% as.POSIXct(NA),
     rows = nrow(x),
     cols = ncol(x),
-    sha256 = digest,
+    sha256 = as.character(openssl::sha256(
+      charToRaw(enc2utf8(paste(body, collapse = "\n"))))),
     stringsAsFactors = FALSE
   )
+}
+
+#' Write a column the same way everywhere.
+#' @noRd
+aemo_canonical <- function(v) {
+  out <- if (inherits(v, "POSIXt")) {
+    format(as.POSIXct(v), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  } else if (inherits(v, "Date")) {
+    format(v, "%Y-%m-%d")
+  } else if (is.double(v)) {
+    sprintf("%.15g", v + 0)  # + 0 turns -0 into 0
+  } else {
+    enc2utf8(as.character(v))
+  }
+  # A missing value differs from the text "NA".
+  out[is.na(v)] <- "\x1a"
+  out
 }

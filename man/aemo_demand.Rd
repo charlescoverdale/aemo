@@ -4,64 +4,93 @@
 \alias{aemo_demand}
 \title{Regional electricity demand}
 \source{
-AEMO NEMweb, AEMO Copyright Permissions Notice.
+AEMO, \code{DISPATCHREGIONSUM} and \code{DEMANDOPERATIONALACTUAL} tables and
+operational demand reports, from \url{https://nemweb.com.au}. Definitions:
+AEMO (2024), \emph{Demand Terms in EMMS Data Model}.
 }
 \usage{
 aemo_demand(
   region,
   start,
   end,
-  measure = c("operational", "operational_less_snsg", "native"),
+  measure = c("total", "operational", "operational_less_snsg"),
   intervention = FALSE
 )
 }
 \arguments{
-\item{region}{NEM region code. Vector accepted.}
+\item{region}{One or more of \code{"NSW1"}, \code{"QLD1"}, \code{"SA1"}, \code{"TAS1"} and
+\code{"VIC1"}. \code{NULL} gives all five.}
 
-\item{start, end}{Window (inclusive), character or POSIXct.}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{measure}{One of \code{"operational"} (default),
-\code{"operational_less_snsg"}, or \code{"native"}.}
+\item{measure}{\code{"total"} (default), \code{"operational"} or
+\code{"operational_less_snsg"}. See \strong{Which measure}.}
 
-\item{intervention}{Logical. Default \code{FALSE} filters to market
-pricing runs.}
+\item{intervention}{Logical, for \code{measure = "total"} only. \code{TRUE} returns
+both the pricing run and the physical run when AEMO intervenes. See
+\code{\link[=aemo_price]{aemo_price()}}.}
 }
 \value{
-An \code{aemo_tbl} with columns \code{settlementdate},
-\code{regionid}, \code{demand_mw} (the requested measure), plus the
-underlying DISPATCHREGIONSUM columns used in the derivation.
+An \code{aemo_tbl} data frame sorted by time and region.
+\describe{
+\item{settlementdate}{End of the interval, in market time: every five
+minutes for \code{"total"}, every half-hour for the others.}
+\item{regionid}{Region.}
+\item{demand_mw}{The measure asked for, in MW.}
+}
+For \code{"total"}, the main columns of AEMO's \code{DISPATCHREGIONSUM} table
+follow: \code{demand_and_nonschedgen}, \code{initialsupply}, \code{clearedsupply},
+\code{availablegeneration}, \code{dispatchablegeneration}, \code{dispatchableload},
+\code{netinterchange} (exports are positive),
+\code{totalintermittentgeneration}, \code{semischedule_clearedmw}, \code{uigf} (the
+forecast of what semi-scheduled wind and solar could produce),
+\code{ss_solar_uigf}, \code{ss_wind_uigf}, \code{ss_solar_clearedmw},
+\code{ss_wind_clearedmw} and \code{intervention}. For the other two,
+\code{demand_adjustment} is AEMO's estimate of load shedding and reserves
+called on, and \code{wdr_estimate} its estimate of wholesale demand response.
+Neither is included in \code{demand_mw}.
 }
 \description{
-Returns 5-minute regional demand from \code{DISPATCHREGIONSUM}.
-Three demand measures are supported, aligned with AEMO's
-Demand Terms taxonomy:
+Demand in each NEM region, on the definition you choose.
 }
-\details{
-\itemize{
-\item \code{"operational"} (default): \code{TOTALDEMAND}, the grid-measured
-demand met by scheduled and semi-scheduled generation plus
-net interchange. This is the quantity AEMO dispatches.
-\item \code{"operational_less_snsg"}: \code{TOTALDEMAND} minus small
-non-scheduled generation (SS_SOLAR_UIGF + SS_WIND_UIGF
-where present).
-\item \code{"native"}: \code{TOTALDEMAND} plus estimated rooftop PV
-generation. Closest to end-use consumption. If the rooftop
-PV component is not available in DISPATCHREGIONSUM the
-function warns and returns \code{TOTALDEMAND}; users should join
-with \code{aemo_rooftop_pv()} for a full native-demand estimate.
+\section{Which measure}{
+
+AEMO defines several kinds of demand. All leave out rooftop solar, which
+lowers the demand the grid sees; add \code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}} to get closer to
+what people used.
+\describe{
+\item{\code{"total"} (default)}{\code{TOTALDEMAND} from each five-minute dispatch
+run: the demand to be met at the end of the interval by the region's
+scheduled and semi-scheduled generation and by imports, less scheduled
+loads. It is the demand that sets the price. It is a forecast for the
+next five minutes, not a meter reading.}
+\item{\code{"operational"}}{AEMO's operational demand: an average over each
+half-hour, as measured. It also counts large wind and solar farms that
+are not scheduled, and it leaves out scheduled loads and the charging
+of large batteries. AEMO's demand forecasts and records use it.}
+\item{\code{"operational_less_snsg"}}{Operational demand less significant
+non-scheduled generation. NEMweb keeps it for about 13 months.}
+}
+AEMO does not publish native demand on NEMweb, so it is not offered here.
+
+\code{"operational"} is available from August 2024, or for about 13 months if
+that is longer.
 }
 
-Timestamps are AEST (UTC+10, no DST).
-}
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
   d <- aemo_demand("VIC1", now - 3600, now)
-  head(d)
+  d[, c("settlementdate", "regionid", "demand_mw")]
 })
 options(op)
 }
+}
+\seealso{
+Other demand:
+\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}}
 }
 \concept{demand}

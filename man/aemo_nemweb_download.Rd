@@ -2,36 +2,38 @@
 % Please edit documentation in R/nemweb.R
 \name{aemo_nemweb_download}
 \alias{aemo_nemweb_download}
-\title{Download a NEMweb zipped CSV to the local cache}
+\title{Download a NEMweb file to the local cache}
 \usage{
 aemo_nemweb_download(url, cache = TRUE)
 }
 \arguments{
-\item{url}{A fully-qualified NEMweb URL (zipped CSV).}
+\item{url}{Full address of a file, for example from \code{\link[=aemo_nemweb_ls]{aemo_nemweb_ls()}}.}
 
-\item{cache}{Logical. Reuse cached file if present.}
+\item{cache}{Logical. Use the copy in the cache if there is one? \code{FALSE}
+downloads the file again.}
 }
 \value{
-Path to the cached file.
+Path to the file in the cache.
 }
 \description{
-Thin wrapper over the internal cache-aware downloader.
+Download a NEMweb file to the local cache
 }
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   files <- aemo_nemweb_ls("/Reports/Current/DispatchIS_Reports/")
-  if (nrow(files) > 0) {
-    f <- aemo_nemweb_download(files$url[1])
-    file.exists(f)
-  }
+  f <- aemo_nemweb_download(files$url[!files$is_dir][1])
+  file.exists(f)
 })
 options(op)
 }
 }
 \seealso{
+\code{\link[=aemo_read_nemweb]{aemo_read_nemweb()}} to read the tables in it.
+
 Other low-level:
-\code{\link[=aemo_nemweb_ls]{aemo_nemweb_ls()}}
+\code{\link[=aemo_nemweb_ls]{aemo_nemweb_ls()}},
+\code{\link[=aemo_read_nemweb]{aemo_read_nemweb()}}
 }
 \concept{low-level}

@@ -4,18 +4,16 @@ Version: 0.4.3.9000
 Authors@R:
     person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
       comment = c(ORCID = "0009-0005-0405-6153"))
-Description: Fetch Australian Energy Market Operator (AEMO)
-    public data from 'NEMweb'
-    <https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/market-data-nemweb>
-    and the Market Management System Data Model (MMSDM)
-    historical archive. Provides tidy access to 5-minute and 30-minute
-    wholesale electricity prices, regional demand, dispatch-unit
-    output, interconnector flows, rooftop photovoltaic generation,
-    generator bids, predispatch forecasts, frequency control
-    ancillary services markets, and gas market data across the
-    National Electricity Market (NEM) regions. Data is published
-    by AEMO under its Copyright Permissions Notice
-    <https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions>.
+Description: Reads the public files of the Australian Energy Market
+    Operator (AEMO) from 'NEMweb' <https://nemweb.com.au> into data
+    frames: wholesale electricity and ancillary service prices, demand,
+    generator output, interconnector flows, network constraints, rooftop
+    solar, bids, forecasts, settlement, outages, market notices and
+    reference tables for the National Electricity Market, and prices for
+    the east coast gas markets. Joins AEMO's recent files, daily archives
+    and monthly archives, keeps market time, and checks that the period
+    asked for is complete. Data are published by AEMO under its copyright
+    permissions.
 Depends: R (>= 4.1.0)
 License: MIT + file LICENSE
 Encoding: UTF-8
@@ -23,7 +21,7 @@ Language: en-US
 Roxygen: list(markdown = TRUE)
 Imports:
     cli (>= 3.6.0),
-    httr2 (>= 1.0.0),
+    httr2 (>= 1.2.2),
     openssl (>= 2.0.0),
     tools,
     utils

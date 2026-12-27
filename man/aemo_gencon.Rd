@@ -2,62 +2,65 @@
 % Please edit documentation in R/constraints.R
 \name{aemo_gencon}
 \alias{aemo_gencon}
-\title{Generic constraint equations and RHS terms (GENCONDATA)}
+\title{What a constraint means}
 \source{
-AEMO NEMweb MMSDM archive, GENCONDATA table.
-AEMO Copyright Permissions Notice.
+AEMO, \code{GENCONDATA} table, from the monthly archive at
+\url{https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/}.
 }
 \usage{
-aemo_gencon(constraint_id = NULL, type = NULL)
+aemo_gencon(constraint_id = NULL, type = NULL, months = 24)
 }
 \arguments{
-\item{constraint_id}{Optional character vector of constraint
-IDs to filter on. \code{NULL} returns all equations.}
+\item{constraint_id}{The result of \code{\link[=aemo_constraints]{aemo_constraints()}}, or a character
+vector of constraint names, or \code{NULL}.}
 
-\item{type}{Optional constraint type filter (e.g.
-\code{"LE"} for \code{<=}, \code{"GE"} for \code{>=}, \code{"EQ"} for \code{=}).
-\code{NULL} returns all types.}
+\item{type}{Optional. Keep only \code{"<="}, \code{">="} or \code{"="} constraints
+(\code{"LE"}, \code{"GE"} and \code{"EQ"} also work).}
+
+\item{months}{How many months to search back when names are given.}
 }
 \value{
-An \code{aemo_tbl} with columns including \code{genconid}
-(constraint ID), \code{constrainttype}, \code{description},
-\code{genericconstraintrhs} (default RHS value). Additional
-columns from GENCONDATA (effective dates, generic
-constraint equation weights) will be present when
-available.
+An \code{aemo_tbl} data frame. The main columns are \code{genconid} (the
+name), \code{effectivedate} and \code{versionno}, \code{constrainttype},
+\code{description}, \code{impact}, \code{limittype}, \code{reason}, \code{source},
+\code{constraintvalue} (the default right-hand side) and
+\code{genericconstraintweight} (how costly it is to break). AEMO's other
+columns follow.
 }
 \description{
-Downloads the \code{GENCONDATA} table from the most recent MMSDM
-monthly archive. \code{GENCONDATA} contains the equation
-definitions for every generic constraint active in the NEM:
-the constraint ID, the type (equality/inequality), a
-description of what the constraint models (thermal limit,
-voltage stability, system strength, etc.), and the default
-RHS value.
+Looks up AEMO's definition of a constraint: what it protects, the reason
+for it and its type.
 }
-\details{
-Pair this with \code{\link[=aemo_constraints]{aemo_constraints()}} to go from a binding
-dispatch interval to the underlying network equation. The
-workflow is: \code{aemo_constraints()} tells you \emph{which} constraint
-bound and \emph{how hard} (marginalvalue = shadow price);
-\code{aemo_gencon()} tells you \emph{what the constraint is} (which
-elements and why the RHS was set at that level).
+\section{Where definitions are kept}{
+
+AEMO's archive has one file of definitions a month, holding only those
+written or changed \strong{that month}. A constraint that has not changed since
+2019 is in a 2019 file.
+\itemize{
+\item Given the result of \code{\link[=aemo_constraints]{aemo_constraints()}}, this goes straight to the
+right months and returns the exact version that was in force.
+\item Given constraint names, it searches back from the newest month until each
+is found or \code{months} runs out, and returns the newest version.
+\item Given nothing, it returns everything in the newest month's file.
 }
+
+Definitions last changed before January 2015 are not available as separate
+files. A warning says which could not be found.
+}
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  # Find equations for the Heywood interconnector thermal limits
-  g <- aemo_gencon(constraint_id = c("V::S_NIL_TBSE", "V::S_NIL_FCSPS"))
-  head(g)
+  now <- Sys.time()
+  b <- aemo_constraints(now - 600, now)
+  top <- b[which.max(abs(b$marginalvalue)), ]
+  aemo_gencon(top)[, c("genconid", "description", "reason")]
 })
 options(op)
 }
 }
 \seealso{
-\code{\link[=aemo_constraints]{aemo_constraints()}} for the real-time binding
-constraint shadow prices.
-
 Other dispatch:
 \code{\link[=aemo_bids]{aemo_bids()}},
 \code{\link[=aemo_constraints]{aemo_constraints()}},
@@ -66,7 +69,6 @@ Other dispatch:
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
 \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

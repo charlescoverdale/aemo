@@ -1,43 +1,64 @@
-# Network outages (NETWORK_OUTAGEDETAIL)
+# Network outages
 
-#' Planned and forced network outages
+#' Planned outages on the transmission network
 #'
-#' Returns the `NETWORK_OUTAGEDETAIL` table from MMSDM, which
-#' records every planned and forced outage on NEM transmission
-#' and distribution network elements. Outages are a primary
-#' driver of binding constraints and price spikes: when a line
-#' or transformer is out of service the network is more
-#' constrained, reducing the thermal limits that appear as RHS
-#' values in DISPATCHCONSTRAINT.
+#' Lines, transformers and other equipment that their owners took, or plan to
+#' take, out of service. With [aemo_constraints()] this helps explain why part
+#' of the network was at its limit.
 #'
-#' **Use case.** Pair with [aemo_constraints()] to explain a
-#' price spike: `aemo_outages()` tells you which elements were
-#' off-service at the time; `aemo_constraints()` tells you
-#' which constraints bound; together they answer "why was SA
-#' spot price AUD 15,000 at 17:35?".
+#' @section What is in it:
+#' * AEMO's list is of *planned* outages that owners submit. It has no record
+#'   of faults: look for those in [aemo_market_notices()].
+#' * About half of the entries never went ahead: they were withdrawn, or
+#'   submitted again with new dates. They are left out unless
+#'   `withdrawn = TRUE`.
+#' * Where `issecondary` is 1 the work is on secondary equipment, such as
+#'   protection, and the line or transformer itself stays in service.
+#' * A line has a row for each end, with the same `outageid`.
 #'
-#' @param start,end Outage window (inclusive). Filters on
-#'   `starttime` and `endtime`: any outage active during the
-#'   window is returned. Character or POSIXct.
-#' @param element_id Optional character vector of network
-#'   element IDs. `NULL` returns all elements.
-#' @param outage_type Optional character. One of `"PLANNED"`,
-#'   `"FORCED"`, or `NULL` (both). Case-insensitive.
-#' @param region Optional NEM region code. Filters on the
-#'   region column where available.
+#' @section Times:
+#' An outage counts as in the period if any part of it is. The actual start
+#' and end are used where AEMO has them, and the planned ones otherwise. For
+#' outages still to come, only the plan is known, and plans can be years
+#' ahead.
 #'
-#' @return An `aemo_tbl` with columns from
-#'   NETWORK_OUTAGEDETAIL including `outageid`, `starttime`,
-#'   `endtime`, `substationid`, `equipmenttype`,
-#'   `equipmentid`, `outagetype`, `regionid`, and
-#'   `restarttimeunknown`. Exact column set depends on the
-#'   MMSDM version.
+#' @param start,end Period. A date means midnight at its start, so one day is
+#'   `start = "2026-11-15", end = "2026-11-16"`. Times are market time (UTC+10,
+#'   no daylight saving). Dates in the future are allowed.
+#' @param equipment_id Equipment, as in the column `equipmentid`, such as
+#'   `"275KV_8869"`. The default is all. Owners reuse short names such as
+#'   `"89"`, so check the substation too.
+#' @param region Region codes. The default is all. About one outage in eight is
+#'   at a place that AEMO's list of substations does not have, so its region is
+#'   not known: asking for a region leaves those out, and says how many.
+#' @param withdrawn Whether to include outages that were withdrawn or
+#'   replaced.
 #'
-#' @source AEMO NEMweb MMSDM archive, NETWORK_OUTAGEDETAIL
-#'   table. AEMO Copyright Permissions Notice.
+#' @return An `aemo_tbl` data frame with one row per outage and piece of
+#'   equipment:
+#'   \describe{
+#'     \item{outageid}{AEMO's number for the outage.}
+#'     \item{starttime, endtime}{Planned start and end.}
+#'     \item{actual_starttime, actual_endtime}{Actual start and end, where
+#'       recorded.}
+#'     \item{status}{Such as `"Completed"`, `"Submitted"`, `"Permission to
+#'       Proceed"`, `"Unlikely to proceed"` or `"Withdrawn"`.}
+#'     \item{regionid, substationid, substation}{Where it is.}
+#'     \item{equipmenttype}{`"LINE"`, `"TRANS"` (transformer), `"CB"` (circuit
+#'       breaker), `"BUS"` (busbar), `"CAP"` (capacitor), `"REAC"` (reactor)
+#'       and others.}
+#'     \item{equipmentid, equipment}{Name and description.}
+#'     \item{issecondary}{1 if the equipment itself stays in service.}
+#'     \item{reason}{Reason the owner gave.}
+#'     \item{recalltimeday, recalltimenight}{Minutes needed to bring the
+#'       equipment back, by day and by night.}
+#'     \item{submitteddate}{When it was first submitted.}
+#'     \item{resubmitoutageid}{Number of the outage that replaced it.}
+#'   }
 #'
-#' @seealso [aemo_constraints()] for the binding constraint
-#'   shadow prices that these outages drive.
+#' @source AEMO, `NETWORK_OUTAGEDETAIL`, `NETWORK_SUBSTATIONDETAIL` and
+#'   `NETWORK_EQUIPMENTDETAIL` tables, from <https://nemweb.com.au>. The full
+#'   list, back to 2003, is one file of about 25 MB.
 #'
 #' @family dispatch
 #' @export
@@ -45,130 +66,100 @@
 #' \donttest{
 #' op <- options(aemo.cache_dir = tempdir())
 #' try({
-#'   # Forced outages during a recent high-price period in SA
-#'   o <- aemo_outages(
-#'     start = "2024-03-01",
-#'     end   = "2024-03-02",
-#'     outage_type = "FORCED"
-#'   )
-#'   head(o)
+#'   o <- aemo_outages("2026-11-15", "2026-11-16", region = "SA1")
+#'   o[o$equipmenttype == "LINE", c("starttime", "endtime", "equipment")]
 #' })
 #' options(op)
 #' }
-aemo_outages <- function(start, end,
-                          element_id = NULL,
-                          outage_type = NULL,
-                          region = NULL) {
-  start <- aemo_parse_time(start)
-  end <- aemo_parse_time(end)
-  stopifnot(end >= start)
+aemo_outages <- function(start, end, equipment_id = NULL, region = NULL,
+                         withdrawn = FALSE) {
+  period <- aemo_validate_period(start, end)
+  equipment_id <- aemo_validate_ids(equipment_id, "equipment_id")
   if (!is.null(region)) region <- aemo_validate_region(region)
-  if (!is.null(outage_type)) {
-    outage_type <- toupper(outage_type)
-    valid_types <- c("PLANNED", "FORCED")
-    bad <- setdiff(outage_type, valid_types)
-    if (length(bad) > 0L) {
-      cli::cli_abort(c(
-        "Unknown outage type{?s}: {.val {bad}}.",
-        "i" = "Valid types: {.val {valid_types}}."
-      ))
+  aemo_validate_flag(withdrawn, "withdrawn")
+
+  df <- aemo_register("NETWORK_OUTAGEDETAIL")
+  files <- attr(df, "aemo_files")
+  new <- aemo_recent_outages()
+  # The monthly file has the whole list. NEMweb's file has the last two months
+  # and what is planned, and is updated every half hour.
+  key <- function(x) {
+    paste(x$outageid, x$substationid, x$equipmenttype, x$equipmentid,
+          x$elementid, sep = "\r")
+  }
+  df <- aemo_stack_typed(list(df[!key(df) %in% key(new), , drop = FALSE], new))
+
+  from <- df$actual_starttime
+  from[is.na(from)] <- df$starttime[is.na(from)]
+  to <- df$actual_endtime
+  to[is.na(to)] <- df$endtime[is.na(to)]
+  keep <- !is.na(from) & from < period$end & (is.na(to) | to > period$start)
+  if (!withdrawn) {
+    keep <- keep & !(df$outagestatuscode %in% c("WDRAWN", "RESUBMIT"))
+  }
+  df <- df[keep, , drop = FALSE]
+  if (!is.null(equipment_id)) {
+    df <- df[toupper(df$equipmentid) %in% equipment_id, , drop = FALSE]
+  }
+
+  place <- aemo_register("NETWORK_SUBSTATIONDETAIL")
+  place <- place[order(place$validfrom), , drop = FALSE]
+  place <- place[!duplicated(place$substationid, fromLast = TRUE), , drop = FALSE]
+  row <- match(df$substationid, place$substationid)
+  df$regionid <- place$regionid[row]
+  df$substation <- place$description[row]
+  if (!is.null(region)) {
+    unknown <- length(unique(df$outageid[is.na(df$regionid)]))
+    if (unknown > 0L) {
+      cli::cli_inform("{unknown} outage{?s} in this period {?is/are} left out because AEMO's list does not give {cli::qty(unknown)}{?its/their} region.")
     }
-  }
-
-  df <- tryCatch(
-    aemo_fetch_outagedetail(start = start, end = end),
-    error = function(e) {
-      cli::cli_abort(c(
-        "Could not retrieve NETWORK_OUTAGEDETAIL from MMSDM.",
-        "x" = conditionMessage(e),
-        "i" = "Try {.fn aemo_nemweb_download} with an explicit MMSDM URL."
-      ))
-    }
-  )
-
-  if (is.null(df) || nrow(df) == 0L) {
-    cli::cli_abort("No outage data found for the requested range.")
-  }
-
-  df <- aemo_coerce_types(df)
-
-  # Filter: any outage that overlaps the requested window
-  start_col <- intersect(c("starttime", "outagestarttime"), names(df))[1L]
-  end_col   <- intersect(c("endtime",   "outageendtime"),   names(df))[1L]
-  if (!is.na(start_col) && !is.na(end_col)) {
-    s <- if (inherits(df[[start_col]], "POSIXct")) df[[start_col]] else
-      aemo_parse_col_time(df[[start_col]])
-    e <- if (inherits(df[[end_col]], "POSIXct")) df[[end_col]] else
-      aemo_parse_col_time(df[[end_col]])
-    # Overlap: outage starts before window end AND ends after window start
-    # (or end is NA, meaning the outage is still open)
-    keep <- !is.na(s) & s <= end & (is.na(e) | e >= start)
-    df <- df[keep, , drop = FALSE]
-  }
-
-  if (!is.null(element_id)) {
-    id_col <- intersect(c("equipmentid", "elementid"), names(df))[1L]
-    if (!is.na(id_col)) {
-      df <- df[df[[id_col]] %in% element_id, , drop = FALSE]
-    }
-  }
-  if (!is.null(outage_type) && "outagetype" %in% names(df)) {
-    df <- df[toupper(df$outagetype) %in% outage_type, , drop = FALSE]
-  }
-  if (!is.null(region) && "regionid" %in% names(df)) {
     df <- df[df$regionid %in% region, , drop = FALSE]
   }
-  rownames(df) <- NULL
+  what <- aemo_register("NETWORK_EQUIPMENTDETAIL")
+  what <- what[order(what$validfrom), , drop = FALSE]
+  what <- what[!duplicated(what$elementid, fromLast = TRUE), , drop = FALSE]
+  df$equipment <- what$description[match(df$elementid, what$elementid)]
+  code <- aemo_register("NETWORK_OUTAGESTATUSCODE")
+  df$status <- code$description[match(df$outagestatuscode, code$outagestatuscode)]
+  df$status[is.na(df$status)] <- df$outagestatuscode[is.na(df$status)]
 
-  new_aemo_tbl(df,
-               source = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM",
-               licence = "AEMO Copyright Permissions Notice",
-               title = "NEM network outages (NETWORK_OUTAGEDETAIL)")
+  df <- df[order(df$starttime, df$outageid, df$substationid, df$equipmentid), ,
+           drop = FALSE]
+  attr(df, "aemo_files") <- c(files, attr(new, "aemo_files"))
+  df <- aemo_columns(df, c(
+    "outageid", "starttime", "endtime", "actual_starttime", "actual_endtime",
+    "status", "regionid", "substationid", "substation", "equipmenttype",
+    "equipmentid", "equipment", "issecondary", "reason", "recalltimeday",
+    "recalltimenight", "submitteddate", "resubmitoutageid"))
+  # AEMO sometimes has the same equipment under two element numbers.
+  files <- attr(df, "aemo_files")
+  df <- df[!duplicated(df), , drop = FALSE]
+  rownames(df) <- NULL
+  attr(df, "aemo_files") <- files
+  new_aemo_tbl(df, title = "NEM planned network outages")
 }
 
-#' Fetch NETWORK_OUTAGEDETAIL from MMSDM for a date range.
+#' The newest list of recent and planned outages.
+#'
+#' Every half hour NEMweb gets a file with the list. At 10 am each day it gets
+#' two more, with the same kind of name, that hold only the tables of
+#' substations and equipment.
 #' @noRd
-aemo_fetch_outagedetail <- function(start, end, max_months_back = 6L) {
-  now <- Sys.time()
-  attr(now, "tzone") <- AEMO_TIMEZONE
-
-  # Determine which monthly archives to fetch (one per calendar month in range)
-  months_needed <- unique(format(
-    seq(as.Date(start, tz = AEMO_TIMEZONE),
-        as.Date(end,   tz = AEMO_TIMEZONE),
-        by = "month"),
-    "%Y-%m"
-  ))
-  # Also try the most recent archive if range is very recent
-  recent <- format(as.Date(now) - 30L, "%Y-%m")
-  months_needed <- union(months_needed, recent)
-
-  all_parts <- list()
-  for (ym in months_needed) {
-    y <- substr(ym, 1L, 4L)
-    m <- substr(ym, 6L, 7L)
-    url <- aemo_mmsdm_url("NETWORK_OUTAGEDETAIL", y, m)
-    df <- tryCatch({
-      zip_path <- aemo_download_cached(url)
-      tmp <- tempfile("aemo_out_")
-      dir.create(tmp, recursive = TRUE)
-      on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
-      utils::unzip(zip_path, exdir = tmp)
-      csvs <- list.files(tmp, pattern = "\\.[Cc][Ss][Vv]$", full.names = TRUE)
-      if (length(csvs) == 0L) stop("no csv")
-      parsed <- aemo_parse_csv(csvs[[1L]])
-      parsed[[1L]]
-    }, error = function(e) NULL)
-
-    if (!is.null(df) && nrow(df) > 0L) {
-      all_parts[[length(all_parts) + 1L]] <- df
-    }
+aemo_recent_outages <- function() {
+  files <- aemo_list_dir("/Reports/Current/Network/")
+  files$at <- aemo_file_timestamp(files$name)
+  files <- files[!is.na(files$at), , drop = FALSE]
+  files <- files[order(files$at, decreasing = TRUE), , drop = FALSE]
+  for (url in utils::head(files$url, 6L)) {
+    df <- tryCatch(
+      aemo_read_zip(aemo_download_cached(url, quiet = TRUE),
+                    c("NETWORK", "OUTAGEDETAIL")),
+      aemo_missing_table = function(e) NULL)
+    if (is.null(df)) next
+    df <- aemo_types(df)
+    attr(df, "aemo_files") <- url
+    return(df)
   }
-
-  if (length(all_parts) == 0L) return(NULL)
-  common <- Reduce(intersect, lapply(all_parts, names))
-  stacked <- do.call(rbind,
-                     lapply(all_parts, function(d) d[, common, drop = FALSE]))
-  rownames(stacked) <- NULL
-  stacked
+  cli::cli_abort("NEMweb has no recent file of network outages.",
+                 class = "aemo_no_data", call = NULL)
 }

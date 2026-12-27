@@ -2,51 +2,33 @@
 % Please edit documentation in R/snapshot.R
 \name{aemo_snapshot}
 \alias{aemo_snapshot}
-\title{Snapshot provenance for an aemo_tbl}
+\title{Record where a table came from}
 \usage{
 aemo_snapshot(x)
 }
 \arguments{
-\item{x}{An \code{aemo_tbl} (or a list of them).}
+\item{x}{A data frame returned by an aemo function, or a list of them.}
 }
 \value{
-A data frame with one row per table.
+A data frame with one row per table: \code{title}, \code{source} (the first
+file read), \code{n_files}, \code{licence}, \code{retrieved} (when it was read), \code{rows},
+\code{cols} and \code{sha256}. The addresses of all the files are in
+\code{attr(x, "aemo_source")}.
 }
 \description{
-Returns a one-row-per-source provenance record for an
-\code{aemo_tbl}, suitable for inclusion in a paper appendix, a
-Zenodo deposit, or a CRAN-style data manifest. The snapshot
-captures:
+Gives one row per table with its title, source, size and a fingerprint of
+its contents, to keep with an analysis or put in an appendix. If you run the
+same request later and the fingerprint differs, AEMO's data have changed, or
+the rows or columns are in a different order.
 }
 \details{
-\itemize{
-\item \code{title}: the human-readable title of the table;
-\item \code{source}: the NEMweb / MMSDM URL family the table was drawn
-from;
-\item \code{licence}: the AEMO Copyright Permissions Notice (always);
-\item \code{retrieved}: the \code{POSIXct} timestamp at which the table was
-constructed;
-\item \code{rows}, \code{cols}: observed dimensions;
-\item \code{sha256}: a SHA-256 digest of the table's printed body,
-stable across R versions and platforms.
-}
-
-The \code{sha256} column is what makes the snapshot \emph{pinnable}: if
-the same query returns a different hash, the underlying data
-has changed (or the row-order has, which is also worth
-knowing). Pair with a git commit of the analysis script to
-give a reader a closed reproducibility loop.
+The fingerprint is the SHA-256 hash of the column names and values. Numbers
+are written to 15 significant digits and times in UTC, so it does not depend
+on your time zone or version of R. Fingerprints from aemo 0.4.3 and earlier
+were made in another way and will not match.
 }
 \examples{
-x <- structure(
-  data.frame(settlementdate = Sys.time(), region = "NSW1", rrp = 80),
-  aemo_title = "Demo",
-  aemo_source = "https://nemweb.com.au",
-  aemo_licence = "AEMO Copyright Permissions Notice",
-  aemo_retrieved = Sys.time(),
-  class = c("aemo_tbl", "data.frame")
-)
-aemo_snapshot(x)
+aemo_snapshot(list(aemo_regions(), aemo_price_caps()))
 }
 \seealso{
 Other reference:

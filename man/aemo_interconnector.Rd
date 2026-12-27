@@ -2,37 +2,65 @@
 % Please edit documentation in R/interconnector.R
 \name{aemo_interconnector}
 \alias{aemo_interconnector}
-\title{NEM interconnector flows}
+\title{Interconnector flows}
+\source{
+AEMO, \code{DISPATCHINTERCONNECTORRES} table, from
+\url{https://nemweb.com.au}.
+}
 \usage{
 aemo_interconnector(flow = NULL, start, end, intervention = FALSE)
 }
 \arguments{
-\item{flow}{Optional character vector of interconnector IDs.}
+\item{flow}{Optional. One or more interconnector codes, such as
+\code{"VIC1-NSW1"}. The default is all of them.}
 
-\item{start, end}{Window.}
+\item{start, end}{The period, as dates, date-times or text such as
+\code{"2026-11-15 14:30"}. See \strong{Times}.}
 
-\item{intervention}{Logical. Default \code{FALSE}.}
+\item{intervention}{Logical. When AEMO intervenes it runs dispatch twice.
+\code{FALSE} (default) returns the physical run, the one that was carried
+out. \code{TRUE} returns both, told apart by the \code{intervention} column (0 for
+the pricing run, 1 for the physical run).}
 }
 \value{
-An \code{aemo_tbl}.
+An \code{aemo_tbl} data frame sorted by time and interconnector.
+\describe{
+\item{settlementdate}{End of the interval, in market time.}
+\item{interconnectorid}{Interconnector code.}
+\item{meteredmwflow}{Measured flow at the start of the interval, MW.}
+\item{mwflow}{Target flow for the end of the interval, MW.}
+\item{mwlosses}{Calculated losses, MW.}
+\item{exportlimit, importlimit}{The most that could flow in the
+positive direction, and the limit in the other direction, MW.}
+\item{marginalvalue}{Shadow price of the link's own limit, AUD per
+MWh; zero unless it binds.}
+\item{marginalloss}{Marginal loss factor between the regions.}
+\item{exportgenconid, importgenconid}{The constraint that set each
+limit. Look it up with \code{\link[=aemo_gencon]{aemo_gencon()}}.}
+\item{violationdegree, intervention}{As published.}
+}
 }
 \description{
-Returns MW flows, losses, and limits for one or more NEM
-interconnectors from \code{DISPATCHINTERCONNECTORRES}.
+Flow, limits, losses and shadow prices on the links between NEM regions,
+every five minutes.
 }
-\details{
-AEMO's \code{METEREDMWFLOW} is positive when power flows from
-\code{REGIONFROM} to \code{REGIONTO}. For per-interconnector direction
-conventions see \code{\link[=aemo_interconnectors]{aemo_interconnectors()}}.
+\section{Direction and timing}{
+
+A positive flow runs from the interconnector's \code{from_region} to its
+\code{to_region}, as listed by \code{\link[=aemo_interconnectors]{aemo_interconnectors()}}. For \code{NSW1-QLD1}, a
+positive number is power going north into Queensland.
+
+\code{meteredmwflow} is what was measured at the \strong{start} of the interval.
+\code{mwflow} is the target for the \strong{end} of it.
 }
+
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
   now <- Sys.time()
-  i <- aemo_interconnector(flow = "V-SA",
-                            start = now - 3600, end = now)
-  head(i)
+  f <- aemo_interconnector("NSW1-QLD1", now - 3600, now)
+  f[, c("settlementdate", "meteredmwflow", "exportlimit", "importlimit")]
 })
 options(op)
 }
@@ -46,7 +74,6 @@ Other dispatch:
 \code{\link[=aemo_gencon]{aemo_gencon()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
 \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}},
 \code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
 }
 \concept{dispatch}

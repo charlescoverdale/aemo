@@ -2,66 +2,52 @@
 % Please edit documentation in R/constraints.R
 \name{aemo_spd_constraints}
 \alias{aemo_spd_constraints}
-\title{SPD constraint tables (regions, interconnectors, connection points)}
+\title{Terms in a constraint}
 \source{
-AEMO NEMweb MMSDM archive, SPDREGIONCONSTRAINT /
-SPDINTERCONNECTORCONSTRAINT / SPDCONNECTIONPOINTCONSTRAINT.
+AEMO, \code{SPDREGIONCONSTRAINT}, \code{SPDINTERCONNECTORCONSTRAINT} and
+\code{SPDCONNECTIONPOINTCONSTRAINT} tables, from the monthly archive at
+\url{https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/}.
 }
 \usage{
 aemo_spd_constraints(
   table = c("region", "interconnector", "connection_point"),
-  constraint_id = NULL
+  constraint_id = NULL,
+  months = 24
 )
 }
 \arguments{
-\item{table}{One of \code{"region"} (default), \code{"interconnector"},
-or \code{"connection_point"}.}
+\item{table}{Which terms: \code{"region"} (ancillary services in a region),
+\code{"interconnector"} (flows) or \code{"connection_point"} (units).}
 
-\item{constraint_id}{Optional character vector of
-\code{GENCONID}/\code{CONSTRAINTID} values.}
+\item{constraint_id}{The result of \code{\link[=aemo_constraints]{aemo_constraints()}}, or a character
+vector of constraint names, or \code{NULL}.}
+
+\item{months}{How many months to search back when names are given.}
 }
 \value{
-An \code{aemo_tbl} with columns from the requested SPD
-table. \code{GENCONID} and \code{FACTOR} (the coefficient) are
-always present; other columns vary by table.
+An \code{aemo_tbl} data frame with \code{genconid}, \code{effectivedate},
+\code{versionno}, one of \code{regionid}, \code{interconnectorid} or
+\code{connectionpointid}, \code{factor}, and \code{bidtype} for regions and connection
+points. A constraint without terms of the kind asked for gives no rows.
 }
 \description{
-Returns the SPD (Security and Projected Dispatch) constraint
-coefficient tables from MMSDM. Where \code{GENCONDATA} gives the
-high-level equation definition, the SPD tables give the
-per-term \emph{coefficients} used in the NEMDE dispatch
-optimisation:
+The left-hand side of a constraint is a sum of terms, each a factor times
+the output of a unit, the flow on an interconnector or a region's
+ancillary services. This returns the factors.
 }
 \details{
-\itemize{
-\item \code{"region"}: \code{SPDREGIONCONSTRAINT} (regional-demand and
-regional-generation terms).
-\item \code{"interconnector"}: \code{SPDINTERCONNECTORCONSTRAINT}
-(interconnector-flow terms).
-\item \code{"connection_point"}: \code{SPDCONNECTIONPOINTCONSTRAINT}
-(per-DUID connection-point terms).
-}
-
-These tables are required for NEM dispatch replication (the
-\code{nempy} Python package, Gorman, Bruce & MacGill 2022,
-\emph{JOSS} 7(70) 3596, \url{doi:10.21105/joss.03596}, uses all three
-when reproducing NEMDE solves).
+It finds the right files in the same way as \code{\link[=aemo_gencon]{aemo_gencon()}}; see there.
 }
 \examples{
 \donttest{
 op <- options(aemo.cache_dir = tempdir())
 try({
-  s <- aemo_spd_constraints(table = "interconnector")
-  head(s)
+  head(aemo_spd_constraints("interconnector"))
 })
 options(op)
 }
 }
 \seealso{
-\code{\link[=aemo_gencon]{aemo_gencon()}} for the equation-level metadata,
-\code{\link[=aemo_constraints]{aemo_constraints()}} for the 5-min binding-constraint
-feed with shadow prices.
-
 Other dispatch:
 \code{\link[=aemo_bids]{aemo_bids()}},
 \code{\link[=aemo_constraints]{aemo_constraints()}},
@@ -70,7 +56,6 @@ Other dispatch:
 \code{\link[=aemo_gencon]{aemo_gencon()}},
 \code{\link[=aemo_interconnector]{aemo_interconnector()}},
 \code{\link[=aemo_market_notices]{aemo_market_notices()}},
-\code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}}
+\code{\link[=aemo_outages]{aemo_outages()}}
 }
 \concept{dispatch}
