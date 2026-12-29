@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Download Australian Energy Market Operator Data">
-<meta name="description" content="Reads the public files of the Australian Energy Market Operator (AEMO) from NEMweb &lt;https://nemweb.com.au/Reports/Current/&gt; into data frames: wholesale electricity and ancillary service prices, demand, generator output, interconnector flows, network constraints, rooftop solar, bids, forecasts, settlement, outages, market notices and reference tables for the National Electricity Market, and prices for the east coast gas markets. Joins AEMO's recent files, daily archives and monthly archives, keeps market time, and checks that the period asked for is complete. Data are published by AEMO under its copyright permissions.">
-<meta property="og:description" content="Reads the public files of the Australian Energy Market Operator (AEMO) from NEMweb &lt;https://nemweb.com.au/Reports/Current/&gt; into data frames: wholesale electricity and ancillary service prices, demand, generator output, interconnector flows, network constraints, rooftop solar, bids, forecasts, settlement, outages, market notices and reference tables for the National Electricity Market, and prices for the east coast gas markets. Joins AEMO's recent files, daily archives and monthly archives, keeps market time, and checks that the period asked for is complete. Data are published by AEMO under its copyright permissions.">
+<meta name="description" content="Reads files that the Australian Energy Market Operator (AEMO) publishes on NEMweb &lt;https://nemweb.com.au/Reports/Current/&gt; into data frames, for the National Electricity Market of eastern and southern Australia: prices of energy and ancillary services, demand by region, output and targets of each generating unit, flows between regions, and the register of units. Joins AEMO's recent files, daily archives and monthly archives, keeps market time, and warns when part of the period asked for is missing. Data are published by AEMO under its copyright permissions.">
+<meta property="og:description" content="Reads files that the Australian Energy Market Operator (AEMO) publishes on NEMweb &lt;https://nemweb.com.au/Reports/Current/&gt; into data frames, for the National Electricity Market of eastern and southern Australia: prices of energy and ancillary services, demand by region, output and targets of each generating unit, flows between regions, and the register of units. Joins AEMO's recent files, daily archives and monthly archives, keeps market time, and warns when part of the period asked for is missing. Data are published by AEMO under its copyright permissions.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -35,7 +35,6 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/timestamps.html">Times, half-hours and interventions</a></li>
-    <li><a class="dropdown-item" href="articles/tables.html">Which tables, how far back and how big</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -55,289 +54,289 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="aemo">aemo<a class="anchor" aria-label="anchor" href="#aemo"></a>
 </h1></div>
-<p><a href="https://CRAN.R-project.org/package=aemo" class="external-link"><img src="https://www.r-pkg.org/badges/version/aemo" alt="CRAN status"></a> <a href="https://CRAN.R-project.org/package=aemo" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/aemo" alt="CRAN downloads"></a> <a href="https://CRAN.R-project.org/package=aemo" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/aemo" alt="Total Downloads"></a> <a href="https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#experimental" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a> <a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></p>
-<p><code>aemo</code> reads the public files of the <a href="https://www.aemo.com.au" class="external-link">Australian Energy Market Operator</a> into R. It covers the National Electricity Market, which joins Queensland, New South Wales, the ACT, Victoria, South Australia and Tasmania, and the gas markets of the east coast.</p>
-<p>AEMO puts these files on <a href="https://nemweb.com.au/Reports/Current/" class="external-link">NEMweb</a>. The same figures sit in small files for the last few days, in daily or weekly bundles for about a year, and in monthly archives back to 2015. A file can hold several tables, one after another. You ask for a table and a period. The package finds the files that cover it, reads the right table, and warns you if anything in the period is missing.</p>
+<!-- badges: start -->
+
+<p>Electricity prices, demand, generation and flows for eastern Australia, from the Australian Energy Market Operator’s files into R.</p>
+<div class="section level2">
+<h2 id="on-a-sunny-saturday-south-australia-needs-less-than-nothing-from-the-grid">On a sunny Saturday, South Australia needs less than nothing from the grid<a class="anchor" aria-label="anchor" href="#on-a-sunny-saturday-south-australia-needs-less-than-nothing-from-the-grid"></a>
+</h2>
+<p>On Saturday 7 November 2026, in the half-hour to 14:30 market time, demand on South Australia’s grid was minus 206 megawatts. Rooftop solar and other small generators were making more than the whole state was using, leaving aside its large batteries. By 21:00 the sun was down and demand was 1,416 megawatts.</p>
+<p>The Australian Energy Market Operator (AEMO) publishes figures like these every five minutes for the National Electricity Market, which joins Queensland, New South Wales, the ACT, Victoria, South Australia and Tasmania. They are free and need no password. The catch is how they come:</p>
+<ul>
+<li>
+<strong>The same table is in three places.</strong> Files for each five minutes stay for two days, daily bundles for about a year, and monthly files go back to January 2015. Each has its own way of naming files, and the monthly names changed in August 2024</li>
+<li>
+<strong>One file holds several tables,</strong> one after another, each with its own headings</li>
+<li>
+<strong>The clock is not the one on the wall.</strong> Market time has no daylight saving, and an interval has the time it ends</li>
+<li>
+<strong>Some intervals are there twice,</strong> because AEMO solves them again when it steps in to keep the system secure</li>
+</ul>
+<p><code>aemo</code> puts this behind a few functions. You ask for a table and a period. It finds the files, reads the right table, and warns you if part of the period is missing.</p>
+</div>
+<div class="section level2">
+<h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
+</h2>
+<p>You can download the files yourself. For one day of prices in one state that looks like this:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Without aemo</span></span>
+<span><span class="va">folder</span> <span class="op">&lt;-</span> <span class="st">"https://nemweb.com.au/Reports/Archive/DispatchIS_Reports/"</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">folder</span>, <span class="st">"PUBLIC_DISPATCHIS_20261107.zip"</span><span class="op">)</span>, <span class="st">"day.zip"</span>, mode <span class="op">=</span> <span class="st">"wb"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/unzip.html" class="external-link">unzip</a></span><span class="op">(</span><span class="st">"day.zip"</span>, exdir <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span>                                     <span class="co"># 288 more zip files</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">f</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"day"</span>, <span class="st">"zip$"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/utils/unzip.html" class="external-link">unzip</a></span><span class="op">(</span><span class="va">f</span>, exdir <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
+<span><span class="va">lines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"day"</span>, <span class="st">"CSV$"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">readLines</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^D,DISPATCH,PRICE,"</span>, <span class="va">lines</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">price</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span>text <span class="op">=</span> <span class="va">rows</span>, header <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>                      <span class="co"># no names yet</span></span>
+<span><span class="co"># ... name the columns, set the time zone, keep one state, drop the second</span></span>
+<span><span class="co">#     run of an intervention, and find other files for older dates ...</span></span>
+<span></span>
+<span><span class="co"># With aemo</span></span>
+<span><span class="va">price</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_price.html">aemo_price</a></span><span class="op">(</span><span class="st">"SA1"</span>, <span class="st">"2026-11-07"</span>, <span class="st">"2026-11-08"</span><span class="op">)</span></span></code></pre></div>
+<p><a href="https://github.com/UNSW-CEEM/NEMOSIS" class="external-link">NEMOSIS</a>, from the University of New South Wales, reads the same files and more of their tables, including bids and network constraints. It is in Python, so if you work in Python, use it. In R, <a href="https://github.com/aleemon/nemwebR" class="external-link">nemwebR</a> by Alex Leemon reads some of the monthly files, including bids. It is on GitHub only, was last changed in February 2022, and uses the file names from before August 2024.</p>
+</div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"aemo"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Development version</span></span>
-<span><span class="co"># install.packages("pak")</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"charlescoverdale/aemo"</span><span class="op">)</span></span></code></pre></div>
-<p>This page describes the development version. It returns different figures from version 0.4.3 on CRAN in several functions: see the <a href="https://charlescoverdale.github.io/aemo/news/">changelog</a>.</p>
+<span><span class="co"># Or install the development version from GitHub</span></span>
+<span><span class="co"># install.packages("devtools")</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/aemo"</span><span class="op">)</span></span></code></pre></div>
+<p>This page describes the development version. The <a href="https://charlescoverdale.github.io/aemo/news/">change log</a> lists what differs from the version on CRAN.</p>
 </div>
 <div class="section level2">
-<h2 id="example-a-price-spike">Example: a price spike<a class="anchor" aria-label="anchor" href="#example-a-price-spike"></a>
+<h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
 </h2>
-<p>When was power dearest in South Australia in November 2026?</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>What happens to a power grid when the sun does most of the work? Each example adds a piece to the answer.</p>
+<div class="section level3">
+<h3 id="id_1-when-is-power-cheapest">1. When is power cheapest?<a class="anchor" aria-label="anchor" href="#id_1-when-is-power-cheapest"></a>
+</h3>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/aemo/">aemo</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">price</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_price.html">aemo_price</a></span><span class="op">(</span><span class="st">"SA1"</span>, <span class="st">"2026-11-01"</span>, <span class="st">"2026-12-01"</span><span class="op">)</span></span>
-<span><span class="va">spike</span> <span class="op">&lt;-</span> <span class="va">price</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">price</span><span class="op">$</span><span class="va">rrp</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="va">spike</span></span>
-<span><span class="co">#&gt; # 5min energy prices, SA1</span></span>
-<span><span class="co">#&gt; # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DISPATCHPRICE%23FILE01%23202611010000.zip</span></span>
-<span><span class="co">#&gt; # Licence: AEMO Copyright Permissions Notice</span></span>
-<span><span class="co">#&gt; # Read:    2026-12-27 01:19 GMT</span></span>
-<span><span class="co">#&gt; # 1 row, 8 columns</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;           settlementdate regionid  rrp  rop intervention apcflag marketsuspendedflag</span></span>
-<span><span class="co">#&gt; 2450 2026-11-09 12:10:00      SA1 3290 3290            0       0                   0</span></span>
-<span><span class="co">#&gt;      price_status</span></span>
-<span><span class="co">#&gt; 2450         FIRM</span></span></code></pre></div>
-<p>That is a price for five minutes, in dollars a megawatt-hour. Which limits on the network were binding at that moment, and what do they mean?</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">limits</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_constraints.html">aemo_constraints</a></span><span class="op">(</span><span class="va">spike</span><span class="op">$</span><span class="va">settlementdate</span> <span class="op">-</span> <span class="fl">300</span>, <span class="va">spike</span><span class="op">$</span><span class="va">settlementdate</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">limits</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 23</span></span>
+<span><span class="va">price</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_price.html">aemo_price</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SA1"</span>, <span class="st">"NSW1"</span><span class="op">)</span>, <span class="st">"2026-11-01"</span>, <span class="st">"2026-12-01"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">meaning</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_gencon.html">aemo_gencon</a></span><span class="op">(</span><span class="va">limits</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: No definition was found for 1 constraint: "SVML_ZERO".</span></span>
-<span><span class="co">#&gt; ℹ Those last changed before January 2015 are not in AEMO's monthly files.</span></span>
-<span><span class="va">sa</span> <span class="op">&lt;-</span> <span class="va">meaning</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"SA|PEC|Heywood"</span>, <span class="va">meaning</span><span class="op">$</span><span class="va">description</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">sa</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"genconid"</span>, <span class="st">"description"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      genconid</span></span>
-<span><span class="co">#&gt; 11  L_PEC_NIL</span></span>
-<span><span class="co">#&gt; 19 NS_200_DYN</span></span>
-<span><span class="co">#&gt;                                                                                                         description</span></span>
-<span><span class="co">#&gt; 11                                                Out=PEC loop closed, NIL major outages around PEC loop. Feedback.</span></span>
-<span><span class="co">#&gt; 19 NSW to SA on PEC upper transfer limit of 200 MW, dynamic headroom with Max calc on the PEC, DS formulation only.</span></span></code></pre></div>
-<p>PEC is Project EnergyConnect, the new line between South Australia and New South Wales.</p>
-<p>Two intervals in a row were above AUD 1,000. Over the month as a whole, the middle of the day was the cheapest time. That is when solar output is highest, and in South Australia the average price was close to zero:</p>
+<span><span class="co"># An interval has the time it ends, so step back to its start to get the hour</span></span>
+<span><span class="va">price</span><span class="op">$</span><span class="va">hour</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">price</span><span class="op">$</span><span class="va">settlementdate</span> <span class="op">-</span> <span class="fl">300</span>, <span class="st">"%H"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">by_hour</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">price</span><span class="op">$</span><span class="va">rrp</span>, <span class="va">price</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hour"</span>, <span class="st">"regionid"</span><span class="op">)</span><span class="op">]</span>, <span class="va">mean</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2.5</span>, <span class="fl">7.5</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"l"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">23</span> <span class="op">+</span> <span class="fl">0.5</span>, <span class="va">by_hour</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#1f4e79"</span>, <span class="st">"#c0504d"</span><span class="op">)</span>,</span>
+<span>        xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">24</span><span class="op">)</span>, xaxs <span class="op">=</span> <span class="st">"i"</span>, xaxt <span class="op">=</span> <span class="st">"n"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">20</span>, <span class="fl">150</span><span class="op">)</span>, yaxs <span class="op">=</span> <span class="st">"i"</span>,</span>
+<span>        xlab <span class="op">=</span> <span class="st">"Hour of the day, market time"</span>, ylab <span class="op">=</span> <span class="st">"AUD per MWh"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">24</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0</span>, col <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/mtext.html" class="external-link">mtext</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"New South Wales"</span>, <span class="st">"South Australia"</span><span class="op">)</span>, side <span class="op">=</span> <span class="fl">4</span>, at <span class="op">=</span> <span class="va">by_hour</span><span class="op">[</span><span class="st">"23"</span>, <span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span>,</span>
+<span>      line <span class="op">=</span> <span class="fl">0.3</span>, cex <span class="op">=</span> <span class="fl">0.85</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#1f4e79"</span>, <span class="st">"#c0504d"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span><span class="st">"Average price of electricity, November 2026"</span>, adj <span class="op">=</span> <span class="fl">0</span>, font.main <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-price-1.png" alt="Line chart of the average price of electricity in each hour of the day in New South Wales and South Australia in November 2026"></p>
+<p>In South Australia the average price was below zero from 13:00 to 15:00. Taking the whole month, 27 per cent of its five-minute prices were negative: a generator had to pay to keep running.</p>
+</div>
+<div class="section level3">
+<h3 id="id_2-how-little-does-the-grid-have-to-supply">2. How little does the grid have to supply?<a class="anchor" aria-label="anchor" href="#id_2-how-little-does-the-grid-have-to-supply"></a>
+</h3>
+<p>AEMO’s operational demand is what large generators and imports must supply, averaged over each half-hour. Rooftop solar and other small generators lower it.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_price.html">aemo_price</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SA1"</span>, <span class="st">"NSW1"</span><span class="op">)</span>, <span class="st">"2026-11-01"</span>, <span class="st">"2026-12-01"</span><span class="op">)</span></span>
-<span><span class="co"># An interval is named by its end, so step back to find the hour it is in</span></span>
-<span><span class="va">both</span><span class="op">$</span><span class="va">hour</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">settlementdate</span> <span class="op">-</span> <span class="fl">300</span>, <span class="st">"%H"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">avg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">rrp</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">hour</span>, <span class="va">both</span><span class="op">$</span><span class="va">regionid</span><span class="op">)</span>, <span class="va">mean</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">demand</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_demand.html">aemo_demand</a></span><span class="op">(</span><span class="st">"SA1"</span>, <span class="st">"2026-11-07"</span>, <span class="st">"2026-11-08"</span>, measure <span class="op">=</span> <span class="st">"operational"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">23</span>, <span class="va">avg</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"NSW1"</span>, <span class="st">"SA1"</span><span class="op">)</span><span class="op">]</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, lwd <span class="op">=</span> <span class="fl">2.5</span>,</span>
-<span>        col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#7F8C8D"</span>, <span class="st">"#C0392B"</span><span class="op">)</span>, xlab <span class="op">=</span> <span class="st">"Hour beginning (market time)"</span>,</span>
-<span>        ylab <span class="op">=</span> <span class="st">"AUD per MWh"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">10</span>, <span class="fl">150</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"l"</span>, xaxt <span class="op">=</span> <span class="st">"n"</span>,</span>
-<span>        main <span class="op">=</span> <span class="st">"Average spot price, November 2026"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">1</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">21</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0</span>, col <span class="op">=</span> <span class="st">"grey70"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="fl">11</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">92</span>, <span class="fl">33</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"New South Wales"</span>, <span class="st">"South Australia"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#7F8C8D"</span>, <span class="st">"#C0392B"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-sa-price-by-hour-1.png" alt="Average price by hour of the day in November 2026. South Australia falls to about zero in the early afternoon. New South Wales falls to about 70 dollars."></p>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4.5</span>, <span class="fl">2.5</span>, <span class="fl">1</span><span class="op">)</span>, las <span class="op">=</span> <span class="fl">1</span>, bty <span class="op">=</span> <span class="st">"l"</span><span class="op">)</span></span>
+<span><span class="va">hour</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime</a></span><span class="op">(</span><span class="va">demand</span><span class="op">$</span><span class="va">settlementdate</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="st">"2026-11-07"</span>, tz <span class="op">=</span> <span class="st">"Australia/Brisbane"</span><span class="op">)</span>,</span>
+<span>                            units <span class="op">=</span> <span class="st">"hours"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">hour</span>, <span class="va">demand</span><span class="op">$</span><span class="va">demand_mw</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"#c0504d"</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">24</span><span class="op">)</span>, xaxs <span class="op">=</span> <span class="st">"i"</span>,</span>
+<span>     xaxt <span class="op">=</span> <span class="st">"n"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">400</span>, <span class="fl">1600</span><span class="op">)</span>, yaxs <span class="op">=</span> <span class="st">"i"</span>, xlab <span class="op">=</span> <span class="st">"Half-hour ending, market time"</span>, ylab <span class="op">=</span> <span class="st">"MW"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/axis.html" class="external-link">axis</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">24</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">0</span>, col <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span><span class="st">"Demand on South Australia's grid, Saturday 7 November 2026"</span>, adj <span class="op">=</span> <span class="fl">0</span>, font.main <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-demand-1.png" alt="Line chart of operational demand in South Australia through 7 November 2026, which falls below zero in the early afternoon"></p>
+<p>It was below zero for 3.5 hours in a row.</p>
+</div>
+<div class="section level3">
+<h3 id="id_3-what-was-still-running">3. What was still running?<a class="anchor" aria-label="anchor" href="#id_3-what-was-still-running"></a>
+</h3>
+<p><code><a href="reference/aemo_dispatch_units.html">aemo_dispatch_units()</a></code> has the output of each unit, and <code><a href="reference/aemo_units.html">aemo_units()</a></code> says what each unit is. Compare the same half-hour with one in the evening:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_units.html">aemo_units</a></span><span class="op">(</span><span class="st">"2026-11-07"</span><span class="op">)</span></span>
+<span><span class="va">units</span> <span class="op">&lt;-</span> <span class="va">units</span><span class="op">[</span><span class="va">units</span><span class="op">$</span><span class="va">regionid</span> <span class="op">==</span> <span class="st">"SA1"</span> <span class="op">&amp;</span> <span class="va">units</span><span class="op">$</span><span class="va">count_capacity</span>, <span class="op">]</span></span>
+<span></span>
+<span><span class="va">running</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">start</span>, <span class="va">end</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">output</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_dispatch_units.html">aemo_dispatch_units</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="va">start</span>, <span class="va">end</span><span class="op">)</span></span>
+<span>  <span class="va">output</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">output</span>, <span class="va">units</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"duid"</span>, <span class="st">"energy_source"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="co"># The average of the six readings, added up by source</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">output</span><span class="op">$</span><span class="va">scadavalue</span>, <span class="va">output</span><span class="op">$</span><span class="va">energy_source</span>, <span class="va">sum</span><span class="op">)</span> <span class="op">/</span> <span class="fl">6</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>afternoon <span class="op">=</span> <span class="fu">running</span><span class="op">(</span><span class="st">"2026-11-07 14:00"</span>, <span class="st">"2026-11-07 14:30"</span><span class="op">)</span>,</span>
+<span>      evening <span class="op">=</span> <span class="fu">running</span><span class="op">(</span><span class="st">"2026-11-07 19:30"</span>, <span class="st">"2026-11-07 20:00"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                        afternoon evening</span></span>
+<span><span class="co">#&gt; Battery Storage             -322      34</span></span>
+<span><span class="co">#&gt; Diesel oil                     0       0</span></span>
+<span><span class="co">#&gt; Natural Gas (Pipeline)       135     221</span></span>
+<span><span class="co">#&gt; Solar                         29       0</span></span>
+<span><span class="co">#&gt; Wind                         375    1436</span></span></code></pre></div>
+<p>These are megawatts. In the afternoon batteries were charging, taking 322 megawatts, and large solar farms made only 29: with prices below zero, most had stopped. By evening wind was making 1,436 megawatts.</p>
+</div>
+<div class="section level3">
+<h3 id="id_4-where-did-the-rest-go">4. Where did the rest go?<a class="anchor" aria-label="anchor" href="#id_4-where-did-the-rest-go"></a>
+</h3>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">flow</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_interconnector.html">aemo_interconnector</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"V-SA"</span>, <span class="st">"V-S-MNSP1"</span>, <span class="st">"NSW1-SA1"</span><span class="op">)</span>, <span class="st">"2026-11-07 14:00"</span>, <span class="st">"2026-11-07 14:30"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">flow</span><span class="op">$</span><span class="va">meteredmwflow</span>, <span class="va">flow</span><span class="op">$</span><span class="va">interconnectorid</span>, <span class="va">mean</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  NSW1-SA1 V-S-MNSP1      V-SA </span></span>
+<span><span class="co">#&gt;       166         0      -592</span></span></code></pre></div>
+<p>All three links run towards South Australia, so a negative number is power leaving. It sent 592 megawatts to Victoria and took 166 from New South Wales: 426 going out on balance. The pieces add up. The units in the table made 217 megawatts after charging the batteries, and homes, businesses and small generators sent back 206, which is 423.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
 </h2>
+<div class="section level3">
+<h3 id="prices-and-demand">Prices and demand<a class="anchor" aria-label="anchor" href="#prices-and-demand"></a>
+</h3>
 <table class="table">
 <colgroup>
-<col width="50%">
-<col width="50%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr>
-<th>Prices and demand</th>
-<th></th>
+<th>Function</th>
+<th>Description</th>
+<th>Every</th>
 </tr></thead>
 <tbody>
 <tr>
 <td><code><a href="reference/aemo_price.html">aemo_price()</a></code></td>
-<td>Spot price by region, every 5 or 30 minutes</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_fcas.html">aemo_fcas()</a></code></td>
-<td>Prices of the ten frequency control services</td>
+<td>Prices of energy, or of the services that keep the system at 50 hertz, by region</td>
+<td>5 or 30 minutes</td>
 </tr>
 <tr>
 <td><code><a href="reference/aemo_demand.html">aemo_demand()</a></code></td>
-<td>Demand by region, in three measures</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_rooftop_pv.html">aemo_rooftop_pv()</a></code></td>
-<td>Estimated and forecast output of rooftop solar</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_price_caps.html">aemo_price_caps()</a></code></td>
-<td>Price cap, floor and administered price limits since 2008-09</td>
+<td>Demand by region, on three definitions</td>
+<td>5 or 30 minutes</td>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="section level3">
+<h3 id="generation-and-flows">Generation and flows<a class="anchor" aria-label="anchor" href="#generation-and-flows"></a>
+</h3>
 <table class="table">
 <colgroup>
-<col width="50%">
-<col width="50%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr>
-<th>Dispatch</th>
-<th></th>
+<th>Function</th>
+<th>Description</th>
+<th>Every</th>
 </tr></thead>
 <tbody>
 <tr>
 <td><code><a href="reference/aemo_dispatch_units.html">aemo_dispatch_units()</a></code></td>
-<td>Output and targets of each generating unit</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_fcas_enablement.html">aemo_fcas_enablement()</a></code></td>
-<td>Frequency control services enabled at each unit</td>
+<td>Output and targets of each generating unit, battery and large load</td>
+<td>5 minutes</td>
 </tr>
 <tr>
 <td><code><a href="reference/aemo_interconnector.html">aemo_interconnector()</a></code></td>
 <td>Flows, limits and losses between regions</td>
+<td>5 minutes</td>
 </tr>
 <tr>
-<td><code><a href="reference/aemo_constraints.html">aemo_constraints()</a></code></td>
-<td>Network limits that were binding, and their shadow prices</td>
-</tr>
-<tr>
-<td>
-<code><a href="reference/aemo_gencon.html">aemo_gencon()</a></code>, <code><a href="reference/aemo_spd_constraints.html">aemo_spd_constraints()</a></code>
-</td>
-<td>What a constraint means and the terms in it</td>
-</tr>
-</tbody>
-</table>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Offers and forecasts</th>
-<th></th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/aemo_bids.html">aemo_bids()</a></code></td>
-<td>Price bands and quantities offered by each unit</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_predispatch.html">aemo_predispatch()</a></code></td>
-<td>Price and demand forecasts, an hour or up to two days ahead</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_pasa.html">aemo_pasa()</a></code></td>
-<td>Supply outlook for a week or two years ahead</td>
-</tr>
-</tbody>
-</table>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Reference</th>
-<th></th>
-</tr></thead>
-<tbody>
-<tr>
-<td>
-<code><a href="reference/aemo_units.html">aemo_units()</a></code>, <code><a href="reference/aemo_participants.html">aemo_participants()</a></code>
-</td>
-<td>Units and companies registered on any date</td>
-</tr>
-<tr>
-<td>
-<code><a href="reference/aemo_mlf.html">aemo_mlf()</a></code>, <code><a href="reference/aemo_dlf.html">aemo_dlf()</a></code>
-</td>
-<td>Transmission and distribution loss factors</td>
-</tr>
-<tr>
-<td>
-<code><a href="reference/aemo_regions.html">aemo_regions()</a></code>, <code><a href="reference/aemo_interconnectors.html">aemo_interconnectors()</a></code>
-</td>
-<td>The five regions and the lines between them</td>
-</tr>
-</tbody>
-</table>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Settlement, events and gas</th>
-<th></th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/aemo_settlement.html">aemo_settlement()</a></code></td>
-<td>Energy, residues and ancillary service amounts by region</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_market_notices.html">aemo_market_notices()</a></code></td>
-<td>Notices to the market, with their full text</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_outages.html">aemo_outages()</a></code></td>
-<td>Planned outages of the transmission network</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_gas.html">aemo_gas()</a></code></td>
-<td>Gas prices in Adelaide, Brisbane, Sydney and Victoria</td>
-</tr>
-</tbody>
-</table>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Files</th>
-<th></th>
-</tr></thead>
-<tbody>
-<tr>
-<td>
-<code><a href="reference/aemo_nemweb_ls.html">aemo_nemweb_ls()</a></code>, <code><a href="reference/aemo_nemweb_download.html">aemo_nemweb_download()</a></code>, <code><a href="reference/aemo_read_nemweb.html">aemo_read_nemweb()</a></code>
-</td>
-<td>List, fetch and read any other NEMweb file</td>
-</tr>
-<tr>
-<td>
-<code><a href="reference/aemo_cache_info.html">aemo_cache_info()</a></code>, <code><a href="reference/aemo_clear_cache.html">aemo_clear_cache()</a></code>, <code><a href="reference/aemo_throttle.html">aemo_throttle()</a></code>
-</td>
-<td>Saved files and the pause between requests</td>
-</tr>
-<tr>
-<td><code><a href="reference/aemo_snapshot.html">aemo_snapshot()</a></code></td>
-<td>A record of where tables came from, with a fingerprint of each</td>
+<td><code><a href="reference/aemo_units.html">aemo_units()</a></code></td>
+<td>AEMO’s register of units: station, company, fuel and size, on any date since 25 October 1998</td>
+<td>-</td>
 </tr>
 </tbody>
 </table>
 </div>
-<div class="section level2">
-<h2 id="good-to-know">Good to know<a class="anchor" aria-label="anchor" href="#good-to-know"></a>
-</h2>
+<div class="section level3">
+<h3 id="saved-files">Saved files<a class="anchor" aria-label="anchor" href="#saved-files"></a>
+</h3>
+<table class="table">
+<thead><tr>
+<th>Function</th>
+<th>Description</th>
+</tr></thead>
+<tbody><tr>
+<td><code><a href="reference/aemo_clear_cache.html">aemo_clear_cache()</a></code></td>
+<td>Delete the files the package has saved</td>
+</tr></tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="good-to-know">Good to know<a class="anchor" aria-label="anchor" href="#good-to-know"></a>
+</h3>
 <ul>
 <li>
-<strong>Times</strong> are market time: UTC+10 all year, with no daylight saving. An interval is named by the time it <strong>ends</strong>, so 14:05 is the five minutes from 14:00. A request from 14:00 to 15:00 gives the twelve intervals ending 14:05 to 15:00. See <code><a href="articles/timestamps.html">vignette("timestamps", package = "aemo")</a></code>.</li>
+<strong>How far back.</strong> Prices, total demand, output, targets and flows start in January 2015. Operational demand starts in August 2024</li>
 <li>
-<strong>How far back:</strong> most tables start in January 2015. A few start later or have gaps. <code><a href="articles/tables.html">vignette("tables", package = "aemo")</a></code> lists each one with the size of its files.</li>
+<strong>Times</strong> are market time: UTC+10 all year. <code>start</code> and <code>end</code> give the intervals that end after <code>start</code>, up to and including <code>end</code>. The guide <a href="https://charlescoverdale.github.io/aemo/articles/timestamps.html">Times, half-hours and interventions</a> shows why this matters</li>
 <li>
-<strong>Downloads</strong> are kept in a cache folder, so asking again is quick. A request that needs more than 500 MB stops and says so. Raise <code>options(aemo.max_download_mb = )</code> to go ahead.</li>
+<strong>Prices can be revised.</strong> The monthly files, which come out by the middle of the next month as a rule, replace the first figures</li>
 <li>
-<strong>Interventions:</strong> when AEMO directs a unit to run, it solves the market twice. Prices and demand here come from the run that sets prices. Unit targets and flows come from the run that was carried out.</li>
+<strong>Large downloads.</strong> Output of units is about 35 MB for a month, and targets about 130 MB. A request that needs more than 500 MB stops first. <code>options(aemo.max_download_mb = 2000)</code> raises the limit</li>
+<li>
+<strong>The last day or two</strong> come in five-minute files, one second apart, so a whole day takes five minutes or more</li>
+<li>
+<strong>Saved files</strong> are in <code>tools::R_user_dir("aemo", "cache")</code>. When NEMweb is down they are used, with a warning. <code>options(aemo.cache_dir = "path")</code> saves elsewhere</li>
+<li>
+<strong>The register of units</strong> is from AEMO’s newest monthly file, so it is a few weeks old. <code>count_capacity</code> marks the rows to leave out when you add up capacity</li>
+<li>
+<strong>The name.</strong> Versions 0.1.0 (2014) to 0.3.0 (2020) on CRAN are an earlier package by Imanuel Costigan. This one shares only the name, and starts at 0.4.0</li>
 </ul>
 </div>
+</div>
 <div class="section level2">
-<h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
+<h2 id="academic-references">Academic references<a class="anchor" aria-label="anchor" href="#academic-references"></a>
 </h2>
-<p>The package is MIT licensed. The data belong to AEMO, which allows their use with attribution under its <a href="https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions" class="external-link">copyright permissions</a>. This package is not made or endorsed by AEMO.</p>
+<ul>
+<li>Csereklyei, Z., Qu, S. and Ancev, T. (2019). The effect of wind and solar power generation on wholesale electricity prices in Australia. <em>Energy Policy</em>, 131, 358-369. <a href="https://doi.org/10.1016/j.enpol.2019.04.007" class="external-link">doi:10.1016/j.enpol.2019.04.007</a>. Measures how much an extra gigawatt of wind or solar lowers the price in this market, from half-hourly and daily data for 2010 to 2018.</li>
+<li>Rangarajan, A., Svec, J., Foley, S. and Trück, S. (2025). Revisiting the crisis: An empirical analysis of the NEM suspension. <em>Energy Economics</em>, 141, 107983. <a href="https://doi.org/10.1016/j.eneco.2024.107983" class="external-link">doi:10.1016/j.eneco.2024.107983</a>. Uses bids, dispatch and prices to study why AEMO suspended the market in June 2022.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
 </h2>
-<ul>
-<li>
-<a href="https://github.com/charlescoverdale/cer" class="external-link"><code>cer</code></a>: Clean Energy Regulator data, including certificates and carbon credits.</li>
-<li>
-<a href="https://github.com/charlescoverdale/carbondata" class="external-link"><code>carbondata</code></a>: carbon prices from around the world.</li>
-<li>In Python, <a href="https://github.com/UNSW-CEEM/NEMOSIS" class="external-link">NEMOSIS</a> reads the same archive and <a href="https://github.com/UNSW-CEEM/NEMSEER" class="external-link">NEMSEER</a> reads its forecasts.</li>
-</ul>
-<p>An earlier package with this name, by Imanuel Costigan, was on CRAN from 2014. This one is a separate piece of work.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Package</th>
+<th>What it adds</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/charlescoverdale/cer" class="external-link">cer</a></td>
+<td>Australian carbon credit projects, emissions of companies and power stations, and small-scale solar and batteries</td>
+</tr>
+<tr>
+<td><a href="https://github.com/charlescoverdale/carbondata" class="external-link">carbondata</a></td>
+<td>Carbon markets of the EU, the UK, north-eastern US states and California: emissions, allowances or auction prices</td>
+</tr>
+<tr>
+<td><a href="https://github.com/charlescoverdale/readnoaa" class="external-link">readnoaa</a></td>
+<td>Weather station records, including temperature, which drives demand</td>
+</tr>
+<tr>
+<td><a href="https://github.com/charlescoverdale/readofgem" class="external-link">readofgem</a></td>
+<td>Energy price caps and market data for Great Britain</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
-<h2 id="issues">Issues<a class="anchor" aria-label="anchor" href="#issues"></a>
+<h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
 </h2>
-<p>Please report problems on <a href="https://github.com/charlescoverdale/aemo/issues" class="external-link">GitHub</a>.</p>
+<p>The package is under the MIT licence. It is not made or endorsed by AEMO. AEMO’s <a href="https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions" class="external-link">copyright permissions</a> let anyone use its material for any purpose, if it is accurately attributed to AEMO as its author. The figures on this page: Australian Energy Market Operator, <a href="https://nemweb.com.au/Reports/Current/" class="external-link">NEMweb</a>.</p>
+<p>Please report problems at <a href="https://github.com/charlescoverdale/aemo/issues" class="external-link">GitHub Issues</a>.</p>
+</div>
+<div class="section level2">
+<h2 id="keywords">Keywords<a class="anchor" aria-label="anchor" href="#keywords"></a>
+</h2>
+<p>electricity prices, National Electricity Market, NEM, AEMO, NEMweb, MMSDM, spot price, demand, generation, dispatch, interconnectors, FCAS, renewable energy, Australia</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -372,7 +371,16 @@
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://CRAN.R-project.org/package=aemo" class="external-link"><img src="https://www.r-pkg.org/badges/version/aemo" alt="CRAN status"></a></li>
+<li><a href="https://CRAN.R-project.org/package=aemo" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/aemo" alt="CRAN downloads"></a></li>
+<li><a href="https://CRAN.R-project.org/package=aemo" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/aemo" alt="Total Downloads"></a></li>
+<li><a href="https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+<li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>

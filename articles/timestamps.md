@@ -78,8 +78,9 @@ table(format(day$settlementdate, "%d %b"))
 One column works the other way. `scadavalue`, the metered output of a
 unit in
 [`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md),
-is measured at the **start** of the interval it is filed under. The help
-page has an example.
+is measured at the **start** of the interval it is filed under. So is
+`meteredmwflow`, the metered flow in
+[`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md).
 
 ## Half-hours until October 2021
 
@@ -97,11 +98,10 @@ it:
 
 half <- aemo_price("NSW1", "2021-09-30 23:00", "2021-10-01 01:00", interval = "30min")
 half[, c("settlementdate", "rrp")]
-#> # 30min energy prices, NSW1
+#> # NEM energy prices, 30min, NSW1
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2021/MMSDM_2021_09/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_DVD_TRADINGPRICE_202109010000.zip
 #> #          and 1 more file
-#> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:19 GMT
+#> # Licence: AEMO Copyright Permissions
 #> # 4 rows, 2 columns
 #> 
 #>        settlementdate      rrp
@@ -143,10 +143,9 @@ prices. On 10 March 2019 an intervention began with the interval ending
 
 both <- aemo_price("SA1", "2019-03-10 07:25", "2019-03-10 07:45", intervention = TRUE)
 both[, c("settlementdate", "rrp", "intervention")]
-#> # 5min energy prices, SA1
+#> # NEM energy prices, 5min, SA1
 #> # Source:  https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2019/MMSDM_2019_03/MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_DVD_DISPATCHPRICE_201903010000.zip
-#> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 01:19 GMT
+#> # Licence: AEMO Copyright Permissions
 #> # 7 rows, 3 columns
 #> 
 #>        settlementdate      rrp intervention
@@ -162,32 +161,10 @@ both[, c("settlementdate", "rrp", "intervention")]
 The functions choose the run that suits the question, so you do not need
 to filter:
 
-| You ask for                                    | You get          |
-|------------------------------------------------|------------------|
-| Prices, demand, constraints                    | The pricing run  |
-| Unit targets, ancillary service amounts, flows | The physical run |
+| You ask for                         | You get          |
+|-------------------------------------|------------------|
+| Prices, total demand                | The pricing run  |
+| Unit targets, flows between regions | The physical run |
 
 Use `intervention = TRUE` to see both. Outside an intervention there is
 one run, marked 0.
-
-## Forecasts have two times
-
-A forecast has the time it was made for and the run it came from. AEMO
-labels a half-hourly run by the half-hour it was about to begin, so the
-run labelled 11:00 comes out just after 10:30.
-[`aemo_predispatch()`](https://charlescoverdale.github.io/aemo/reference/aemo_predispatch.md)
-and
-[`aemo_pasa()`](https://charlescoverdale.github.io/aemo/reference/aemo_pasa.md)
-return both times: `run_datetime`, and `interval_datetime` (or `day` for
-the two-year outlook).
-
-With no dates you get the newest run. With `start` and `end` you get
-every run in that period, which is what you need to see how a forecast
-changed as the time came nearer.
-
-## The market day starts at 4 am
-
-Offers are made for a market day that runs from 04:00 to 04:00. An offer
-for 9 November covers 04:05 on the 9th to 04:00 on the 10th.
-[`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md)
-finds the right market days for the period you give.

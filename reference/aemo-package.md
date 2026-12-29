@@ -1,76 +1,58 @@
-# aemo: Australian Energy Market Operator Data
+# aemo: Download Australian Energy Market Operator Data
 
-Reads the public files of the Australian Energy Market Operator (AEMO)
-on the National Electricity Market (NEM) and the east coast gas markets
-into data frames.
+Reads files that the Australian Energy Market Operator (AEMO) publishes
+on NEMweb, its website for data files, into data frames. They cover the
+National Electricity Market (NEM): the eastern states, South Australia
+and Tasmania.
 
 ## Functions
 
-- Prices and demand:
-  [`aemo_price()`](https://charlescoverdale.github.io/aemo/reference/aemo_price.md),
-  [`aemo_fcas()`](https://charlescoverdale.github.io/aemo/reference/aemo_fcas.md),
-  [`aemo_demand()`](https://charlescoverdale.github.io/aemo/reference/aemo_demand.md),
-  [`aemo_rooftop_pv()`](https://charlescoverdale.github.io/aemo/reference/aemo_rooftop_pv.md).
+- [`aemo_price()`](https://charlescoverdale.github.io/aemo/reference/aemo_price.md):
+  prices of energy and of frequency control services.
 
-- Dispatch:
-  [`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md),
-  [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md),
-  [`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md).
+- [`aemo_demand()`](https://charlescoverdale.github.io/aemo/reference/aemo_demand.md):
+  demand in each region.
 
-- Bids and forecasts:
-  [`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md),
-  [`aemo_predispatch()`](https://charlescoverdale.github.io/aemo/reference/aemo_predispatch.md),
-  [`aemo_pasa()`](https://charlescoverdale.github.io/aemo/reference/aemo_pasa.md).
+- [`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md):
+  output of each generating unit.
 
-- Reference:
-  [`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md),
-  [`aemo_participants()`](https://charlescoverdale.github.io/aemo/reference/aemo_participants.md),
-  [`aemo_regions()`](https://charlescoverdale.github.io/aemo/reference/aemo_regions.md),
-  [`aemo_interconnectors()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnectors.md),
-  [`aemo_mlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_mlf.md),
-  [`aemo_dlf()`](https://charlescoverdale.github.io/aemo/reference/aemo_dlf.md),
-  [`aemo_price_caps()`](https://charlescoverdale.github.io/aemo/reference/aemo_price_caps.md).
+- [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md):
+  flows between regions.
 
-- Settlement, outages and notices:
-  [`aemo_settlement()`](https://charlescoverdale.github.io/aemo/reference/aemo_settlement.md),
-  [`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md),
-  [`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md).
+- [`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md):
+  AEMO's register of units.
 
-- Gas:
-  [`aemo_gas()`](https://charlescoverdale.github.io/aemo/reference/aemo_gas.md).
-
-- Any other file:
-  [`aemo_nemweb_ls()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_ls.md),
-  [`aemo_nemweb_download()`](https://charlescoverdale.github.io/aemo/reference/aemo_nemweb_download.md),
-  [`aemo_read_nemweb()`](https://charlescoverdale.github.io/aemo/reference/aemo_read_nemweb.md).
-
-- Settings:
-  [`aemo_cache_info()`](https://charlescoverdale.github.io/aemo/reference/aemo_cache_info.md),
-  [`aemo_clear_cache()`](https://charlescoverdale.github.io/aemo/reference/aemo_clear_cache.md),
-  [`aemo_throttle()`](https://charlescoverdale.github.io/aemo/reference/aemo_throttle.md).
+- [`aemo_clear_cache()`](https://charlescoverdale.github.io/aemo/reference/aemo_clear_cache.md):
+  delete saved files.
 
 ## Times
 
 All times are market time: UTC+10 all year, with no daylight saving. An
-interval is named by the time it ends. See
-[`vignette("timestamps")`](https://charlescoverdale.github.io/aemo/articles/timestamps.md).
+interval has the time it ends. See
+[`vignette("timestamps", package = "aemo")`](https://charlescoverdale.github.io/aemo/articles/timestamps.md).
 
 ## Options
 
-- `aemo.cache_dir`: folder for downloaded files.
+Set these with [`options()`](https://rdrr.io/r/base/options.html).
 
-- `aemo.max_download_mb`: the largest download a request may make
-  without stopping to ask you to shorten it. The default is 500.
+- `aemo.max_download_mb`: a request that needs a larger download than
+  this stops before it starts. The default is 500.
 
-- `aemo.throttle_delay`: seconds between requests, set by
-  [`aemo_throttle()`](https://charlescoverdale.github.io/aemo/reference/aemo_throttle.md).
+- `aemo.throttle_delay`: seconds between requests to NEMweb. The default
+  is 1.
+
+- `aemo.cache_dir`: the folder for downloaded files. The default is
+  `tools::R_user_dir("aemo", "cache")`.
+
+- `aemo.base_url`: the address of a copy of NEMweb, if you have one.
 
 ## Data source
 
-AEMO publishes the files on NEMweb,
-<https://nemweb.com.au/Reports/Current/>, under its [copyright
+AEMO publishes the files on
+[NEMweb](https://nemweb.com.au/Reports/Current/), under its [copyright
 permissions](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions).
-This package is not made or endorsed by AEMO.
+Anyone may use them for any purpose if they attribute them accurately to
+AEMO as their author. This package is not made or endorsed by AEMO.
 
 ## See also
 

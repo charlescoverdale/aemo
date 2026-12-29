@@ -1,7 +1,6 @@
-# Clear the aemo cache
+# Delete saved files
 
-In a folder set with `options(aemo.cache_dir = )`, only files that aemo
-downloaded are deleted. Anything else there is left alone.
+Downloads are kept, so that asking again is quick. This deletes them.
 
 ## Usage
 
@@ -11,21 +10,20 @@ aemo_clear_cache()
 
 ## Value
 
-Invisibly returns `NULL`.
+`NULL`, invisibly. A message says how many files were deleted.
 
-## See also
+## Details
 
-Other configuration:
-[`aemo_cache_info()`](https://charlescoverdale.github.io/aemo/reference/aemo_cache_info.md),
-[`aemo_throttle()`](https://charlescoverdale.github.io/aemo/reference/aemo_throttle.md)
+They are in `tools::R_user_dir("aemo", "cache")`, or in the folder set
+with `options(aemo.cache_dir = )`. In a folder you set, only files that
+this package saved are deleted. Anything else there is left alone.
 
 ## Examples
 
 ``` r
-# \donttest{
-op <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
+# With a temporary folder, so that your own saved files stay
+old <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_clear_cache()
-#> Removed 0 cached files from /tmp/RtmpljOmgg/aemo.
-options(op)
-# }
+#> Deleted 0 saved files from /tmp/RtmpBVHZIm/aemo.
+options(old)
 ```

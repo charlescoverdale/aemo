@@ -19,7 +19,6 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/timestamps.html">Times, half-hours and interventions</a></li>
-    <li><a class="dropdown-item" href="../articles/tables.html">Which tables, how far back and how big</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -39,86 +38,131 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="aemo-development-version">aemo (development version)<a class="anchor" aria-label="anchor" href="#aemo-development-version"></a></h2>
-<p>Every function was checked against AEMO’s own files and definitions, and most were rewritten. <strong>Results change.</strong> In 0.4.3 several functions returned the wrong table, ignored filters or could not find their data. If you have used it for anything that matters, run it again.</p>
+<div class="section level3">
+<h3 id="cut-to-six-functions-development-version">Cut to six functions<a class="anchor" aria-label="anchor" href="#cut-to-six-functions-development-version"></a></h3>
+<p>Version 0.4.3 had 30 functions. The package now does one job: read prices, demand, output and flows from AEMO’s files, and the list of units they refer to. Fewer functions can be checked more thoroughly, and kept working when AEMO changes its files.</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Removed</th>
+<th>Use instead</th>
+</tr></thead><tbody><tr><td><code>aemo_fcas()</code></td>
+<td><code>aemo_price(market = "fcas")</code></td>
+</tr><tr><td><code>aemo_participants()</code></td>
+<td>
+<code><a href="../reference/aemo_units.html">aemo_units()</a></code>, which has the company of each unit</td>
+</tr><tr><td>
+<code>aemo_mlf()</code>, <code>aemo_dlf()</code>
+</td>
+<td>
+<code>aemo_units(as_of = )</code>, which has both loss factors, or AEMO’s <a href="https://nemweb.com.au/Reports/Current/Marginal_Loss_Factors/" class="external-link">daily list</a> of transmission factors for this financial year and the last</td>
+</tr><tr><td>
+<code>aemo_regions()</code>, <code>aemo_interconnectors()</code>
+</td>
+<td>
+<code><a href="../reference/aemo_price.html">?aemo_price</a></code> and <code><a href="../reference/aemo_interconnector.html">?aemo_interconnector</a></code>, which list them</td>
+</tr><tr><td>
+<code>aemo_bids()</code>, <code>aemo_constraints()</code>, <code>aemo_gencon()</code>, <code>aemo_spd_constraints()</code>, <code>aemo_fcas_enablement()</code>, <code>aemo_rooftop_pv()</code>
+</td>
+<td>
+<a href="https://github.com/UNSW-CEEM/NEMOSIS" class="external-link">NEMOSIS</a>, in Python, which reads these tables</td>
+</tr><tr><td>
+<code>aemo_predispatch()</code>, <code>aemo_pasa()</code>
+</td>
+<td>
+<a href="https://github.com/UNSW-CEEM/NEMSEER" class="external-link">NEMSEER</a>, in Python, for past forecasts, or NEMweb’s <a href="https://nemweb.com.au/Reports/Current/PredispatchIS_Reports/" class="external-link">newest runs</a>
+</td>
+</tr><tr><td><code>aemo_market_notices()</code></td>
+<td>NEMweb’s <a href="https://nemweb.com.au/Reports/Current/Market_Notice/" class="external-link">notices</a>
+</td>
+</tr><tr><td><code>aemo_outages()</code></td>
+<td>NEMweb’s <a href="https://nemweb.com.au/Reports/Current/Network/" class="external-link">network outages</a>
+</td>
+</tr><tr><td><code>aemo_gas()</code></td>
+<td>NEMweb’s files for the <a href="https://nemweb.com.au/Reports/Current/STTM/" class="external-link">short term trading market</a> and for <a href="https://nemweb.com.au/Reports/Current/VicGas/" class="external-link">Victoria</a>
+</td>
+</tr><tr><td>
+<code>aemo_settlement()</code>, <code>aemo_price_caps()</code>
+</td>
+<td>AEMO’s <a href="https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/" class="external-link">monthly archive</a>: the tables that start with <code>SET</code>, and <code>MARKET_PRICE_THRESHOLDS</code>
+</td>
+</tr><tr><td>
+<code>aemo_nemweb_ls()</code>, <code>aemo_nemweb_download()</code>
+</td>
+<td>The <a href="https://nemweb.com.au/Reports/Current/" class="external-link">folder pages</a>, <code><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file()</a></code> and <code><a href="https://rdrr.io/r/utils/unzip.html" class="external-link">unzip()</a></code>
+</td>
+</tr><tr><td><code>aemo_throttle()</code></td>
+<td><code>options(aemo.throttle_delay = )</code></td>
+</tr><tr><td><code>aemo_cache_info()</code></td>
+<td><code>list.files(tools::R_user_dir("aemo", "cache"))</code></td>
+</tr><tr><td><code>aemo_snapshot()</code></td>
+<td>
+<code>attr(x, "aemo_source")</code>, which lists the files a table came from</td>
+</tr></tbody></table></div>
 <div class="section level3">
 <h3 id="results-that-were-wrong-development-version">Results that were wrong<a class="anchor" aria-label="anchor" href="#results-that-were-wrong-development-version"></a></h3>
+<p>If you have used 0.4.3 for anything that matters, run it again.</p>
 <ul><li>
-<code><a href="../reference/aemo_predispatch.html">aemo_predispatch()</a></code> returned a table of solver statistics, with no prices or demand in it. It returns the forecasts.</li>
-<li>
-<code><a href="../reference/aemo_fcas_enablement.html">aemo_fcas_enablement()</a></code> returned times and no amounts. It returns the MW enabled in each service.</li>
-<li>
-<code><a href="../reference/aemo_rooftop_pv.html">aemo_rooftop_pv()</a></code> returned two estimates for each half-hour, from meters and from satellites, with nothing to say so. Adding up the rows doubled the output. It returns the better of the two. Use <code>estimates = "all"</code> for both.</li>
+<code><a href="../reference/aemo_units.html">aemo_units()</a></code> gave every record since 1998 (23,427 rows) as the current list. It gives one row for each unit on the date you ask for. A new column, <code>count_capacity</code>, marks the entries that would be counted twice or that stand for no real plant: AEMO lists reserve contracts at 3,000 MW each.</li>
 <li>
 <code>aemo_demand(measure = "native")</code> returned total demand, and <code>"operational"</code> was not AEMO’s operational demand either. The measures are now <code>"total"</code> (the default, and the same figures as before), <code>"operational"</code> and <code>"operational_less_snsg"</code>, each from its own table. <code>"native"</code> is an error.</li>
 <li>
-<code><a href="../reference/aemo_units.html">aemo_units()</a></code> gave every record since 1998 (23,427 rows) as the current list. It gives one row for each unit on the date you ask for. A new column, <code>count_capacity</code>, marks the entries that would be counted twice or stand for no real plant: AEMO lists reserve contracts at 3,000 MW each.</li>
-<li>
-<code><a href="../reference/aemo_price_caps.html">aemo_price_caps()</a></code> had the wrong cumulative price threshold for nine of its eleven years, the wrong price cap for 2025-26 (AUD 17,500 for 20,300) and an administered cap of AUD 300 throughout (it has been 600 since December 2022). The table is now built from AEMO’s own, from 2008-09 to 2026-27.</li>
-<li>
-<code><a href="../reference/aemo_dlf.html">aemo_dlf()</a></code> returned interconnector demand coefficients. It returns distribution loss factors.</li>
-<li>
-<code><a href="../reference/aemo_gencon.html">aemo_gencon()</a></code> and <code><a href="../reference/aemo_spd_constraints.html">aemo_spd_constraints()</a></code> looked in one month’s file, which holds only what changed that month, so they found few of the constraints that bind (1 of 17 in one half-hour we checked). Pass them the result of <code><a href="../reference/aemo_constraints.html">aemo_constraints()</a></code> and they find the version in force.</li>
-<li>
-<code><a href="../reference/aemo_outages.html">aemo_outages()</a></code> ignored <code>region</code>. Half of what it returned had been withdrawn and never happened. Withdrawn outages are left out unless you ask. AEMO’s list has only planned outages, so <code>outage_type</code> has gone.</li>
-<li>
-<code>aemo_settlement("fcas_recovery")</code> returned every settlement run stacked together. AEMO settles each day several times, so adding up the rows counted each amount three or four times. It returns the latest run, and says which one it is.</li>
-<li>
-<code><a href="../reference/aemo_bids.html">aemo_bids()</a></code> returned the wrong market day for the hours before 04:00, and <code>resolution = "joined"</code> repeated a battery’s rows, matching prices for charging with quantities for discharging.</li>
-<li>
 <code>aemo_price(interval = "30min")</code> gave a price for the first half-hour from only one of its six prices, and returned other columns that were not averages.</li>
 <li>
-<code><a href="../reference/aemo_interconnectors.html">aemo_interconnectors()</a></code> had a code for Project EnergyConnect that AEMO does not use, and dates that could not be traced. A <code>commissioned</code> year with a source replaces them, and is <code>NA</code> where we found none.</li>
+<code>aemo_dispatch_units(measure = "target_mw")</code> gave solver statistics, with no units or targets in the table. With <code>"both"</code> there were no targets either, and if you named a unit the table was empty.</li>
 <li>
-<code><a href="../reference/aemo_dispatch_units.html">aemo_dispatch_units()</a></code> and <code><a href="../reference/aemo_interconnector.html">aemo_interconnector()</a></code> gave the run that sets prices. When AEMO intervenes, the run that was carried out is a different one, and that is now the default for targets, amounts and flows.</li>
+<code><a href="../reference/aemo_interconnector.html">aemo_interconnector()</a></code> gave the run that sets prices. When AEMO intervenes, the run that was carried out is a different one, and that is now the default for flows, and for the targets of units.</li>
+<li>
+<code>start</code> and <code>end</code> now give the intervals that end after <code>start</code>, up to and including <code>end</code>. Before, the interval that ended at <code>start</code> was included, so an hour had 13 five-minute prices.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="things-that-did-not-work-development-version">Things that did not work<a class="anchor" aria-label="anchor" href="#things-that-did-not-work-development-version"></a></h3>
+<h3 id="other-changes-development-version">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-development-version"></a></h3>
 <ul><li>
-<code><a href="../reference/aemo_market_notices.html">aemo_market_notices()</a></code>, <code><a href="../reference/aemo_gas.html">aemo_gas()</a></code>, and <code><a href="../reference/aemo_settlement.html">aemo_settlement()</a></code> for cash flows and residues failed for every date we tried. They looked for folders and tables that do not exist or that AEMO does not publish. They are rewritten, and settlement gains energy and ancillary service amounts by region. <code>aemo_settlement("cashflow")</code> is an error, because those tables are not public.</li>
-<li>Prices, demand, dispatch, flows and constraints stopped about 13 months ago. They now go back to January 2015, and offers, forecasts and the rest as far as AEMO’s archive does: see <code><a href="../articles/tables.html">vignette("tables")</a></code>.</li>
+<strong>Further back.</strong> Prices, demand, output and flows stopped about a year ago. They now go back to January 2015, from AEMO’s monthly archive.</li>
 <li>
-<code>aemo_pasa("medium")</code> with no dates found nothing.</li>
+<strong>Columns.</strong> Each function returns the same columns with the same types every time, listed on its help page. A column or table that AEMO has renamed is an error that names it. Before, you got the first table in the file.</li>
 <li>
-<code><a href="../reference/aemo_mlf.html">aemo_mlf()</a></code> failed for years before 2025-26. It works from 2015-16, or from 1998-99 by unit.</li>
+<strong>Missing data.</strong> A gap in the period gives a warning that says where. The one-second prices for October 2023 to July 2024 are blank, with a warning: AEMO’s monthly archive leaves them out until August 2024.</li>
+<li>
+<strong>Unknown codes.</strong> A unit or interconnector that is not in the files is an error, not an empty table.</li>
+<li>
+<strong>When NEMweb is down,</strong> files already saved are used, with a warning that gives the date of the list they came from. When AEMO reissues a monthly file, it is downloaded again.</li>
+<li>
+<strong>Large requests</strong> stop and say how big they are if they need more than 500 MB. Change this with <code>options(aemo.max_download_mb = )</code>.</li>
+<li>
+<strong><code>region</code></strong> can be left out, which gives all five.</li>
+<li>
+<strong>Errors</strong> have classes, such as <code>aemo_no_data</code> and <code>aemo_bad_argument</code>.</li>
+<li>Saved files keep AEMO’s names. Files saved by older versions are not used: <code><a href="../reference/aemo_clear_cache.html">aemo_clear_cache()</a></code> deletes them.</li>
+<li>
+<code><a href="../reference/aemo_clear_cache.html">aemo_clear_cache()</a></code> deletes only files that aemo downloaded. If you had pointed <code>options(aemo.cache_dir = )</code> at a folder that held your own work, it deleted everything in it, including subfolders. The default folder was never affected.</li>
+<li>The package needs <code>httr2</code> 1.2.2 or later, and <code>rlang</code>, which error messages use. It no longer needs <code>openssl</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="other-changes-you-may-notice-development-version">Other changes you may notice<a class="anchor" aria-label="anchor" href="#other-changes-you-may-notice-development-version"></a></h3>
-<ul><li><p>Links to NEMweb open its folder of current files. The site’s bare address now redirects to a page on AEMO’s website.</p></li>
-<li><p><strong>Periods.</strong> <code>start</code> and <code>end</code> now give the intervals that end after <code>start</code>, up to and including <code>end</code>. Before, the interval that ended at <code>start</code> was included, so an hour had 13 five-minute prices.</p></li>
-<li><p><strong>Columns.</strong> Each function returns a fixed set of columns, listed in its help page, in the same order for every year. Numbers are numbers, and codes stay text.</p></li>
-<li><p><strong>Missing data.</strong> A gap in the period gives a warning that says where. If a file does not hold the table asked for, that is an error. Before, you got the first table in the file.</p></li>
-<li><p><strong>Large requests</strong> stop and say how big they are if they need more than 500 MB. Change this with <code>options(aemo.max_download_mb = )</code>.</p></li>
-<li><p><strong>Errors</strong> have classes, such as <code>aemo_no_data</code> and <code>aemo_bad_argument</code>.</p></li>
-<li><p><code>aemo_outages(element_id = )</code> is now <code>equipment_id</code>.</p></li>
-<li><p><code><a href="../reference/aemo_snapshot.html">aemo_snapshot()</a></code> gives a fingerprint that is the same on every computer and version of R. Fingerprints from 0.4.3 will not match.</p></li>
-</ul></div>
-<div class="section level3">
-<h3 id="new-development-version">New<a class="anchor" aria-label="anchor" href="#new-development-version"></a></h3>
+<h3 id="if-you-used-a-removed-function-development-version">If you used a removed function<a class="anchor" aria-label="anchor" href="#if-you-used-a-removed-function-development-version"></a></h3>
+<p>These faults are in version 0.4.3:</p>
 <ul><li>
-<code><a href="../reference/aemo_read_nemweb.html">aemo_read_nemweb()</a></code> reads any table from a file in AEMO’s report format.</li>
+<code>aemo_predispatch()</code> returned a table of solver statistics, with no prices or demand in it.</li>
 <li>
-<code><a href="../reference/aemo_predispatch.html">aemo_predispatch()</a></code> and <code><a href="../reference/aemo_pasa.html">aemo_pasa()</a></code> give the newest run if you leave out the dates.</li>
+<code>aemo_fcas_enablement()</code> returned times and no amounts.</li>
 <li>
-<code><a href="../reference/aemo_units.html">aemo_units()</a></code> and <code><a href="../reference/aemo_participants.html">aemo_participants()</a></code> take a date, <code><a href="../reference/aemo_mlf.html">aemo_mlf()</a></code> and <code><a href="../reference/aemo_dlf.html">aemo_dlf()</a></code> take <code>duid</code>.</li>
-<li>A damaged or cut-short download is noticed and not kept.</li>
-<li>Tables keep their source when you take rows or columns.</li>
-<li>The README and both guides are built from real results.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<ul><li>
-<code><a href="../reference/aemo_clear_cache.html">aemo_clear_cache()</a></code> deletes only files that aemo downloaded. If you had pointed <code>options(aemo.cache_dir = )</code> at a folder that held your own work, it deleted everything in it, including subfolders. The default cache folder was never affected. <code><a href="../reference/aemo_cache_info.html">aemo_cache_info()</a></code> counts the same files.</li>
-<li>The package no longer lists NEMOSIS and NEMSEER in <code>citation("aemo")</code>. It does not use them.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="requirements-development-version">Requirements<a class="anchor" aria-label="anchor" href="#requirements-development-version"></a></h3>
-<ul><li>
-<code>httr2</code> 1.2.2 or later.</li>
+<code>aemo_rooftop_pv()</code> returned two estimates for each half-hour, so adding up the rows doubled the output.</li>
+<li>
+<code>aemo_price_caps()</code> had the wrong cumulative price threshold for nine of its eleven years, the wrong price cap for 2025-26 (AUD 17,500 for 20,300) and an administered cap of AUD 300 throughout (it has been 600 since December 2022).</li>
+<li>
+<code>aemo_dlf()</code> returned interconnector demand coefficients, not loss factors.</li>
+<li>
+<code>aemo_gencon()</code> and <code>aemo_spd_constraints()</code> found few of the constraints that bind: 1 of 17 in one half-hour.</li>
+<li>
+<code>aemo_outages()</code> ignored <code>region</code>, and half of what it returned had been withdrawn.</li>
+<li>
+<code>aemo_settlement("fcas_recovery")</code> stacked every settlement run, so adding up the rows could count an amount up to four times.</li>
+<li>
+<code>aemo_bids()</code> returned the wrong market day for the hours before 04:00, and <code>resolution = "joined"</code> repeated a battery’s rows.</li>
+<li>
+<code>aemo_interconnectors()</code> had a code for Project EnergyConnect that AEMO does not use.</li>
 </ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.3" id="aemo-043">aemo 0.4.3<a class="anchor" aria-label="anchor" href="#aemo-043"></a></h2><p class="text-muted">CRAN release: 2026-11-01</p>
-<p>Bug-fix release. Most queries for data more than about two days old failed, the download cache never worked, <code><a href="../reference/aemo_bids.html">aemo_bids()</a></code> failed for every date and <code><a href="../reference/aemo_mlf.html">aemo_mlf()</a></code> outside July. Live tests that would have shown this were being skipped.</p>
+<p>Bug-fix release. Most queries for data more than about two days old failed, the download cache never worked, <code>aemo_bids()</code> failed for every date and <code>aemo_mlf()</code> outside July. Live tests that would have shown this were being skipped.</p>
 <div class="section level3">
 <h3 id="queries-older-than-two-days-work-again-0-4-3">Queries older than two days work again<a class="anchor" aria-label="anchor" href="#queries-older-than-two-days-work-again-0-4-3"></a></h3>
 <p>NEMweb now keeps the five-minute files in its <code>Current</code> directory for only about two days; the package assumed 30. Any <code><a href="../reference/aemo_price.html">aemo_price()</a></code>, <code><a href="../reference/aemo_demand.html">aemo_demand()</a></code>, <code><a href="../reference/aemo_dispatch_units.html">aemo_dispatch_units()</a></code> or other NEMweb query for a day between two and 30 days ago therefore looked only in <code>Current</code>, found nothing, and stopped with “No NEMweb files matched the requested range”. Older days fell through to the <code>Archive</code>, which failed too (see below). Each day is now read from an <code>Archive</code> rollup when one exists and from <code>Current</code> otherwise, whatever NEMweb’s retention.</p>
@@ -131,13 +175,13 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bids-0-4-3">Bids<a class="anchor" aria-label="anchor" href="#bids-0-4-3"></a></h3>
-<ul><li><p><code><a href="../reference/aemo_bids.html">aemo_bids()</a></code> failed for every date with “arguments imply differing number of rows: 0, 1”. Its default <code>resolution = "day"</code> (and <code>"joined"</code>) read <code>Next_Day_Offer_Energy</code>, which AEMO has emptied in favour of <code>Next_Day_Offer_Energy_SPARSE</code>, and listing an empty NEMweb folder crashed <code><a href="../reference/aemo_nemweb_ls.html">aemo_nemweb_ls()</a></code>. Day bids are now read from <code>Bidmove_Complete</code>, which carries both <code>BIDDAYOFFER_D</code> and <code>BIDPEROFFER_D</code>, and an empty folder lists as an empty data frame.</p></li>
+<ul><li><p><code>aemo_bids()</code> failed for every date with “arguments imply differing number of rows: 0, 1”. Its default <code>resolution = "day"</code> (and <code>"joined"</code>) read <code>Next_Day_Offer_Energy</code>, which AEMO has emptied in favour of <code>Next_Day_Offer_Energy_SPARSE</code>, and listing an empty NEMweb folder crashed <code>aemo_nemweb_ls()</code>. Day bids are now read from <code>Bidmove_Complete</code>, which carries both <code>BIDDAYOFFER_D</code> and <code>BIDPEROFFER_D</code>, and an empty folder lists as an empty data frame.</p></li>
 <li><p><code>resolution = "period"</code> returned <code>BIDDAYOFFER_D</code>, the daily table, because it took the first table in each <code>Bidmove_Complete</code> file. It now names <code>BIDPEROFFER_D</code>, and <code>"day"</code> names <code>BIDDAYOFFER_D</code>.</p></li>
 <li><p>Monthly archive rollups named by a single date (<code>PUBLIC_BIDMOVE_COMPLETE_20251002.zip</code>, which holds 2 October to 1 November) were treated as covering that one day, so a request for any other day in the month missed them. A single-date rollup now runs to the next rollup; daily rollups are unaffected.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="marginal-loss-factors-0-4-3">Marginal loss factors<a class="anchor" aria-label="anchor" href="#marginal-loss-factors-0-4-3"></a></h3>
-<p><code><a href="../reference/aemo_mlf.html">aemo_mlf()</a></code> read the newest monthly MMSDM <code>TRANSMISSIONLOSSFACTOR</code> file. Only the June file holds the full determination for the year ahead; the other months carry a few revisions, so outside July the function found too few rows and reported MMSDM as unreachable. Each requested year is now built from its June file and the revisions after it, keeping the latest version of each factor. <code>year = NULL</code> returns the current financial year (previously documented as all years).</p>
+<p><code>aemo_mlf()</code> read the newest monthly MMSDM <code>TRANSMISSIONLOSSFACTOR</code> file. Only the June file holds the full determination for the year ahead; the other months carry a few revisions, so outside July the function found too few rows and reported MMSDM as unreachable. Each requested year is now built from its June file and the revisions after it, keeping the latest version of each factor. <code>year = NULL</code> returns the current financial year (previously documented as all years).</p>
 <p>The <code>duid</code> filter did nothing, because MMSDM publishes MLFs by connection point and the table has no <code>duid</code> column. DUIDs are now mapped to connection points through <code><a href="../reference/aemo_units.html">aemo_units()</a></code>, which adds a <code>duid</code> column. The help page also described a bundled fallback table that the function deliberately does not have; it no longer does.</p>
 </div>
 <div class="section level3">
@@ -156,7 +200,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.2" id="aemo-042">aemo 0.4.2<a class="anchor" aria-label="anchor" href="#aemo-042"></a></h2><p class="text-muted">CRAN release: 2026-09-09</p>
 <p>Maintenance release fixing a network-dependent test that could fail the package check whenever the NEMweb archive was unreachable.</p>
-<p><code><a href="../reference/aemo_fcas_enablement.html">aemo_fcas_enablement()</a></code> validated its <code>service</code> argument only after fetching dispatch data, so an unknown service name surfaced the underlying fetch error (for example “NEMweb returned HTTP 403”) rather than the intended “No matching FCAS service columns” message. On check machines that could not reach NEMweb this broke the bad-service-name test in <code>test-dispatch.R</code>, producing an intermittent R CMD check ERROR on the flavours where the archive happened to be unreachable.</p>
+<p><code>aemo_fcas_enablement()</code> validated its <code>service</code> argument only after fetching dispatch data, so an unknown service name surfaced the underlying fetch error (for example “NEMweb returned HTTP 403”) rather than the intended “No matching FCAS service columns” message. On check machines that could not reach NEMweb this broke the bad-service-name test in <code>test-dispatch.R</code>, producing an intermittent R CMD check ERROR on the flavours where the archive happened to be unreachable.</p>
 <p>The <code>service</code> argument is now validated before any network request, so a bad name fails fast and offline. No change for valid calls.</p>
 </div>
     <div class="section level2">
@@ -176,7 +220,7 @@
 <li>
 <code><a href="../reference/aemo_demand.html">aemo_demand()</a></code>: regional operational, operational-less-SNSG, or native demand at 5-min resolution.</li>
 <li>
-<code><a href="../reference/aemo_price_caps.html">aemo_price_caps()</a></code>: static reference table of Market Price Cap, Floor, CPT, and APC by financial year. Per-row source citations to the specific AEMC determination.</li>
+<code>aemo_price_caps()</code>: static reference table of Market Price Cap, Floor, CPT, and APC by financial year. Per-row source citations to the specific AEMC determination.</li>
 </ul></div>
 <div class="section level4">
 <h4 id="dispatch-and-flow-0-4-0">Dispatch and flow<a class="anchor" aria-label="anchor" href="#dispatch-and-flow-0-4-0"></a></h4>
@@ -185,58 +229,58 @@
 <li>
 <code><a href="../reference/aemo_interconnector.html">aemo_interconnector()</a></code>: NEM interconnector flows.</li>
 <li>
-<code><a href="../reference/aemo_rooftop_pv.html">aemo_rooftop_pv()</a></code>: estimated rooftop PV actual or forecast.</li>
+<code>aemo_rooftop_pv()</code>: estimated rooftop PV actual or forecast.</li>
 <li>
-<code><a href="../reference/aemo_fcas.html">aemo_fcas()</a></code>, <code><a href="../reference/aemo_fcas_enablement.html">aemo_fcas_enablement()</a></code>: FCAS prices and enablement across the ten services live since 9 Oct 2023.</li>
+<code>aemo_fcas()</code>, <code>aemo_fcas_enablement()</code>: FCAS prices and enablement across the ten services live since 9 Oct 2023.</li>
 <li>
-<code><a href="../reference/aemo_constraints.html">aemo_constraints()</a></code>: binding transmission and system constraints with shadow prices.</li>
+<code>aemo_constraints()</code>: binding transmission and system constraints with shadow prices.</li>
 <li>
-<code><a href="../reference/aemo_gencon.html">aemo_gencon()</a></code>: GENCONDATA constraint equations.</li>
+<code>aemo_gencon()</code>: GENCONDATA constraint equations.</li>
 <li>
-<code><a href="../reference/aemo_spd_constraints.html">aemo_spd_constraints()</a></code>: SPD constraint coefficient tables (SPDREGIONCONSTRAINT, SPDINTERCONNECTORCONSTRAINT, SPDCONNECTIONPOINTCONSTRAINT). Required for nempy-style dispatch replication (Gorman et al. 2022 JOSS 7(70) 3596).</li>
+<code>aemo_spd_constraints()</code>: SPD constraint coefficient tables (SPDREGIONCONSTRAINT, SPDINTERCONNECTORCONSTRAINT, SPDCONNECTIONPOINTCONSTRAINT). Required for nempy-style dispatch replication (Gorman et al. 2022 JOSS 7(70) 3596).</li>
 <li>
-<code><a href="../reference/aemo_outages.html">aemo_outages()</a></code>: NETWORK_OUTAGEDETAIL.</li>
+<code>aemo_outages()</code>: NETWORK_OUTAGEDETAIL.</li>
 <li>
-<code><a href="../reference/aemo_market_notices.html">aemo_market_notices()</a></code>: MARKETNOTICEDATA feed (LOR, RERT, interventions, suspensions). Pairs with the above for market- event forensics (Rangarajan et al. 2025, Energy Economics 141).</li>
+<code>aemo_market_notices()</code>: MARKETNOTICEDATA feed (LOR, RERT, interventions, suspensions). Pairs with the above for market- event forensics (Rangarajan et al. 2025, Energy Economics 141).</li>
 </ul></div>
 <div class="section level4">
 <h4 id="bids-and-forecasts-0-4-0">Bids and forecasts<a class="anchor" aria-label="anchor" href="#bids-and-forecasts-0-4-0"></a></h4>
 <ul><li>
-<code><a href="../reference/aemo_bids.html">aemo_bids()</a></code>: generator bid stack. <code>resolution = "day"</code> (BIDDAYOFFER_D), <code>"period"</code> (BIDPEROFFER_D), or <code>"joined"</code> (the two inner-joined on (duid, settlementdate, bidtype) so price bands and volumes are accessible together).</li>
+<code>aemo_bids()</code>: generator bid stack. <code>resolution = "day"</code> (BIDDAYOFFER_D), <code>"period"</code> (BIDPEROFFER_D), or <code>"joined"</code> (the two inner-joined on (duid, settlementdate, bidtype) so price bands and volumes are accessible together).</li>
 <li>
-<code><a href="../reference/aemo_predispatch.html">aemo_predispatch()</a></code>: P5MIN or PREDISPATCH forecasts. Pass <code>run_datetime</code> to pin a specific forecast vintage (required for forecast-error research; mirrors NEMSEER’s workflow, Prakash 2023 JOSS 8(92) 5883).</li>
+<code>aemo_predispatch()</code>: P5MIN or PREDISPATCH forecasts. Pass <code>run_datetime</code> to pin a specific forecast vintage (required for forecast-error research; mirrors NEMSEER’s workflow, Prakash 2023 JOSS 8(92) 5883).</li>
 <li>
-<code><a href="../reference/aemo_pasa.html">aemo_pasa()</a></code>: short-term or medium-term projected assessment of system adequacy. Default windows are horizon-aware.</li>
+<code>aemo_pasa()</code>: short-term or medium-term projected assessment of system adequacy. Default windows are horizon-aware.</li>
 </ul></div>
 <div class="section level4">
 <h4 id="gas-0-4-0">Gas<a class="anchor" aria-label="anchor" href="#gas-0-4-0"></a></h4>
 <ul><li>
-<code><a href="../reference/aemo_gas.html">aemo_gas()</a></code>: STTM and DWGM.</li>
+<code>aemo_gas()</code>: STTM and DWGM.</li>
 </ul></div>
 <div class="section level4">
 <h4 id="reference-and-settlement-0-4-0">Reference and settlement<a class="anchor" aria-label="anchor" href="#reference-and-settlement-0-4-0"></a></h4>
 <ul><li>
 <code><a href="../reference/aemo_units.html">aemo_units()</a></code>: DUID registry. <code>as_of</code> argument performs an effective-date join on DUDETAILSUMMARY so historical queries see the registry as it was at any point in time (e.g. Liddell’s DUIDs pre-2023 retirement).</li>
 <li>
-<code><a href="../reference/aemo_participants.html">aemo_participants()</a></code>: PARTICIPANT + DUDETAILSUMMARY.</li>
+<code>aemo_participants()</code>: PARTICIPANT + DUDETAILSUMMARY.</li>
 <li>
-<code><a href="../reference/aemo_regions.html">aemo_regions()</a></code>, <code><a href="../reference/aemo_interconnectors.html">aemo_interconnectors()</a></code>: static metadata.</li>
+<code>aemo_regions()</code>, <code>aemo_interconnectors()</code>: static metadata.</li>
 <li>
-<code><a href="../reference/aemo_mlf.html">aemo_mlf()</a></code>, <code><a href="../reference/aemo_dlf.html">aemo_dlf()</a></code>: marginal and distribution loss factors from MMSDM.</li>
+<code>aemo_mlf()</code>, <code>aemo_dlf()</code>: marginal and distribution loss factors from MMSDM.</li>
 <li>
-<code><a href="../reference/aemo_settlement.html">aemo_settlement()</a></code>: SETCFM (energy cashflow), SETFCASREGIONRECOVERY (FCAS recovery), and SETRESIDUECONTRACTPAYMENT (settlement residues) for gentailer reconciliation workflows.</li>
+<code>aemo_settlement()</code>: SETCFM (energy cashflow), SETFCASREGIONRECOVERY (FCAS recovery), and SETRESIDUECONTRACTPAYMENT (settlement residues) for gentailer reconciliation workflows.</li>
 </ul></div>
 <div class="section level4">
 <h4 id="reproducibility-0-4-0">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility-0-4-0"></a></h4>
 <ul><li>
-<code><a href="../reference/aemo_snapshot.html">aemo_snapshot()</a></code>: returns a provenance record (source URL, SHA-256 of the table body, row count, retrieved-at timestamp) suitable for Zenodo deposit or paper appendix.</li>
+<code>aemo_snapshot()</code>: returns a provenance record (source URL, SHA-256 of the table body, row count, retrieved-at timestamp) suitable for Zenodo deposit or paper appendix.</li>
 </ul></div>
 <div class="section level4">
 <h4 id="low-level-access-and-configuration-0-4-0">Low-level access and configuration<a class="anchor" aria-label="anchor" href="#low-level-access-and-configuration-0-4-0"></a></h4>
 <ul><li>
-<code><a href="../reference/aemo_nemweb_ls.html">aemo_nemweb_ls()</a></code>, <code><a href="../reference/aemo_nemweb_download.html">aemo_nemweb_download()</a></code>: escape hatches for arbitrary NEMweb paths.</li>
+<code>aemo_nemweb_ls()</code>, <code>aemo_nemweb_download()</code>: escape hatches for arbitrary NEMweb paths.</li>
 <li>
-<code><a href="../reference/aemo_cache_info.html">aemo_cache_info()</a></code>, <code><a href="../reference/aemo_clear_cache.html">aemo_clear_cache()</a></code>, <code><a href="../reference/aemo_throttle.html">aemo_throttle()</a></code>.</li>
+<code>aemo_cache_info()</code>, <code><a href="../reference/aemo_clear_cache.html">aemo_clear_cache()</a></code>, <code>aemo_throttle()</code>.</li>
 </ul></div>
 </div>
 <div class="section level3">

@@ -1,7 +1,7 @@
-# Interconnector flows
+# Flows between regions
 
-Flow, limits, losses and shadow prices on the links between NEM regions,
-every five minutes.
+Flow, limits and losses on the interconnectors between regions of the
+National Electricity Market (NEM), every five minutes.
 
 ## Usage
 
@@ -11,14 +11,16 @@ aemo_interconnector(flow = NULL, start, end, intervention = FALSE)
 
 ## Source
 
-AEMO, `DISPATCHINTERCONNECTORRES` table, from `nemweb.com.au`.
+AEMO, table `DISPATCHINTERCONNECTORRES`, from
+<https://nemweb.com.au/Reports/Current/>. Names and directions: AEMO's
+table `INTERCONNECTOR`, and AEMO (2024), *Interconnector Capabilities*.
 
 ## Arguments
 
 - flow:
 
-  Optional. One or more interconnector codes, such as `"VIC1-NSW1"`. The
-  default is all of them.
+  One or more interconnector codes, such as `"VIC1-NSW1"`. `NULL`
+  (default) gives all of them.
 
 - start, end:
 
@@ -27,14 +29,14 @@ AEMO, `DISPATCHINTERCONNECTORRES` table, from `nemweb.com.au`.
 
 - intervention:
 
-  Logical. When AEMO intervenes it runs dispatch twice. `FALSE`
+  When AEMO intervenes in the market it runs dispatch twice. `FALSE`
   (default) returns the physical run, the one that was carried out.
-  `TRUE` returns both, told apart by the `intervention` column (0 for
+  `TRUE` returns both, told apart by the column `intervention` (0 for
   the pricing run, 1 for the physical run).
 
 ## Value
 
-An `aemo_tbl` data frame sorted by time and interconnector.
+A data frame sorted by time and interconnector.
 
 - settlementdate:
 
@@ -63,8 +65,8 @@ An `aemo_tbl` data frame sorted by time and interconnector.
 
 - marginalvalue:
 
-  Shadow price of the link's own limit, AUD per MWh; zero unless it
-  binds.
+  Shadow price of the interconnector's own limit, AUD per MWh. It is
+  zero unless that limit was reached.
 
 - marginalloss:
 
@@ -72,64 +74,59 @@ An `aemo_tbl` data frame sorted by time and interconnector.
 
 - exportgenconid, importgenconid:
 
-  The constraint that set each limit. Look it up with
-  [`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md).
+  AEMO's code for the network constraint that set each limit.
 
-- violationdegree, intervention:
+- violationdegree:
 
-  As published.
+  How far the interconnector's constraints were broken.
+
+- intervention:
+
+  Which run the row is from.
 
 ## Direction and timing
 
-A positive flow runs from the interconnector's `from_region` to its
-`to_region`, as listed by
-[`aemo_interconnectors()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnectors.md).
-For `NSW1-QLD1`, a positive number is power going north into Queensland.
+A positive flow runs in the direction of the first column below.
+
+|  |  |  |
+|----|----|----|
+| Code | Positive flow | Name |
+| `N-Q-MNSP1` | New South Wales to Queensland | Terranora (Directlink) |
+| `NSW1-QLD1` | New South Wales to Queensland | QNI |
+| `NSW1-SA1` | New South Wales to South Australia | Project EnergyConnect, from 1 October 2026 |
+| `T-V-MNSP1` | Tasmania to Victoria | Basslink |
+| `V-S-MNSP1` | Victoria to South Australia | Murraylink |
+| `V-SA` | Victoria to South Australia | Heywood |
+| `VIC1-NSW1` | Victoria to New South Wales | VNI |
 
 `meteredmwflow` is what was measured at the **start** of the interval.
 `mwflow` is the target for the **end** of it.
 
-## See also
+## Missing periods
 
-Other dispatch:
-[`aemo_bids()`](https://charlescoverdale.github.io/aemo/reference/aemo_bids.md),
-[`aemo_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_constraints.md),
-[`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md),
-[`aemo_fcas_enablement()`](https://charlescoverdale.github.io/aemo/reference/aemo_fcas_enablement.md),
-[`aemo_gencon()`](https://charlescoverdale.github.io/aemo/reference/aemo_gencon.md),
-[`aemo_market_notices()`](https://charlescoverdale.github.io/aemo/reference/aemo_market_notices.md),
-[`aemo_outages()`](https://charlescoverdale.github.io/aemo/reference/aemo_outages.md),
-[`aemo_spd_constraints()`](https://charlescoverdale.github.io/aemo/reference/aemo_spd_constraints.md)
+If NEMweb lacks part of the period, a warning says which part. If it has
+none of it, there is an error. One month is a download of about 2 MB. A
+request that needs more than 500 MB stops and says so: see
+`options(aemo.max_download_mb = )` in
+[aemo-package](https://charlescoverdale.github.io/aemo/reference/aemo-package.md).
+
+## Times
+
+Every time is market time: Australian Eastern Standard Time (UTC+10) all
+year, with no daylight saving. A row has the time its interval **ends**,
+so `00:05` is the five minutes from 00:00 to 00:05.
+
+`start` and `end` pick the intervals that end after `start` and up to
+`end`. One whole day is `start = "2026-11-15", end = "2026-11-16"`,
+which gives 288 five-minute intervals for each region. A date-time
+object such as [`Sys.time()`](https://rdrr.io/r/base/Sys.time.html) is
+converted to market time.
 
 ## Examples
 
 ``` r
-# \donttest{
-op <- options(aemo.cache_dir = tempdir())
-try({
-  now <- Sys.time()
-  f <- aemo_interconnector("NSW1-QLD1", now - 3600, now)
-  f[, c("settlementdate", "meteredmwflow", "exportlimit", "importlimit")]
-})
-#> # Interconnector flows, NSW1-QLD1
-#> # Source:  https://nemweb.com.au/Reports/CURRENT/DispatchIS_Reports/PUBLIC_DISPATCHIS_202612280015_0000000556430636.zip
-#> #          and 12 more files
-#> # Licence: AEMO Copyright Permissions Notice
-#> # Read:    2026-12-27 15:14 UTC
-#> # 12 rows, 4 columns
-#> 
-#>         settlementdate meteredmwflow exportlimit importlimit
-#> 1  2026-12-28 00:15:00     -628.1953    694.5510   -1170.314
-#> 2  2026-12-28 00:20:00     -829.5938    867.0636   -1172.565
-#> 3  2026-12-28 00:25:00     -725.1875    752.1452   -1171.961
-#> 4  2026-12-28 00:30:00     -602.2891    743.3271   -1167.000
-#> 5  2026-12-28 00:35:00     -649.6875    784.4628   -1155.833
-#> 6  2026-12-28 00:40:00     -843.6953    836.1655   -1143.432
-#> 7  2026-12-28 00:45:00     -570.1953    810.3827   -1126.371
-#> 8  2026-12-28 00:50:00     -764.6953    872.6250   -1115.692
-#> 9  2026-12-28 00:55:00     -711.2969    900.3976   -1105.915
-#> 10 2026-12-28 01:00:00     -662.2969    885.1787   -1087.889
-#> # ... 2 more rows
-options(op)
-# }
+if (FALSE) { # interactive()
+f <- aemo_interconnector("NSW1-QLD1", "2026-12-20", "2026-12-21")
+f[1:6, c("settlementdate", "meteredmwflow", "exportlimit", "importlimit")]
+}
 ```

@@ -2,9 +2,8 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  tables: tables.html
   timestamps: timestamps.html
-last_built: 2026-12-27T15:13Z
+last_built: 2026-12-29T02:36Z
 urls:
   reference: https://charlescoverdale.github.io/aemo/reference
   article: https://charlescoverdale.github.io/aemo/articles
