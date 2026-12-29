@@ -1,36 +1,32 @@
 # aemo
 
-Electricity prices, demand, generation and flows for eastern Australia,
-from the Australian Energy Market Operator’s files into R.
+**This package is experimental.** It reads files whose addresses and
+layouts change, so a function can stop working until the package is
+updated.
 
-## On a sunny Saturday, South Australia needs less than nothing from the grid
+Read electricity prices, demand, generation and flows for eastern
+Australia into R, from the files of the Australian Energy Market
+Operator (AEMO).
 
-On Saturday 7 November 2026, in the half-hour to 14:30 market time,
-demand on South Australia’s grid was minus 206 megawatts. Rooftop solar
-and other small generators were making more than the whole state was
-using, leaving aside its large batteries. By 21:00 the sun was down and
-demand was 1,416 megawatts.
+## About the data
 
-The Australian Energy Market Operator (AEMO) publishes figures like
-these every five minutes for the National Electricity Market, which
-joins Queensland, New South Wales, the ACT, Victoria, South Australia
-and Tasmania. They are free and need no password. The catch is how they
-come:
+AEMO runs the National Electricity Market, which joins Queensland, New
+South Wales, the ACT, Victoria, South Australia and Tasmania. It
+publishes prices, demand and generation every five minutes. The files
+are free and you don’t need a password.
 
-- **The same table is in three places.** Files for each five minutes
-  stay for two days, daily bundles for about a year, and monthly files
-  go back to January 2015. Each has its own way of naming files, and the
-  monthly names changed in August 2024
-- **One file holds several tables,** one after another, each with its
-  own headings
-- **The clock is not the one on the wall.** Market time has no daylight
-  saving, and an interval has the time it ends
-- **Some intervals are there twice,** because AEMO solves them again
-  when it steps in to keep the system secure
+`aemo` returns the table you ask for, for the period you ask for, as a
+data frame. It handles these steps:
 
-`aemo` puts this behind a few functions. You ask for a table and a
-period. It finds the files, reads the right table, and warns you if part
-of the period is missing.
+- Recent data, the past year and older data are in three different
+  places, with different file names
+- One file holds several tables
+- Times are in market time, which has no daylight saving, and each
+  interval is labelled with the time it ends
+- Some intervals appear twice, because AEMO solves them again when it
+  steps in to keep the system secure
+
+You get a warning if part of the period is missing.
 
 ## How is this different from what already exists?
 
@@ -93,21 +89,13 @@ price <- aemo_price(c("SA1", "NSW1"), "2026-11-01", "2026-12-01")
 # An interval has the time it ends, so step back to its start to get the hour
 price$hour <- as.numeric(format(price$settlementdate - 300, "%H"))
 by_hour <- tapply(price$rrp, price[c("hour", "regionid")], mean)
-
-par(mar = c(4, 4, 2.5, 7.5), las = 1, bty = "l")
-matplot(0:23 + 0.5, by_hour, type = "l", lty = 1, lwd = 2, col = c("#1f4e79", "#c0504d"),
-        xlim = c(0, 24), xaxs = "i", xaxt = "n", ylim = c(-20, 150), yaxs = "i",
-        xlab = "Hour of the day, market time", ylab = "AUD per MWh")
-axis(1, seq(0, 24, 4))
-abline(h = 0, col = "grey60")
-mtext(c("New South Wales", "South Australia"), side = 4, at = by_hour["23", ] + c(-4, 4),
-      line = 0.3, cex = 0.85, col = c("#1f4e79", "#c0504d"))
-title("Average price of electricity, November 2026", adj = 0, font.main = 1)
 ```
 
 ![Line chart of the average price of electricity in each hour of the day
 in New South Wales and South Australia in November
 2026](reference/figures/README-price-1.png)
+
+_(The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/aemo/blob/main/README.Rmd).)
 
 In South Australia the average price (a plain average, not weighted by
 output) was below zero from 13:00 to 15:00. Taking the whole month, 27
@@ -123,15 +111,6 @@ generators lower it.
 ``` r
 
 demand <- aemo_demand("SA1", "2026-11-07", "2026-11-08", measure = "operational")
-
-par(mar = c(4, 4.5, 2.5, 1), las = 1, bty = "l")
-hour <- as.numeric(difftime(demand$settlementdate, as.POSIXct("2026-11-07", tz = "Australia/Brisbane"),
-                            units = "hours"))
-plot(hour, demand$demand_mw, type = "l", lwd = 2, col = "#c0504d", xlim = c(0, 24), xaxs = "i",
-     xaxt = "n", ylim = c(-400, 1600), yaxs = "i", xlab = "Half-hour ending, market time", ylab = "MW")
-axis(1, seq(0, 24, 4))
-abline(h = 0, col = "grey60")
-title("Demand on South Australia's grid, Saturday 7 November 2026", adj = 0, font.main = 1)
 ```
 
 ![Line chart of operational demand in South Australia through 7 November

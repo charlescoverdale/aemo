@@ -24,6 +24,6 @@ this package saved are deleted. Anything else there is left alone.
 # With a temporary folder, so that your own saved files stay
 old <- options(aemo.cache_dir = file.path(tempdir(), "aemo"))
 aemo_clear_cache()
-#> Deleted 0 saved files from /tmp/Rtmp9mYqYT/aemo.
+#> Deleted 0 saved files from /tmp/RtmprTzxj3/aemo.
 options(old)
 ```
