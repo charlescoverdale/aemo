@@ -2,15 +2,16 @@
 % Please edit documentation in R/demand.R
 \name{aemo_demand}
 \alias{aemo_demand}
-\title{Regional electricity demand}
+\title{Electricity demand by region}
 \source{
-AEMO, \code{DISPATCHREGIONSUM} and \code{DEMANDOPERATIONALACTUAL} tables and
-operational demand reports, from \code{nemweb.com.au}. Definitions:
-AEMO (2024), \emph{Demand Terms in EMMS Data Model}.
+AEMO, tables \code{DISPATCHREGIONSUM} and \code{DEMANDOPERATIONALACTUAL} and
+the operational demand reports, from
+\url{https://nemweb.com.au/Reports/Current/}. Definitions: AEMO (2024),
+\emph{Demand Terms in EMMS Data Model}.
 }
 \usage{
 aemo_demand(
-  region,
+  region = NULL,
   start,
   end,
   measure = c("total", "operational", "operational_less_snsg"),
@@ -19,7 +20,7 @@ aemo_demand(
 }
 \arguments{
 \item{region}{One or more of \code{"NSW1"}, \code{"QLD1"}, \code{"SA1"}, \code{"TAS1"} and
-\code{"VIC1"}. \code{NULL} gives all five.}
+\code{"VIC1"}. \code{NULL} (default) gives all five.}
 
 \item{start, end}{The period, as dates, date-times or text such as
 \code{"2026-11-15 14:30"}. See \strong{Times}.}
@@ -27,70 +28,89 @@ aemo_demand(
 \item{measure}{\code{"total"} (default), \code{"operational"} or
 \code{"operational_less_snsg"}. See \strong{Which measure}.}
 
-\item{intervention}{Logical, for \code{measure = "total"} only. \code{TRUE} returns
-both the pricing run and the physical run when AEMO intervenes. See
-\code{\link[=aemo_price]{aemo_price()}}.}
+\item{intervention}{For \code{measure = "total"} only. \code{TRUE} returns both the
+pricing run and the physical run when AEMO intervenes: see \code{\link[=aemo_price]{aemo_price()}}.}
 }
 \value{
-An \code{aemo_tbl} data frame sorted by time and region.
+A data frame sorted by time and region.
 \describe{
 \item{settlementdate}{End of the interval, in market time: every five
 minutes for \code{"total"}, every half-hour for the others.}
 \item{regionid}{Region.}
-\item{demand_mw}{The measure asked for, in MW.}
+\item{demand_mw}{The measure asked for, MW.}
 }
-For \code{"total"}, the main columns of AEMO's \code{DISPATCHREGIONSUM} table
-follow: \code{demand_and_nonschedgen}, \code{initialsupply}, \code{clearedsupply},
-\code{availablegeneration}, \code{dispatchablegeneration}, \code{dispatchableload},
-\code{netinterchange} (exports are positive),
-\code{totalintermittentgeneration}, \code{semischedule_clearedmw}, \code{uigf} (the
-forecast of what semi-scheduled wind and solar could produce),
-\code{ss_solar_uigf}, \code{ss_wind_uigf}, \code{ss_solar_clearedmw},
-\code{ss_wind_clearedmw} and \code{intervention}. For the other two,
-\code{demand_adjustment} is AEMO's estimate of load shedding and reserves
-called on, and \code{wdr_estimate} its estimate of wholesale demand response.
-Neither is included in \code{demand_mw}.
+With \code{"total"}, columns of AEMO's table \code{DISPATCHREGIONSUM} follow, all in
+MW:
+\describe{
+\item{demand_and_nonschedgen}{Scheduled generation and imports, plus an
+allowance for non-scheduled generation.}
+\item{initialsupply, clearedsupply}{Generation plus imports, at the start
+of the interval and as dispatched for its end.}
+\item{availablegeneration}{All the generation that was on offer.}
+\item{dispatchablegeneration, dispatchableload}{Generation and load
+dispatched.}
+\item{netinterchange}{Net flow to other regions: exports are positive.}
+\item{totalintermittentgeneration}{The allowance made for non-scheduled
+generation.}
+\item{semischedule_clearedmw, uigf}{Semi-scheduled wind and solar farms:
+their dispatch, and the forecast of what they could produce.}
+\item{ss_solar_uigf, ss_wind_uigf, ss_solar_clearedmw,
+ss_wind_clearedmw}{The same, for solar and for wind. AEMO added these in
+September 2020, and they are \code{NA} before that.}
+\item{intervention}{0 for the pricing run, 1 for the physical run.}
+}
+With the other two, \code{demand_adjustment} is AEMO's estimate of load shedding
+and of reserves called on, and \code{wdr_estimate} its estimate of wholesale
+demand response, both in MW. Neither is included in \code{demand_mw}.
 }
 \description{
-Demand in each NEM region, on the definition you choose.
+Demand in the regions of the National Electricity Market (NEM), on the
+definition you choose.
 }
 \section{Which measure}{
 
-AEMO defines several kinds of demand. All leave out rooftop solar, which
-lowers the demand the grid sees; add \code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}} to get closer to
-what people used.
+AEMO defines several kinds of demand. All of them leave out rooftop solar,
+which lowers the demand that the grid sees.
 \describe{
 \item{\code{"total"} (default)}{\code{TOTALDEMAND} from each five-minute dispatch
 run: the demand to be met at the end of the interval by the region's
 scheduled and semi-scheduled generation and by imports, less scheduled
-loads. It is the demand that sets the price. It is a forecast for the
-next five minutes, not a meter reading.}
+loads. It is the demand that sets the price. It is a forecast for the next
+five minutes, not a meter reading.}
 \item{\code{"operational"}}{AEMO's operational demand: an average over each
-half-hour, as measured. It also counts large wind and solar farms that
-are not scheduled, and it leaves out scheduled loads and the charging
-of large batteries. AEMO's demand forecasts and records use it.}
+half-hour, as measured. It also counts large wind and solar farms that are
+not scheduled, and leaves out scheduled loads and the charging of large
+batteries. AEMO's demand forecasts and records use it. Available from
+August 2024.}
 \item{\code{"operational_less_snsg"}}{Operational demand less significant
-non-scheduled generation. NEMweb keeps it for about 13 months.}
+non-scheduled generation. Available from 31 January 2025. It is not in
+AEMO's monthly archive, so older days may go.}
 }
-AEMO does not publish native demand on NEMweb, so it is not offered here.
+}
 
-\code{"operational"} is available from August 2024, or for about 13 months if
-that is longer.
+\section{Missing periods}{
+
+If NEMweb lacks part of the period, a warning says which part. If it has none
+of it, there is an error. One month of total demand is a download of about 8
+MB. A request that needs more than 500 MB stops and says so: see
+\code{options(aemo.max_download_mb = )} in \link{aemo-package}.
+}
+
+\section{Times}{
+
+Every time is market time: Australian Eastern Standard Time (UTC+10) all
+year, with no daylight saving. A row has the time its interval \strong{ends}, so
+\code{00:05} is the five minutes from 00:00 to 00:05.
+
+\code{start} and \code{end} pick the intervals that end after \code{start} and up to \code{end}.
+One whole day is \verb{start = "2026-11-15", end = "2026-11-16"}, which gives 288
+five-minute intervals for each region. A date-time object such as
+\code{\link[=Sys.time]{Sys.time()}} is converted to market time.
 }
 
 \examples{
-\donttest{
-op <- options(aemo.cache_dir = tempdir())
-try({
-  now <- Sys.time()
-  d <- aemo_demand("VIC1", now - 3600, now)
-  d[, c("settlementdate", "regionid", "demand_mw")]
-})
-options(op)
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
+d <- aemo_demand("VIC1", "2026-11-15", "2026-11-16")
+d[1:6, c("settlementdate", "regionid", "demand_mw")]
+\dontshow{\}) # examplesIf}
 }
-}
-\seealso{
-Other demand:
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}}
-}
-\concept{demand}

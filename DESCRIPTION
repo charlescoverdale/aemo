@@ -4,15 +4,14 @@ Version: 0.4.3.9000
 Authors@R:
     person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
       comment = c(ORCID = "0009-0005-0405-6153"))
-Description: Reads the public files of the Australian Energy Market
-    Operator (AEMO) from 'NEMweb' <https://nemweb.com.au/Reports/Current/> into data
-    frames: wholesale electricity and ancillary service prices, demand,
-    generator output, interconnector flows, network constraints, rooftop
-    solar, bids, forecasts, settlement, outages, market notices and
-    reference tables for the National Electricity Market, and prices for
-    the east coast gas markets. Joins AEMO's recent files, daily archives
-    and monthly archives, keeps market time, and checks that the period
-    asked for is complete. Data are published by AEMO under its copyright
+Description: Reads files that the Australian Energy Market Operator (AEMO)
+    publishes on 'NEMweb' <https://nemweb.com.au/Reports/Current/> into data
+    frames, for the National Electricity Market of eastern and southern
+    Australia: prices of energy and ancillary services, demand by region,
+    output and targets of each generating unit, flows between regions, and
+    the register of units. Joins AEMO's recent files, daily archives and
+    monthly archives, keeps market time, and warns when part of the period
+    asked for is missing. Data are published by AEMO under its copyright
     permissions.
 Depends: R (>= 4.1.0)
 License: MIT + file LICENSE
@@ -22,7 +21,8 @@ Roxygen: list(markdown = TRUE)
 Imports:
     cli (>= 3.6.0),
     httr2 (>= 1.2.2),
-    openssl (>= 2.0.0),
+    rlang (>= 1.1.0),
+    stats,
     tools,
     utils
 Suggests:

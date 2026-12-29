@@ -4,12 +4,12 @@
 \alias{aemo_price}
 \title{Wholesale electricity prices}
 \source{
-AEMO, \code{DISPATCHPRICE} and \code{TRADINGPRICE} tables, from
-\code{nemweb.com.au}.
+AEMO, tables \code{DISPATCHPRICE} and \code{TRADINGPRICE}, from
+\url{https://nemweb.com.au/Reports/Current/}.
 }
 \usage{
 aemo_price(
-  region,
+  region = NULL,
   start,
   end,
   interval = c("5min", "30min"),
@@ -19,85 +19,91 @@ aemo_price(
 }
 \arguments{
 \item{region}{One or more of \code{"NSW1"}, \code{"QLD1"}, \code{"SA1"}, \code{"TAS1"} and
-\code{"VIC1"}. \code{NULL} gives all five.}
+\code{"VIC1"}. \code{NULL} (default) gives all five.}
 
 \item{start, end}{The period, as dates, date-times or text such as
 \code{"2026-11-15 14:30"}. See \strong{Times}.}
 
 \item{interval}{\code{"5min"} (default) or \code{"30min"}.}
 
-\item{market}{\code{"energy"} (default), or \code{"fcas"} for frequency control
-ancillary services.}
+\item{market}{\code{"energy"} (default), or \code{"fcas"} for the frequency control
+ancillary services that keep the power system at 50 hertz.}
 
-\item{intervention}{Logical. When AEMO intervenes in the market it runs
-dispatch twice: a pricing run, which sets the price, and a physical run,
-which sets what units are told to do. \code{FALSE} (default) returns the
-pricing run. \code{TRUE} returns both, told apart by the \code{intervention} column
-(0 for pricing, 1 for physical). It applies to five-minute prices only.}
+\item{intervention}{\code{FALSE} (default) returns the pricing run. \code{TRUE} returns
+both runs, told apart by the column \code{intervention} (0 for pricing, 1 for
+physical). It applies to five-minute prices only.}
 }
 \value{
-An \code{aemo_tbl} data frame sorted by time and region.
+A data frame sorted by time and region.
 \describe{
 \item{settlementdate}{End of the interval, in market time.}
 \item{regionid}{Region.}
 \item{rrp}{Energy price, AUD per MWh.}
-\item{rop}{Price before any cap or override, AUD per MWh.}
-\item{raise6secrrp, ...}{With \code{market = "fcas"}, the price of each
-service in AUD per MW per hour. The one-second services started on
-9 October 2023 and are \code{NA} before then.}
+\item{rop}{Energy price before any cap or override, AUD per MWh.}
+\item{raise1secrrp, raise6secrrp, raise60secrrp, raise5minrrp,
+raiseregrrp, lower1secrrp, lower6secrrp, lower60secrrp, lower5minrrp,
+lowerregrrp}{With \code{market = "fcas"}, in place of \code{rrp} and \code{rop}: the
+price of each service, AUD per MW per hour. The one-second services
+began at 13:00 on 9 October 2023 and are \code{NA} before that. AEMO's
+monthly archive leaves them out until August 2024, so they are also \code{NA}
+from then to 31 July 2024, with a warning.}
 }
-Five-minute results also have \code{intervention}, \code{apcflag},
-\code{marketsuspendedflag} and \code{price_status}, as published.
+Five-minute tables also have \code{intervention}. Those for energy have
+\code{apcflag}, \code{marketsuspendedflag} and \code{price_status} (\code{"FIRM"} or
+\code{"NOT FIRM"}) too, as AEMO publishes them.
 }
 \description{
-Five-minute dispatch prices or 30-minute trading prices for the regions of
-the National Electricity Market (NEM).
+Prices in the regions of the National Electricity Market (NEM), every five
+minutes or every half-hour, for energy or for frequency control services.
 }
 \section{Times}{
 
 Every time is market time: Australian Eastern Standard Time (UTC+10) all
-year, with no daylight saving. A row is stamped with the \strong{end} of its
-interval, so \code{00:05} is the five minutes from 00:00 to 00:05.
+year, with no daylight saving. A row has the time its interval \strong{ends}, so
+\code{00:05} is the five minutes from 00:00 to 00:05.
 
-\code{start} and \code{end} pick the intervals that end after \code{start} and up to
-\code{end}. One whole day is \verb{start = "2026-11-15", end = "2026-11-16"}, which
-gives 288 five-minute intervals for each region.
+\code{start} and \code{end} pick the intervals that end after \code{start} and up to \code{end}.
+One whole day is \verb{start = "2026-11-15", end = "2026-11-16"}, which gives 288
+five-minute intervals for each region. A date-time object such as
+\code{\link[=Sys.time]{Sys.time()}} is converted to market time.
 }
 
-\section{Which price}{
+\section{Where the prices come from}{
 
 \code{rrp} is the regional reference price, the one the market settles on, after
-any cap or administered price. \code{rop} is the price before those were
-applied, and \code{apcflag} is above zero where one was.
+any cap or administered price. \code{rop} is the price before those were applied,
+and \code{apcflag} is above zero where one was.
 
-Prices come from AEMO's monthly archive when it has the month (from January
-2015 to about a month ago), because prices there include later revisions.
-More recent ones come from NEMweb's daily files.
+Prices come from AEMO's monthly archive when it has the month, because those
+include later revisions. It starts in January 2015, and a month usually appears
+there by the middle of the next one. Newer prices come from NEMweb's daily and
+five-minute files. The addresses read are in \code{attr(x, "aemo_source")}.
+
+If NEMweb lacks part of the period, a warning says which part. If it has none
+of it, there is an error. One month of prices is a download of about 2 MB. A
+request that needs more than 500 MB stops and says so: see
+\code{options(aemo.max_download_mb = )} in \link{aemo-package}.
 }
 
-\section{30-minute prices}{
+\section{Half-hour prices}{
 
-Until 30 September 2021 the market settled on 30-minute prices, each the
-average of six five-minute ones. For that period \code{interval = "30min"}
-returns AEMO's own \code{TRADINGPRICE} table. From 1 October 2021 the market
-settles every five minutes, so 30-minute prices are worked out here as the
-plain average of the six five-minute prices. Half-hours with a missing
-five-minute price are left out, with a warning.
+Until 30 September 2021 the market settled on half-hour prices, each the
+average of six five-minute ones. For that period \code{interval = "30min"} returns
+AEMO's own \code{TRADINGPRICE} table. Since then the market has settled every five
+minutes, so half-hour prices are worked out here, as the plain average of the
+six five-minute prices. A half-hour that lacks one of them is left out, with a
+warning.
+}
+
+\section{Interventions}{
+
+When AEMO intervenes in the market it runs dispatch twice: a pricing run, which
+sets the price, and a physical run, which sets what units are told to do.
 }
 
 \examples{
-\donttest{
-op <- options(aemo.cache_dir = tempdir())
-try({
-  now <- Sys.time()
-  p <- aemo_price("NSW1", now - 3600, now)
-  p[, c("settlementdate", "regionid", "rrp")]
-})
-options(op)
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
+p <- aemo_price("NSW1", "2026-11-15", "2026-11-16")
+head(p)
+\dontshow{\}) # examplesIf}
 }
-}
-\seealso{
-Other price:
-\code{\link[=aemo_fcas]{aemo_fcas()}}
-}
-\concept{price}

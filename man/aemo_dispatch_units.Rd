@@ -4,8 +4,8 @@
 \alias{aemo_dispatch_units}
 \title{Output of each generating unit}
 \source{
-AEMO, \code{DISPATCH_UNIT_SCADA} and \code{DISPATCHLOAD} tables, from
-\code{nemweb.com.au}.
+AEMO, tables \code{DISPATCH_UNIT_SCADA} and \code{DISPATCHLOAD}, from
+\url{https://nemweb.com.au/Reports/Current/}.
 }
 \usage{
 aemo_dispatch_units(
@@ -17,80 +17,85 @@ aemo_dispatch_units(
 )
 }
 \arguments{
-\item{duid}{Optional. One or more dispatchable unit identifiers, such as
-\code{"BW01"}. The default is every unit. \code{\link[=aemo_units]{aemo_units()}} lists them.}
+\item{duid}{One or more dispatchable unit identifiers, such as \code{"BW01"}.
+\code{NULL} (default) gives every unit. \code{\link[=aemo_units]{aemo_units()}} lists them.}
 
 \item{start, end}{The period, as dates, date-times or text such as
 \code{"2026-11-15 14:30"}. See \strong{Times}.}
 
 \item{measure}{\code{"scada_mw"} (default), \code{"target_mw"} or \code{"both"}.}
 
-\item{intervention}{Logical, for targets. When AEMO intervenes it runs
-dispatch twice. \code{FALSE} (default) returns the physical run, which is
-what units were told to do. \code{TRUE} returns both, told apart by the
-\code{intervention} column (0 for the pricing run, 1 for the physical run).}
+\item{intervention}{For targets. When AEMO intervenes in the market it runs
+dispatch twice. \code{FALSE} (default) returns the physical run, which is what
+units were told to do. \code{TRUE} returns both, told apart by the column
+\code{intervention} (0 for the pricing run, 1 for the physical run).}
 }
 \value{
-An \code{aemo_tbl} data frame sorted by time and unit, with
-\code{settlementdate} (end of the interval, in market time), \code{duid} and:
+A data frame sorted by time and unit.
 \describe{
+\item{settlementdate}{End of the interval, in market time.}
+\item{duid}{Unit.}
 \item{scadavalue}{Output at the start of the interval, MW.}
-\item{initialmw}{The same, as used by the dispatch run, MW.}
+\item{initialmw}{The same, as the dispatch run used it, MW.}
 \item{totalcleared}{Target for the end of the interval, MW.}
-\item{availability}{The most the unit offered, MW; for wind and solar
-farms, capped by the forecast.}
+\item{availability}{The most that the unit offered, MW. For wind and solar
+farms it is capped by the forecast.}
 \item{rampuprate, rampdownrate}{MW per hour.}
 \item{semidispatchcap}{1 if a wind or solar farm was told to stay at or
 below its target.}
 \item{intervention}{Which run the row is from.}
 }
+\code{"scada_mw"} has the first three columns, \code{"target_mw"} all but
+\code{scadavalue}, and \code{"both"} all of them.
 }
 \description{
-What every scheduled and semi-scheduled unit in the NEM was producing, and
-what it was told to produce, every five minutes.
+What each scheduled and semi-scheduled unit in the National Electricity Market
+(NEM) was producing, and what it was told to produce, every five minutes.
 }
 \section{Which number}{
 
 \describe{
-\item{\code{"scada_mw"} (default)}{\code{scadavalue}: the unit's output from AEMO's
-control system at the \strong{start} of the interval. The row stamped 14:05
-is the output at 14:00. Some non-scheduled units are included.}
-\item{\code{"target_mw"}}{\code{totalcleared}: the output the unit was told to
+\item{\code{"scada_mw"} (default)}{\code{scadavalue}: output from AEMO's control system
+at the \strong{start} of the interval. The row for 14:05 is the output at 14:00.
+Some non-scheduled units are included.}
+\item{\code{"target_mw"}}{\code{totalcleared}: the output that the unit was told to
 reach by the \strong{end} of the interval, with \code{initialmw} (output at its
 start) and \code{availability}.}
-\item{\code{"both"}}{The two joined, one row per unit and interval.}
+\item{\code{"both"}}{The two joined, one row for each unit and interval. A unit
+that is in only one of them has \code{NA} in the columns of the other.}
 }
-AEMO publishes targets the morning after, so \code{"target_mw"} and \code{"both"}
-stop at 04:00 today or earlier.
+AEMO publishes targets the morning after, for days that end at 04:00. So
+\code{"target_mw"} and \code{"both"} stop at 04:00 today or earlier, with a warning.
 
-Batteries and pumps can be negative: they are taking power from the grid.
+Batteries and pumps can be negative: they are then taking power from the grid.
 }
 
 \section{Download size}{
 
-AEMO files are not split by unit, so asking for one unit downloads the file
-for all of them: about 1 MB a day for output and 8 MB a day for targets.
+AEMO's files are not split by unit, so asking for one unit downloads the file
+for all of them: about 1 MB for a day of output or 35 MB for a month, and 8 MB
+for a day of targets or 130 MB for a month. A request that needs more than 500
+MB stops and says so: see \code{options(aemo.max_download_mb = )} in
+\link{aemo-package}.
+
+If NEMweb lacks part of the period, a warning says which part. If it has none
+of it, there is an error.
+}
+
+\section{Times}{
+
+Every time is market time: Australian Eastern Standard Time (UTC+10) all
+year, with no daylight saving. A row has the time its interval \strong{ends}, so
+\code{00:05} is the five minutes from 00:00 to 00:05.
+
+\code{start} and \code{end} pick the intervals that end after \code{start} and up to \code{end}.
+One whole day is \verb{start = "2026-11-15", end = "2026-11-16"}, which gives 288
+five-minute intervals for each region. A date-time object such as
+\code{\link[=Sys.time]{Sys.time()}} is converted to market time.
 }
 
 \examples{
-\donttest{
-op <- options(aemo.cache_dir = tempdir())
-try({
-  now <- Sys.time()
-  aemo_dispatch_units("BW01", now - 3600, now)
-})
-options(op)
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
+aemo_dispatch_units("BW01", "2026-12-20", "2026-12-21")
+\dontshow{\}) # examplesIf}
 }
-}
-\seealso{
-Other dispatch:
-\code{\link[=aemo_bids]{aemo_bids()}},
-\code{\link[=aemo_constraints]{aemo_constraints()}},
-\code{\link[=aemo_fcas_enablement]{aemo_fcas_enablement()}},
-\code{\link[=aemo_gencon]{aemo_gencon()}},
-\code{\link[=aemo_interconnector]{aemo_interconnector()}},
-\code{\link[=aemo_market_notices]{aemo_market_notices()}},
-\code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_spd_constraints]{aemo_spd_constraints()}}
-}
-\concept{dispatch}

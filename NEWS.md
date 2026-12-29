@@ -1,117 +1,100 @@
 # aemo (development version)
 
-Every function was checked against AEMO's own files and definitions, and most
-were rewritten. **Results change.** In 0.4.3 several functions returned the
-wrong table, ignored filters or could not find their data. If you have used it
-for anything that matters, run it again.
+## Cut to six functions
+
+Version 0.4.3 had 30 functions. The package now does one job: read prices, demand, output
+and flows from AEMO's files, and the list of units they refer to. Fewer
+functions can be checked more thoroughly, and kept working when AEMO changes its
+files.
+
+| Removed | Use instead |
+|---|---|
+| `aemo_fcas()` | `aemo_price(market = "fcas")` |
+| `aemo_participants()` | `aemo_units()`, which has the company of each unit |
+| `aemo_mlf()`, `aemo_dlf()` | `aemo_units(as_of = )`, which has both loss factors, or AEMO's [yearly files](https://nemweb.com.au/Reports/Current/Marginal_Loss_Factors/) |
+| `aemo_regions()`, `aemo_interconnectors()` | `?aemo_price` and `?aemo_interconnector`, which list them |
+| `aemo_bids()`, `aemo_constraints()`, `aemo_gencon()`, `aemo_spd_constraints()`, `aemo_fcas_enablement()`, `aemo_rooftop_pv()` | [NEMOSIS](https://github.com/UNSW-CEEM/NEMOSIS), in Python, which reads these tables |
+| `aemo_predispatch()`, `aemo_pasa()` | [NEMSEER](https://github.com/UNSW-CEEM/NEMSEER), in Python, for past forecasts, or NEMweb's [newest runs](https://nemweb.com.au/Reports/Current/PredispatchIS_Reports/) |
+| `aemo_market_notices()` | NEMweb's [notices](https://nemweb.com.au/Reports/Current/Market_Notice/) |
+| `aemo_outages()` | NEMweb's [network outages](https://nemweb.com.au/Reports/Current/Network/) |
+| `aemo_gas()` | NEMweb's files for the [short term trading market](https://nemweb.com.au/Reports/Current/STTM/) and for [Victoria](https://nemweb.com.au/Reports/Current/VicGas/) |
+| `aemo_settlement()`, `aemo_price_caps()` | AEMO's [monthly archive](https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/): the tables that start with `SET`, and `MARKET_PRICE_THRESHOLDS` |
+| `aemo_nemweb_ls()`, `aemo_nemweb_download()`, `aemo_read_nemweb()` | The [folder pages](https://nemweb.com.au/Reports/Current/), `download.file()` and `unzip()` |
+| `aemo_throttle()` | `options(aemo.throttle_delay = )` |
+| `aemo_cache_info()` | `list.files(tools::R_user_dir("aemo", "cache"))` |
+| `aemo_snapshot()` | `attr(x, "aemo_source")`, which lists the files a table came from |
 
 ## Results that were wrong
 
+If you have used 0.4.3 for anything that matters, run it again.
+
+* `aemo_units()` gave every record since 1998 (23,427 rows) as the current list.
+  It gives one row for each unit on the date you ask for. A new column,
+  `count_capacity`, marks the entries that would be counted twice or that stand
+  for no real plant: AEMO lists reserve contracts at 3,000 MW each.
+* `aemo_demand(measure = "native")` returned total demand, and `"operational"`
+  was not AEMO's operational demand either. The measures are now `"total"` (the
+  default, and the same figures as before), `"operational"` and
+  `"operational_less_snsg"`, each from its own table. `"native"` is an error.
+* `aemo_price(interval = "30min")` gave a price for the first half-hour from only
+  one of its six prices, and returned other columns that were not averages.
+* `aemo_dispatch_units()` and `aemo_interconnector()` gave the run that sets
+  prices. When AEMO intervenes, the run that was carried out is a different one,
+  and that is now the default for targets and flows.
+* `start` and `end` now give the intervals that end after `start`, up to and
+  including `end`. Before, the interval that ended at `start` was included, so an
+  hour had 13 five-minute prices.
+
+## Other changes
+
+* **Further back.** Prices, demand, output and flows stopped about 13 months ago.
+  They now go back to January 2015, from AEMO's monthly archive.
+* **Columns.** Each function returns the same columns with the same types every
+  time, listed on its help page. A column or table that AEMO has renamed is an
+  error that names it. Before, you got the first table in the file.
+* **Missing data.** A gap in the period gives a warning that says where. Before
+  this, one-second prices for October 2023 to July 2024 were blank without a word:
+  AEMO's monthly archive leaves them out until August 2024.
+* **Unknown codes.** A unit or interconnector that is not in the files is an
+  error, not an empty table.
+* **When NEMweb is down,** files already saved are used, with a warning that gives
+  the date of the list they came from. When AEMO reissues a monthly file, it is
+  downloaded again.
+* **Large requests** stop and say how big they are if they need more than 500 MB.
+  Change this with `options(aemo.max_download_mb = )`.
+* **`region`** can be left out, which gives all five.
+* **Errors** have classes, such as `aemo_no_data` and `aemo_bad_argument`.
+* Saved files keep AEMO's names. Files saved by older versions are not used:
+  `aemo_clear_cache()` deletes them.
+* `aemo_clear_cache()` deletes only files that aemo downloaded. If you had pointed
+  `options(aemo.cache_dir = )` at a folder that held your own work, it deleted
+  everything in it, including subfolders. The default folder was never affected.
+* The package needs `httr2` 1.2.2 or later, and `rlang`, which error messages
+  use. It no longer needs `openssl`.
+
+## If you used a removed function
+
+These faults are in version 0.4.3:
+
 * `aemo_predispatch()` returned a table of solver statistics, with no prices or
-  demand in it. It returns the forecasts.
-* `aemo_fcas_enablement()` returned times and no amounts. It returns the MW
-  enabled in each service.
-* `aemo_rooftop_pv()` returned two estimates for each half-hour, from meters
-  and from satellites, with nothing to say so. Adding up the rows doubled the
-  output. It returns the better of the two. Use `estimates = "all"` for both.
-* `aemo_demand(measure = "native")` returned total demand, and
-  `"operational"` was not AEMO's operational demand either. The measures are
-  now `"total"` (the default, and the same figures as before),
-  `"operational"` and `"operational_less_snsg"`, each from its own table.
-  `"native"` is an error.
-* `aemo_units()` gave every record since 1998 (23,427 rows) as the current
-  list. It gives one row for each unit on the date you ask for. A new column,
-  `count_capacity`, marks the entries that would be counted twice or stand for
-  no real plant: AEMO lists reserve contracts at 3,000 MW each.
+  demand in it.
+* `aemo_fcas_enablement()` returned times and no amounts.
+* `aemo_rooftop_pv()` returned two estimates for each half-hour, so adding up the
+  rows doubled the output.
 * `aemo_price_caps()` had the wrong cumulative price threshold for nine of its
   eleven years, the wrong price cap for 2025-26 (AUD 17,500 for 20,300) and an
-  administered cap of AUD 300 throughout (it has been 600 since December
-  2022). The table is now built from AEMO's own, from 2008-09 to 2026-27.
-* `aemo_dlf()` returned interconnector demand coefficients. It returns
-  distribution loss factors.
-* `aemo_gencon()` and `aemo_spd_constraints()` looked in one month's file,
-  which holds only what changed that month, so they found few of the
-  constraints that bind (1 of 17 in one half-hour we checked). Pass them the
-  result of `aemo_constraints()` and they find the version in force.
-* `aemo_outages()` ignored `region`. Half of what it returned had been
-  withdrawn and never happened. Withdrawn outages are left out unless you ask.
-  AEMO's list has only planned outages, so `outage_type` has gone.
-* `aemo_settlement("fcas_recovery")` returned every settlement run stacked
-  together. AEMO settles each day several times, so adding up the rows
-  counted each amount three or four times. It returns the latest run, and
-  says which one it is.
+  administered cap of AUD 300 throughout (it has been 600 since December 2022).
+* `aemo_dlf()` returned interconnector demand coefficients, not loss factors.
+* `aemo_gencon()` and `aemo_spd_constraints()` found few of the constraints that
+  bind: 1 of 17 in one half-hour.
+* `aemo_outages()` ignored `region`, and half of what it returned had been
+  withdrawn.
+* `aemo_settlement("fcas_recovery")` stacked every settlement run, so adding up
+  the rows counted each amount three or four times.
 * `aemo_bids()` returned the wrong market day for the hours before 04:00, and
-  `resolution = "joined"` repeated a battery's rows, matching prices for
-  charging with quantities for discharging.
-* `aemo_price(interval = "30min")` gave a price for the first half-hour from
-  only one of its six prices, and returned other columns that were not
-  averages.
-* `aemo_interconnectors()` had a code for Project EnergyConnect that AEMO does
-  not use, and dates that could not be traced. A `commissioned` year with a
-  source replaces them, and is `NA` where we found none.
-* `aemo_dispatch_units()` and `aemo_interconnector()` gave the run that sets
-  prices. When AEMO intervenes, the run that was carried out is a different
-  one, and that is now the default for targets, amounts and flows.
-
-## Things that did not work
-
-* `aemo_market_notices()`, `aemo_gas()`, and `aemo_settlement()` for cash flows
-  and residues failed for every date we tried. They looked for folders and
-  tables that do not exist or that AEMO does not publish. They are rewritten,
-  and settlement gains energy and ancillary service amounts by region.
-  `aemo_settlement("cashflow")` is an error, because those tables are not
-  public.
-* Prices, demand, dispatch, flows and constraints stopped about 13 months ago.
-  They now go back to January 2015, and offers, forecasts and the rest as far
-  as AEMO's archive does: see `vignette("tables")`.
-* `aemo_pasa("medium")` with no dates found nothing.
-* `aemo_mlf()` failed for years before 2025-26. It works from 2015-16, or from
-  1998-99 by unit.
-
-## Other changes you may notice
-
-* Links to NEMweb open its folder of current files. The site's bare address now
-  redirects to a page on AEMO's website.
-
-* **Periods.** `start` and `end` now give the intervals that end after `start`,
-  up to and including `end`. Before, the interval that ended at `start` was
-  included, so an hour had 13 five-minute prices.
-* **Columns.** Each function returns a fixed set of columns, listed in its help
-  page, in the same order for every year. Numbers are numbers, and codes stay
-  text.
-* **Missing data.** A gap in the period gives a warning that says where. If a
-  file does not hold the table asked for, that is an error. Before, you got the
-  first table in the file.
-* **Large requests** stop and say how big they are if they need more than
-  500 MB. Change this with `options(aemo.max_download_mb = )`.
-* **Errors** have classes, such as `aemo_no_data` and `aemo_bad_argument`.
-* `aemo_outages(element_id = )` is now `equipment_id`.
-* `aemo_snapshot()` gives a fingerprint that is the same on every computer and
-  version of R. Fingerprints from 0.4.3 will not match.
-
-## New
-
-* `aemo_read_nemweb()` reads any table from a file in AEMO's report format.
-* `aemo_predispatch()` and `aemo_pasa()` give the newest run if you leave out
-  the dates.
-* `aemo_units()` and `aemo_participants()` take a date, `aemo_mlf()` and
-  `aemo_dlf()` take `duid`.
-* A damaged or cut-short download is noticed and not kept.
-* Tables keep their source when you take rows or columns.
-* The README and both guides are built from real results.
-
-## Bug fixes
-
-* `aemo_clear_cache()` deletes only files that aemo downloaded. If you had
-  pointed `options(aemo.cache_dir = )` at a folder that held your own work,
-  it deleted everything in it, including subfolders. The default cache
-  folder was never affected. `aemo_cache_info()` counts the same files.
-* The package no longer lists NEMOSIS and NEMSEER in `citation("aemo")`. It
-  does not use them.
-
-## Requirements
-
-* `httr2` 1.2.2 or later.
+  `resolution = "joined"` repeated a battery's rows.
+* `aemo_interconnectors()` had a code for Project EnergyConnect that AEMO does not
+  use.
 
 # aemo 0.4.3
 

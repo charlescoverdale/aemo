@@ -1,3 +1,4 @@
-aemo_tmp <- tempfile("aemo_cache_")
-dir.create(aemo_tmp, recursive = TRUE, showWarnings = FALSE)
-options(aemo.cache_dir = aemo_tmp)
+# Nothing here touches the user's own saved files.
+withr::local_options(
+  aemo.cache_dir = withr::local_tempdir(.local_envir = teardown_env()),
+  aemo.throttle_delay = 0.01, .local_envir = teardown_env())

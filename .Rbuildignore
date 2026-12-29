@@ -9,11 +9,9 @@
 ^\.github$
 ^_pkgdown\.yml$
 ^cran-comments\.md$
-^data-raw$
 ^docs$
 ^llms-full\.txt$
 ^llms\.txt$
 ^pkgdown$
 ^vignettes/.*\.Rmd\.orig$
-^vignettes/archive_months\.csv$
 ^vignettes/precompute\.R$

@@ -1,266 +1,169 @@
-# Price functions
+# The first interval settled on its own five-minute price ends at 00:05 on this
+# day. The half-hour that ends at midnight is the last one settled whole.
+FIVE_MINUTE_START <- as.POSIXct("2021-10-01", tz = "Australia/Brisbane")
 
-# Five-minute settlement began with the interval after midnight on
-# 1 October 2021. The half-hour ending at that midnight is the last one
-# settled on a 30-minute price.
-#' @noRd
-FIVE_MS_START <- as.POSIXct("2021-10-01 00:00:00", tz = "Australia/Brisbane")
+# When the one-second services began: 13:00 on 9 October 2023.
+ONE_SECOND_START <- as.POSIXct("2023-10-09 13:00", tz = "Australia/Brisbane")
 
-#' @noRd
-AEMO_FCAS_SERVICES <- c(
-  "raise1sec", "raise6sec", "raise60sec", "raise5min", "raisereg",
-  "lower1sec", "lower6sec", "lower60sec", "lower5min", "lowerreg"
-)
+AEMO_FCAS <- c("raise1secrrp", "raise6secrrp", "raise60secrrp", "raise5minrrp", "raiseregrrp",
+               "lower1secrrp", "lower6secrrp", "lower60secrrp", "lower5minrrp", "lowerregrrp")
 
 #' Wholesale electricity prices
 #'
-#' Five-minute dispatch prices or 30-minute trading prices for the regions of
-#' the National Electricity Market (NEM).
+#' Prices in the regions of the National Electricity Market (NEM), every five
+#' minutes or every half-hour, for energy or for frequency control services.
 #'
 #' @section Times:
 #' Every time is market time: Australian Eastern Standard Time (UTC+10) all
-#' year, with no daylight saving. A row is stamped with the **end** of its
-#' interval, so `00:05` is the five minutes from 00:00 to 00:05.
+#' year, with no daylight saving. A row has the time its interval **ends**, so
+#' `00:05` is the five minutes from 00:00 to 00:05.
 #'
-#' `start` and `end` pick the intervals that end after `start` and up to
-#' `end`. One whole day is `start = "2026-11-15", end = "2026-11-16"`, which
-#' gives 288 five-minute intervals for each region.
+#' `start` and `end` pick the intervals that end after `start` and up to `end`.
+#' One whole day is `start = "2026-11-15", end = "2026-11-16"`, which gives 288
+#' five-minute intervals for each region. A date-time object such as
+#' [Sys.time()] is converted to market time.
 #'
-#' @section Which price:
+#' @section Where the prices come from:
 #' `rrp` is the regional reference price, the one the market settles on, after
-#' any cap or administered price. `rop` is the price before those were
-#' applied, and `apcflag` is above zero where one was.
+#' any cap or administered price. `rop` is the price before those were applied,
+#' and `apcflag` is above zero where one was.
 #'
-#' Prices come from AEMO's monthly archive when it has the month (from January
-#' 2015 to about a month ago), because prices there include later revisions.
-#' More recent ones come from NEMweb's daily files.
+#' Prices come from AEMO's monthly archive when it has the month, because those
+#' include later revisions. It starts in January 2015, and a month usually appears
+#' there by the middle of the next one. Newer prices come from NEMweb's daily and
+#' five-minute files. The addresses read are in `attr(x, "aemo_source")`.
 #'
-#' @section 30-minute prices:
-#' Until 30 September 2021 the market settled on 30-minute prices, each the
-#' average of six five-minute ones. For that period `interval = "30min"`
-#' returns AEMO's own `TRADINGPRICE` table. From 1 October 2021 the market
-#' settles every five minutes, so 30-minute prices are worked out here as the
-#' plain average of the six five-minute prices. Half-hours with a missing
-#' five-minute price are left out, with a warning.
+#' If NEMweb lacks part of the period, a warning says which part. If it has none
+#' of it, there is an error. One month of prices is a download of about 2 MB. A
+#' request that needs more than 500 MB stops and says so: see
+#' `options(aemo.max_download_mb = )` in [aemo-package].
+#'
+#' @section Half-hour prices:
+#' Until 30 September 2021 the market settled on half-hour prices, each the
+#' average of six five-minute ones. For that period `interval = "30min"` returns
+#' AEMO's own `TRADINGPRICE` table. Since then the market has settled every five
+#' minutes, so half-hour prices are worked out here, as the plain average of the
+#' six five-minute prices. A half-hour that lacks one of them is left out, with a
+#' warning.
+#'
+#' @section Interventions:
+#' When AEMO intervenes in the market it runs dispatch twice: a pricing run, which
+#' sets the price, and a physical run, which sets what units are told to do.
 #'
 #' @param region One or more of `"NSW1"`, `"QLD1"`, `"SA1"`, `"TAS1"` and
-#'   `"VIC1"`. `NULL` gives all five.
+#'   `"VIC1"`. `NULL` (default) gives all five.
 #' @param start,end The period, as dates, date-times or text such as
 #'   `"2026-11-15 14:30"`. See **Times**.
 #' @param interval `"5min"` (default) or `"30min"`.
-#' @param market `"energy"` (default), or `"fcas"` for frequency control
-#'   ancillary services.
-#' @param intervention Logical. When AEMO intervenes in the market it runs
-#'   dispatch twice: a pricing run, which sets the price, and a physical run,
-#'   which sets what units are told to do. `FALSE` (default) returns the
-#'   pricing run. `TRUE` returns both, told apart by the `intervention` column
-#'   (0 for pricing, 1 for physical). It applies to five-minute prices only.
+#' @param market `"energy"` (default), or `"fcas"` for the frequency control
+#'   ancillary services that keep the power system at 50 hertz.
+#' @param intervention `FALSE` (default) returns the pricing run. `TRUE` returns
+#'   both runs, told apart by the column `intervention` (0 for pricing, 1 for
+#'   physical). It applies to five-minute prices only.
 #'
-#' @return An `aemo_tbl` data frame sorted by time and region.
+#' @return A data frame sorted by time and region.
 #'   \describe{
 #'     \item{settlementdate}{End of the interval, in market time.}
 #'     \item{regionid}{Region.}
 #'     \item{rrp}{Energy price, AUD per MWh.}
-#'     \item{rop}{Price before any cap or override, AUD per MWh.}
-#'     \item{raise6secrrp, ...}{With `market = "fcas"`, the price of each
-#'       service in AUD per MW per hour. The one-second services started on
-#'       9 October 2023 and are `NA` before then.}
+#'     \item{rop}{Energy price before any cap or override, AUD per MWh.}
+#'     \item{raise1secrrp, raise6secrrp, raise60secrrp, raise5minrrp,
+#'       raiseregrrp, lower1secrrp, lower6secrrp, lower60secrrp, lower5minrrp,
+#'       lowerregrrp}{With `market = "fcas"`, in place of `rrp` and `rop`: the
+#'       price of each service, AUD per MW per hour. The one-second services
+#'       began at 13:00 on 9 October 2023 and are `NA` before that. AEMO's
+#'       monthly archive leaves them out until August 2024, so they are also `NA`
+#'       from then to 31 July 2024, with a warning.}
 #'   }
-#'   Five-minute results also have `intervention`, `apcflag`,
-#'   `marketsuspendedflag` and `price_status`, as published.
+#'   Five-minute tables also have `intervention`. Those for energy have
+#'   `apcflag`, `marketsuspendedflag` and `price_status` (`"FIRM"` or
+#'   `"NOT FIRM"`) too, as AEMO publishes them.
 #'
-#' @source AEMO, `DISPATCHPRICE` and `TRADINGPRICE` tables, from
-#'   `nemweb.com.au`.
+#' @source AEMO, tables `DISPATCHPRICE` and `TRADINGPRICE`, from
+#'   <https://nemweb.com.au/Reports/Current/>.
 #'
-#' @family price
 #' @export
-#' @examples
-#' \donttest{
-#' op <- options(aemo.cache_dir = tempdir())
-#' try({
-#'   now <- Sys.time()
-#'   p <- aemo_price("NSW1", now - 3600, now)
-#'   p[, c("settlementdate", "regionid", "rrp")]
-#' })
-#' options(op)
-#' }
-aemo_price <- function(region, start, end,
+#' @examplesIf interactive()
+#' p <- aemo_price("NSW1", "2026-11-15", "2026-11-16")
+#' head(p)
+aemo_price <- function(region = NULL, start, end,
                        interval = c("5min", "30min"),
                        market = c("energy", "fcas"),
                        intervention = FALSE) {
-  region <- aemo_validate_region(region)
-  interval <- match.arg(interval)
-  market <- match.arg(market)
-  aemo_validate_flag(intervention, "intervention")
-  when <- aemo_validate_period(start, end)
-
-  if (interval == "30min" && intervention) {
-    cli::cli_abort(c(
-      "30-minute prices come from the pricing run only.",
-      "i" = "Use {.code interval = \"5min\"} with {.code intervention = TRUE}."
-    ), class = "aemo_bad_argument")
-  }
-  values <- if (market == "energy") {
-    c("rrp", "rop")
-  } else {
-    paste0(AEMO_FCAS_SERVICES, "rrp")
-  }
+  region <- aemo_check_region(region)
+  interval <- aemo_check_choice(interval, c("5min", "30min"), "interval")
+  market <- aemo_check_choice(market, c("energy", "fcas"), "market")
+  aemo_check_flag(intervention, "intervention")
+  when <- aemo_check_period(start, end)
+  values <- if (market == "energy") c("rrp", "rop") else AEMO_FCAS
 
   if (interval == "5min") {
-    df <- aemo_dispatch_price(region, when$start, when$end, intervention)
-    flags <- if (market == "energy") {
-      c("intervention", "apcflag", "marketsuspendedflag", "price_status")
-    } else {
-      "intervention"
-    }
-    df <- aemo_columns(df, c("settlementdate", "regionid", values, flags))
+    df <- aemo_fetch("price", when$start, when$end, region, if (intervention) "both" else "pricing")
+    files <- attr(df, "files")
+    df <- df[c("settlementdate", "regionid", values, "intervention",
+               if (market == "energy") c("apcflag", "marketsuspendedflag", "price_status"))]
   } else {
-    df <- aemo_price_30min(region, when$start, when$end, values)
+    if (intervention) {
+      aemo_bad("{.code intervention = TRUE} needs {.code interval = \"5min\"}.")
+    }
+    df <- aemo_half_hours(region, when$start, when$end, values)
+    files <- attr(df, "files")
   }
 
-  new_aemo_tbl(df, title = sprintf(
-    "%s %s prices, %s", interval,
-    if (market == "energy") "energy" else "FCAS", paste(region, collapse = ", ")
-  ))
-}
-
-#' @noRd
-aemo_dispatch_price <- function(region, start, end, intervention = FALSE) {
-  df <- aemo_fetch("price", start, end)
-  df <- aemo_keep_run(aemo_keep(df, "regionid", region), intervention)
-  df <- aemo_dedupe(df, c("settlementdate", "regionid", "intervention"))
-  aemo_arrange(df, c("settlementdate", "regionid", "intervention"))
-}
-
-#' Pick columns in a fixed order, adding any AEMO did not yet publish.
-#' @noRd
-aemo_columns <- function(df, cols) {
-  files <- attr(df, "aemo_files")
-  for (nm in setdiff(cols, names(df))) {
-    df[[nm]] <- rep(if (nm %in% AEMO_TEXT_COLS) NA_character_ else NA_real_,
-                    nrow(df))
+  if (market == "fcas" && anyNA(df$raise1secrrp[df$settlementdate > ONE_SECOND_START])) {
+    cli::cli_warn(c(
+      "The one-second prices are {.code NA} for part of that period.",
+      "i" = "They began on 2023-10-09, and AEMO's monthly archive leaves them out until August 2024."
+    ), class = "aemo_incomplete", call = NULL)
   }
-  df <- df[, cols, drop = FALSE]
-  rownames(df) <- NULL
-  attr(df, "aemo_files") <- files
+  new_aemo_tbl(df, sprintf("NEM %s prices, %s, %s", if (market == "energy") "energy" else "FCAS",
+                           interval, paste(region, collapse = ", ")), files)
+}
+
+# Half-hour prices, from either side of the start of five-minute settlement.
+aemo_half_hours <- function(region, start, end, values) {
+  # A half-hour that ends in the period needs all of its five minutes.
+  start <- aemo_half_hour_before(start)
+  end <- aemo_half_hour_before(end)
+  if (start >= end) {
+    aemo_bad(c(
+      "No half-hour ends between {.arg start} and {.arg end}.",
+      "i" = "Half-hours end on the hour and at half past."
+    ))
+  }
+  columns <- c("settlementdate", "regionid", values)
+  old <- new <- NULL
+  files <- character(0)
+  if (start < FIVE_MINUTE_START) {
+    old <- aemo_fetch("half_hour_price", start, min(end, FIVE_MINUTE_START), region)
+    files <- attr(old, "files")
+    old <- old[columns]
+  }
+  if (end > FIVE_MINUTE_START) {
+    new <- aemo_fetch("price", max(start, FIVE_MINUTE_START), end, region, "pricing")
+    files <- c(files, attr(new, "files"))
+    new <- aemo_mean_of_six(new, values)
+  }
+  df <- aemo_sort(rbind(old, new), c("settlementdate", "regionid"))
+  attr(df, "files") <- files
   df
 }
 
-#' 30-minute prices on either side of five-minute settlement.
-#' @noRd
-aemo_price_30min <- function(region, start, end, values) {
-  # Half-hours that end in (start, end] need every five minutes in them.
-  from <- aemo_floor_30(start)
-  to <- aemo_floor_30(end)
-  if (from >= to) {
-    cli::cli_abort(c(
-      "No half-hour ends in that period.",
-      "i" = "Half-hours end on the hour and at half past."
-    ), class = "aemo_bad_argument", call = NULL)
-  }
-  cols <- c("settlementdate", "regionid", values)
-  parts <- list()
-  files <- character(0)
-  if (from < FIVE_MS_START) {
-    old <- aemo_fetch("trading_price", from, min(to, FIVE_MS_START))
-    files <- attr(old, "aemo_files")
-    old <- aemo_dedupe(aemo_keep(old, "regionid", region),
-                       c("settlementdate", "regionid"))
-    parts$old <- aemo_columns(old, cols)
-  }
-  if (to > FIVE_MS_START) {
-    new <- aemo_dispatch_price(region, max(from, FIVE_MS_START), to)
-    files <- c(files, attr(new, "aemo_files"))
-    parts$new <- aemo_mean_30min(new, values)
-  }
-  out <- aemo_stack_typed(unname(parts))
-  attr(out, "aemo_files") <- files
-  aemo_arrange(out, c("settlementdate", "regionid"))
+aemo_half_hour_before <- function(x) {
+  as.POSIXct(as.numeric(x) %/% 1800 * 1800, origin = "1970-01-01", tz = AEMO_TIMEZONE)
 }
 
-#' @noRd
-aemo_floor_30 <- function(x) {
-  as.POSIXct((as.numeric(x) %/% 1800) * 1800, origin = "1970-01-01",
-             tz = AEMO_TIMEZONE)
-}
-
-#' Average five-minute rows into the half-hour they end in.
-#'
-#' The half-hour ending at 14:30 holds the intervals ending 14:05, 14:10,
-#' 14:15, 14:20, 14:25 and 14:30.
-#' @noRd
-aemo_mean_30min <- function(df, values) {
-  values <- intersect(values, names(df))
-  df <- df[order(df$settlementdate, df$regionid), , drop = FALSE]
-  half <- (ceiling(as.numeric(df$settlementdate) / 1800)) * 1800
-  key <- paste(half, df$regionid)
+# The half-hour ending 14:30 is the mean of the intervals ending 14:05, 14:10,
+# 14:15, 14:20, 14:25 and 14:30.
+aemo_mean_of_six <- function(df, values) {
+  half <- as.POSIXct(ceiling(as.numeric(df$settlementdate) / 1800) * 1800,
+                     origin = "1970-01-01", tz = AEMO_TIMEZONE)
+  by <- data.frame(settlementdate = half, regionid = df$regionid, stringsAsFactors = FALSE)
+  key <- aemo_key(by, names(by))
   first <- !duplicated(key)
   group <- match(key, key[first])
   n <- tabulate(group, sum(first))
-  sums <- rowsum(as.matrix(df[, values, drop = FALSE]), group, reorder = FALSE)
-  out <- data.frame(
-    settlementdate = as.POSIXct(half[first], origin = "1970-01-01",
-                                tz = AEMO_TIMEZONE),
-    regionid = df$regionid[first], stringsAsFactors = FALSE)
-  out <- cbind(out, as.data.frame(sums / n))
-  out <- out[n == 6L, , drop = FALSE]
-  rownames(out) <- NULL
-  out
-}
-
-#' Frequency control ancillary services (FCAS) prices
-#'
-#' Prices for the services that keep the power system at 50 hertz: raise and
-#' lower, each at 1 second, 6 seconds, 60 seconds and 5 minutes, plus
-#' regulation. It is a shortcut for `aemo_price(market = "fcas")`.
-#'
-#' The one-second (very fast) services started on 9 October 2023, so their
-#' prices are `NA` before then.
-#'
-#' @inheritParams aemo_price
-#' @param service Optional. One or more of `"RAISE1SEC"`, `"RAISE6SEC"`,
-#'   `"RAISE60SEC"`, `"RAISE5MIN"`, `"RAISEREG"`, `"LOWER1SEC"`,
-#'   `"LOWER6SEC"`, `"LOWER60SEC"`, `"LOWER5MIN"` and `"LOWERREG"`. The
-#'   default is all ten.
-#'
-#' @return An `aemo_tbl` data frame with `settlementdate`, `regionid`, one
-#'   column per service (for example `raise6secrrp`, in AUD per MW per hour)
-#'   and `intervention`.
-#'
-#' @seealso [aemo_fcas_enablement()] for the amounts each unit provided.
-#' @source AEMO, `DISPATCHPRICE` table, from `nemweb.com.au`.
-#' @family price
-#' @export
-#' @examples
-#' \donttest{
-#' op <- options(aemo.cache_dir = tempdir())
-#' try({
-#'   now <- Sys.time()
-#'   aemo_fcas("NSW1", now - 3600, now, service = "RAISEREG")
-#' })
-#' options(op)
-#' }
-aemo_fcas <- function(region, start, end, service = NULL,
-                      intervention = FALSE) {
-  service <- aemo_validate_service(service)
-  df <- aemo_price(region = region, start = start, end = end,
-                   interval = "5min", market = "fcas",
-                   intervention = intervention)
-  drop <- setdiff(AEMO_FCAS_SERVICES, service)
-  for (nm in paste0(drop, "rrp")) df[[nm]] <- NULL
-  df
-}
-
-#' @noRd
-aemo_validate_service <- function(service) {
-  if (is.null(service)) return(AEMO_FCAS_SERVICES)
-  service <- tolower(aemo_validate_ids(service, "service"))
-  bad <- setdiff(service, AEMO_FCAS_SERVICES)
-  if (length(bad) > 0L) {
-    cli::cli_abort(c(
-      "Unknown FCAS service{?s}: {.val {toupper(bad)}}.",
-      "i" = "Valid services: {.val {toupper(AEMO_FCAS_SERVICES)}}."
-    ), class = "aemo_bad_argument", call = NULL)
-  }
-  service
+  means <- rowsum(as.matrix(df[values]), group, reorder = FALSE) / n
+  out <- cbind(by[first, , drop = FALSE], as.data.frame(means))
+  out[n == 6L, , drop = FALSE]
 }

@@ -55,7 +55,7 @@ table(format(start_of, "%d %b"))
 table(format(day$settlementdate, "%d %b"))
 ```
 
-One column works the other way. `scadavalue`, the metered output of a unit in `aemo_dispatch_units()`, is measured at the **start** of the interval it is filed under. The help page has an example.
+One column works the other way. `scadavalue`, the metered output of a unit in `aemo_dispatch_units()`, is measured at the **start** of the interval it is filed under. So is `meteredmwflow`, the metered flow in `aemo_interconnector()`.
 
 ## Half-hours until October 2021
 
@@ -96,17 +96,7 @@ The functions choose the run that suits the question, so you do not need to filt
 
 | You ask for | You get |
 |---|---|
-| Prices, demand, constraints | The pricing run |
-| Unit targets, ancillary service amounts, flows | The physical run |
+| Prices, total demand | The pricing run |
+| Unit targets, flows between regions | The physical run |
 
 Use `intervention = TRUE` to see both. Outside an intervention there is one run, marked 0.
-
-## Forecasts have two times
-
-A forecast has the time it was made for and the run it came from. AEMO labels a half-hourly run by the half-hour it was about to begin, so the run labelled 11:00 comes out just after 10:30. `aemo_predispatch()` and `aemo_pasa()` return both times: `run_datetime`, and `interval_datetime` (or `day` for the two-year outlook).
-
-With no dates you get the newest run. With `start` and `end` you get every run in that period, which is what you need to see how a forecast changed as the time came nearer.
-
-## The market day starts at 4 am
-
-Offers are made for a market day that runs from 04:00 to 04:00. An offer for 9 November covers 04:05 on the 9th to 04:00 on the 10th. `aemo_bids()` finds the right market days for the period you give.

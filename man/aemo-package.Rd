@@ -4,53 +4,50 @@
 \name{aemo-package}
 \alias{aemo}
 \alias{aemo-package}
-\title{aemo: Australian Energy Market Operator Data}
+\title{aemo: Download Australian Energy Market Operator Data}
 \description{
-Reads the public files of the Australian Energy Market Operator (AEMO) on
-the National Electricity Market (NEM) and the east coast gas markets into
-data frames.
+Reads files that the Australian Energy Market Operator (AEMO) publishes on
+NEMweb, its website for data files, into data frames. They cover the National
+Electricity Market (NEM): the eastern states, South Australia and Tasmania.
 }
 \section{Functions}{
 
 \itemize{
-\item Prices and demand: \code{\link[=aemo_price]{aemo_price()}}, \code{\link[=aemo_fcas]{aemo_fcas()}}, \code{\link[=aemo_demand]{aemo_demand()}},
-\code{\link[=aemo_rooftop_pv]{aemo_rooftop_pv()}}.
-\item Dispatch: \code{\link[=aemo_dispatch_units]{aemo_dispatch_units()}}, \code{\link[=aemo_interconnector]{aemo_interconnector()}},
-\code{\link[=aemo_constraints]{aemo_constraints()}}.
-\item Bids and forecasts: \code{\link[=aemo_bids]{aemo_bids()}}, \code{\link[=aemo_predispatch]{aemo_predispatch()}}, \code{\link[=aemo_pasa]{aemo_pasa()}}.
-\item Reference: \code{\link[=aemo_units]{aemo_units()}}, \code{\link[=aemo_participants]{aemo_participants()}}, \code{\link[=aemo_regions]{aemo_regions()}},
-\code{\link[=aemo_interconnectors]{aemo_interconnectors()}}, \code{\link[=aemo_mlf]{aemo_mlf()}}, \code{\link[=aemo_dlf]{aemo_dlf()}},
-\code{\link[=aemo_price_caps]{aemo_price_caps()}}.
-\item Settlement, outages and notices: \code{\link[=aemo_settlement]{aemo_settlement()}}, \code{\link[=aemo_outages]{aemo_outages()}},
-\code{\link[=aemo_market_notices]{aemo_market_notices()}}.
-\item Gas: \code{\link[=aemo_gas]{aemo_gas()}}.
-\item Any other file: \code{\link[=aemo_nemweb_ls]{aemo_nemweb_ls()}}, \code{\link[=aemo_nemweb_download]{aemo_nemweb_download()}},
-\code{\link[=aemo_read_nemweb]{aemo_read_nemweb()}}.
-\item Settings: \code{\link[=aemo_cache_info]{aemo_cache_info()}}, \code{\link[=aemo_clear_cache]{aemo_clear_cache()}}, \code{\link[=aemo_throttle]{aemo_throttle()}}.
+\item \code{\link[=aemo_price]{aemo_price()}}: prices of energy and of frequency control services.
+\item \code{\link[=aemo_demand]{aemo_demand()}}: demand in each region.
+\item \code{\link[=aemo_dispatch_units]{aemo_dispatch_units()}}: output of each generating unit.
+\item \code{\link[=aemo_interconnector]{aemo_interconnector()}}: flows between regions.
+\item \code{\link[=aemo_units]{aemo_units()}}: AEMO's register of units.
+\item \code{\link[=aemo_clear_cache]{aemo_clear_cache()}}: delete saved files.
 }
 }
 
 \section{Times}{
 
 All times are market time: UTC+10 all year, with no daylight saving. An
-interval is named by the time it ends. See \code{vignette("timestamps")}.
+interval has the time it ends. See \code{vignette("timestamps", package = "aemo")}.
 }
 
 \section{Options}{
 
+Set these with \code{\link[=options]{options()}}.
 \itemize{
-\item \code{aemo.cache_dir}: folder for downloaded files.
-\item \code{aemo.max_download_mb}: the largest download a request may make without
-stopping to ask you to shorten it. The default is 500.
-\item \code{aemo.throttle_delay}: seconds between requests, set by \code{\link[=aemo_throttle]{aemo_throttle()}}.
+\item \code{aemo.max_download_mb}: a request that needs a larger download than this
+stops before it starts. The default is 500.
+\item \code{aemo.throttle_delay}: seconds between requests to NEMweb. The default is 1.
+\item \code{aemo.cache_dir}: the folder for downloaded files. The default is
+\code{tools::R_user_dir("aemo", "cache")}.
+\item \code{aemo.base_url}: the address of a copy of NEMweb, if you have one.
 }
 }
 
 \section{Data source}{
 
-AEMO publishes the files on NEMweb, \url{https://nemweb.com.au/Reports/Current/}, under its
+AEMO publishes the files on \href{https://nemweb.com.au/Reports/Current/}{NEMweb},
+under its
 \href{https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions}{copyright permissions}.
-This package is not made or endorsed by AEMO.
+Anyone may use them for any purpose if they name AEMO as the author. This
+package is not made or endorsed by AEMO.
 }
 
 \seealso{
@@ -71,8 +68,4 @@ Authors:
 }
 
 }
-\concept{AEMO}
-\concept{NEM}
-\concept{electricity market}
-\concept{wholesale electricity}
 \keyword{internal}

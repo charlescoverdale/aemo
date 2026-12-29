@@ -1,43 +1,37 @@
-#' aemo: Australian Energy Market Operator Data
+#' aemo: Download Australian Energy Market Operator Data
 #'
-#' Reads the public files of the Australian Energy Market Operator (AEMO) on
-#' the National Electricity Market (NEM) and the east coast gas markets into
-#' data frames.
+#' Reads files that the Australian Energy Market Operator (AEMO) publishes on
+#' NEMweb, its website for data files, into data frames. They cover the National
+#' Electricity Market (NEM): the eastern states, South Australia and Tasmania.
 #'
 #' @section Functions:
-#' - Prices and demand: [aemo_price()], [aemo_fcas()], [aemo_demand()],
-#'   [aemo_rooftop_pv()].
-#' - Dispatch: [aemo_dispatch_units()], [aemo_interconnector()],
-#'   [aemo_constraints()].
-#' - Bids and forecasts: [aemo_bids()], [aemo_predispatch()], [aemo_pasa()].
-#' - Reference: [aemo_units()], [aemo_participants()], [aemo_regions()],
-#'   [aemo_interconnectors()], [aemo_mlf()], [aemo_dlf()],
-#'   [aemo_price_caps()].
-#' - Settlement, outages and notices: [aemo_settlement()], [aemo_outages()],
-#'   [aemo_market_notices()].
-#' - Gas: [aemo_gas()].
-#' - Any other file: [aemo_nemweb_ls()], [aemo_nemweb_download()],
-#'   [aemo_read_nemweb()].
-#' - Settings: [aemo_cache_info()], [aemo_clear_cache()], [aemo_throttle()].
+#' - [aemo_price()]: prices of energy and of frequency control services.
+#' - [aemo_demand()]: demand in each region.
+#' - [aemo_dispatch_units()]: output of each generating unit.
+#' - [aemo_interconnector()]: flows between regions.
+#' - [aemo_units()]: AEMO's register of units.
+#' - [aemo_clear_cache()]: delete saved files.
 #'
 #' @section Times:
 #' All times are market time: UTC+10 all year, with no daylight saving. An
-#' interval is named by the time it ends. See `vignette("timestamps")`.
+#' interval has the time it ends. See `vignette("timestamps", package = "aemo")`.
 #'
 #' @section Options:
-#' - `aemo.cache_dir`: folder for downloaded files.
-#' - `aemo.max_download_mb`: the largest download a request may make without
-#'   stopping to ask you to shorten it. The default is 500.
-#' - `aemo.throttle_delay`: seconds between requests, set by [aemo_throttle()].
+#' Set these with [options()].
+#' - `aemo.max_download_mb`: a request that needs a larger download than this
+#'   stops before it starts. The default is 500.
+#' - `aemo.throttle_delay`: seconds between requests to NEMweb. The default is 1.
+#' - `aemo.cache_dir`: the folder for downloaded files. The default is
+#'   `tools::R_user_dir("aemo", "cache")`.
+#' - `aemo.base_url`: the address of a copy of NEMweb, if you have one.
 #'
 #' @section Data source:
-#' AEMO publishes the files on NEMweb, <https://nemweb.com.au/Reports/Current/>, under its
+#' AEMO publishes the files on [NEMweb](https://nemweb.com.au/Reports/Current/),
+#' under its
 #' [copyright permissions](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions).
-#' This package is not made or endorsed by AEMO.
+#' Anyone may use them for any purpose if they name AEMO as the author. This
+#' package is not made or endorsed by AEMO.
 #'
+#' @importFrom rlang abort
 #' @keywords internal
-#' @concept AEMO
-#' @concept NEM
-#' @concept electricity market
-#' @concept wholesale electricity
 "_PACKAGE"

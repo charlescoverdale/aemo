@@ -1,79 +1,82 @@
-# A small copy of NEMweb for tests that must not use the network.
+# A small copy of NEMweb, so that these tests never use the internet.
 #
-# fixtures/nemweb holds cuts of real AEMO files, made by
-# data-raw/test_fixtures.R. index.csv lists them with their real addresses,
-# sizes and dates; files listed without a cut appear in folder pages only.
+# nemweb/ holds cuts of AEMO's own files: the header lines and a few rows, with
+# the line count at the end put right. index.csv gives the address, size and date
+# of the whole file. Files without a cut only appear in folder pages.
 
-nemweb_dir <- function() {
-  d <- file.path("fixtures", "nemweb")
-  if (dir.exists(d)) d else testthat::test_path("fixtures", "nemweb")
-}
-
-nemweb_index <- function(dir = nemweb_dir()) {
-  utils::read.csv(file.path(dir, "index.csv"), stringsAsFactors = FALSE,
-                  colClasses = c(url = "character", file = "character",
-                                 size = "numeric", modified = "character"),
-                  na.strings = "")
-}
-
-nemweb_now <- function(dir = nemweb_dir()) {
-  as.POSIXct(readLines(file.path(dir, "now.txt"), n = 1L), tz = "Australia/Brisbane")
-}
-
-# A folder page as NEMweb writes it.
-nemweb_page <- function(rows) {
-  when <- as.POSIXct(rows$modified, tz = "Australia/Brisbane")
-  h <- as.integer(format(when, "%H"))
-  text <- if (nrow(rows) == 0L) "" else sprintf(
-    "%s, %s %d, %s %2d:%s %s %12.0f <A HREF=\"%s\">%s</A><br>",
-    "Sunday", month.name[as.integer(format(when, "%m"))],
-    as.integer(format(when, "%d")), format(when, "%Y"),
-    ifelse(h %% 12L == 0L, 12L, h %% 12L), format(when, "%M"),
-    ifelse(h < 12L, "AM", "PM"), rows$size,
-    sub("^https://[^/]+", "", rows$url),
-    gsub("%23", "#", basename(rows$url), fixed = TRUE))
-  paste0("<html><body><pre><A HREF=\"/\">[To Parent Directory]</A><br><br>",
-         paste(text, collapse = ""), "</pre></body></html>")
-}
-
-nemweb_perform <- function(index, dir, log = NULL) {
-  force(index)
-  force(dir)
-  function(url, path = NULL, timeout = 600) {
-    if (!is.null(log)) log$urls <- c(log$urls, url)
-    not_there <- function() {
-      cli::cli_abort("NEMweb answered with HTTP status 404.",
-                     class = c("aemo_http_404", "aemo_download_error"))
-    }
-    if (endsWith(url, "/")) {
-      here <- tolower(sub("[^/]*$", "", index$url)) == tolower(url)
-      if (!any(here)) not_there()
-      rows <- index[here & index$url != sub("[^/]*$", "", index$url), , drop = FALSE]
-      return(httr2::response(200L, url = url, body = charToRaw(nemweb_page(rows))))
-    }
-    row <- which(tolower(index$url) == tolower(url) & !is.na(index$file))
-    if (length(row) == 0L) not_there()
-    file.copy(file.path(dir, index$file[row[1L]]), path, overwrite = TRUE)
-    httr2::response(200L, url = url)
-  }
-}
-
-local_nemweb <- function(now = nemweb_now(), env = parent.frame()) {
-  dir <- normalizePath(nemweb_dir())
-  log <- new.env()
-  log$urls <- character(0)
-  testthat::local_mocked_bindings(
-    aemo_perform = nemweb_perform(nemweb_index(dir), dir, log),
-    aemo_now = function() now, .package = "aemo", .env = env)
-  cache <- withr::local_tempdir(.local_envir = env)
-  withr::local_options(aemo.cache_dir = cache, .local_envir = env)
-  forget <- function() {
-    seen <- getNamespace("aemo")$.aemo_listings
-    rm(list = ls(seen, all.names = TRUE), envir = seen)
-  }
-  forget()
-  withr::defer(forget(), envir = env)
-  invisible(log)
-}
+market <- function(x) as.POSIXct(x, tz = "Australia/Brisbane")
 
 quietly <- function(x) suppressMessages(x)
+
+nemweb_index <- function() {
+  utils::read.csv(testthat::test_path("nemweb", "index.csv"), stringsAsFactors = FALSE)
+}
+
+# A folder page as NEMweb writes it
+nemweb_page <- function(files) {
+  when <- market(files$modified)
+  hour <- as.integer(format(when, "%H"))
+  lines <- sprintf(
+    "  Sunday, %s %d, %s %02d:%s %s %12.0f <A HREF=\"%s\">%s</A><br>",
+    month.name[as.integer(format(when, "%m"))], as.integer(format(when, "%d")), format(when, "%Y"),
+    ifelse(hour %% 12L == 0L, 12L, hour %% 12L), format(when, "%M"), ifelse(hour < 12L, "AM", "PM"),
+    files$size, sub("^https://[^/]+", "", files$url), gsub("%23", "#", basename(files$url)))
+  paste0("<html><body><pre><A HREF=\"/\">[To Parent Directory]</A><br><br>",
+         paste(lines, collapse = ""), "</pre></body></html>")
+}
+
+# From here to the end of a test, requests are answered by that copy.
+#
+# `site$asked` is the list of addresses asked for. Set `site$down <- TRUE` and
+# NEMweb cannot be reached. Change `site$files` and the site has changed.
+local_nemweb <- function(now = "2026-12-27 10:44", env = parent.frame()) {
+  site <- new.env()
+  site$asked <- character(0)
+  site$down <- FALSE
+  site$files <- nemweb_index()
+  answer <- function(url, path = NULL) {
+    site$asked <- c(site$asked, url)
+    if (site$down) aemo_download_error("Could not reach NEMweb, AEMO's website for data files.")
+    is_here <- if (endsWith(url, "/")) {
+      tolower(sub("[^/]*$", "", site$files$url)) == tolower(url)
+    } else {
+      site$files$url == url & nzchar(site$files$file)
+    }
+    if (!any(is_here)) {
+      aemo_download_error("NEMweb answered with HTTP status 404.", class = "aemo_http_404")
+    }
+    if (endsWith(url, "/")) {
+      return(httr2::response(200L, body = charToRaw(nemweb_page(site$files[is_here, ]))))
+    }
+    file.copy(testthat::test_path("nemweb", site$files$file[is_here]), path)
+    httr2::response(200L)
+  }
+  testthat::local_mocked_bindings(aemo_perform = answer, aemo_now = function() market(now),
+                                  .package = "aemo", .env = env)
+  withr::local_options(aemo.cache_dir = withr::local_tempdir(.local_envir = env), .local_envir = env)
+  forget_folders()
+  withr::defer(forget_folders(), envir = env)
+  site
+}
+
+# Folder pages are remembered for a while in each session.
+forget_folders <- function() {
+  seen <- getNamespace("aemo")$aemo_folders
+  rm(list = ls(seen), envir = seen)
+}
+
+# A file in AEMO's format, zipped
+report_zip <- function(..., name = "TEST.CSV", dir = withr::local_tempdir(.local_envir = parent.frame())) {
+  lines <- c("C,NEMP.WORLD,TEST", ...)
+  csv <- file.path(dir, name)
+  writeLines(c(lines, sprintf("C,\"END OF REPORT\",%d", length(lines) + 1L)), csv)
+  zip_file(csv)
+}
+
+zip_file <- function(csv) {
+  to <- sub("[.][^.]*$", ".zip", csv)
+  old <- setwd(dirname(csv))
+  on.exit(setwd(old))
+  utils::zip(to, basename(csv), flags = "-q9X")
+  to
+}
