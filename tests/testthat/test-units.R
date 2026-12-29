@@ -26,7 +26,8 @@ test_that("entries that are not power stations are marked", {
 
 test_that("an old register gives a warning, and a day outside it an error", {
   local_nemweb()
-  expect_error(aemo_units("1990-01-01"), "October 1998", class = "aemo_bad_argument")
+  # The first record in AEMO's table starts on 25 October 1998
+  expect_error(aemo_units("1998-10-24"), "25 October 1998", class = "aemo_bad_argument")
   expect_error(aemo_units("2027-01-01"), "future", class = "aemo_bad_argument")
   local_nemweb(now = "2027-03-10")
   expect_warning(quietly(aemo_units()), "2026-11", class = "aemo_old_register")

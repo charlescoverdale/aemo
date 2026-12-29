@@ -46,8 +46,8 @@ stops before it starts. The default is 500.
 AEMO publishes the files on \href{https://nemweb.com.au/Reports/Current/}{NEMweb},
 under its
 \href{https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions}{copyright permissions}.
-Anyone may use them for any purpose if they name AEMO as the author. This
-package is not made or endorsed by AEMO.
+Anyone may use them for any purpose if they attribute them accurately to AEMO as
+their author. This package is not made or endorsed by AEMO.
 }
 
 \seealso{

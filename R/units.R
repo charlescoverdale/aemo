@@ -31,7 +31,8 @@ AEMO_REGISTER <- list(
 #' AEMO starts a new record for a unit whenever a detail changes, such as its loss
 #' factor every 1 July. You get the record in force on `as_of`, so each unit has
 #' one row. Units that had closed by then are left out: to study Hazelwood, ask
-#' for a date before it closed. The register starts in October 1998.
+#' for a date before it closed. The register starts on
+#' 25 October 1998.
 #'
 #' AEMO keeps only the newest names of stations and companies, and only the newest
 #' energy source, so those are today's even for an old date.
@@ -41,8 +42,8 @@ AEMO_REGISTER <- list(
 #' MW each for reserves that AEMO may contract (`RT_VIC1`, `DG_VIC1` and so on),
 #' and it lists the Snowy scheme's Murray and Tumut stations both whole and
 #' machine by machine. Before 2002 every Snowy station has the capacity of the
-#' whole scheme, and Basslink, Murraylink and Directlink were once listed as
-#' generators. `count_capacity` is `FALSE` for the entries to leave out, so add up
+#' whole scheme. The links Basslink (until June 2026), Murraylink and Directlink
+#' were listed as generators. `count_capacity` is `FALSE` for the entries to leave out, so add up
 #' only the rows where it is `TRUE`.
 #'
 #' @param as_of A date. `NULL` (default) is today.
@@ -90,8 +91,8 @@ aemo_units <- function(as_of = NULL) {
   today <- aemo_day(aemo_now())
   day <- if (is.null(as_of)) today else aemo_day(aemo_check_time(as_of, "as_of"))
   if (day > today) aemo_bad("{.arg as_of} must not be in the future.")
-  if (day < as.Date("1998-10-01")) {
-    aemo_bad("{.arg as_of} is before October 1998, when AEMO's register starts.")
+  if (day < as.Date("1998-10-25")) {
+    aemo_bad("{.arg as_of} is before 25 October 1998, when AEMO's register starts.")
   }
   register <- aemo_read_register(today)
   tables <- register$tables

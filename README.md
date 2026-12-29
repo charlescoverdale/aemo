@@ -21,10 +21,11 @@ from the Australian Energy Market Operator’s files into R.
 
 ## On a sunny Saturday, South Australia needs less than nothing from the grid
 
-On Saturday 7 November 2026, in the half-hour to 14:30, demand on South
-Australia’s grid was minus 206 megawatts. Solar panels on roofs were
-making more than the whole state was using, leaving aside its large
-batteries. By 21:00 the sun was down and demand was 1,416 megawatts.
+On Saturday 7 November 2026, in the half-hour to 14:30 market time,
+demand on South Australia’s grid was minus 206 megawatts. Rooftop solar
+and other small generators were making more than the whole state was
+using, leaving aside its large batteries. By 21:00 the sun was down and
+demand was 1,416 megawatts.
 
 The Australian Energy Market Operator (AEMO) publishes figures like
 these every five minutes for the National Electricity Market, which
@@ -69,13 +70,12 @@ price <- aemo_price("SA1", "2026-11-07", "2026-11-08")
 ```
 
 [NEMOSIS](https://github.com/UNSW-CEEM/NEMOSIS), from the University of
-New South Wales, is the fullest tool for these data. It reads more
-tables, including bids and network constraints. It is in Python, so if
-you work in Python, use it. In R,
-[nemwebR](https://github.com/aleemon/nemwebR) by Alex Leemon reads some
-of the monthly files, including bids. It is on GitHub only, was last
-changed in February 2022, and uses the file names from before August
-2024.
+New South Wales, reads the same files and more of their tables,
+including bids and network constraints. It is in Python, so if you work
+in Python, use it. In R, [nemwebR](https://github.com/aleemon/nemwebR)
+by Alex Leemon reads some of the monthly files, including bids. It is on
+GitHub only, was last changed in February 2022, and uses the file names
+from before August 2024.
 
 ## Installation
 
@@ -127,7 +127,8 @@ negative: a generator had to pay to keep running.
 ### 2. How little does the grid have to supply?
 
 AEMO’s operational demand is what large generators and imports must
-supply, averaged over each half-hour. Rooftop solar lowers it.
+supply, averaged over each half-hour. Rooftop solar and other small
+generators lower it.
 
 ``` r
 demand <- aemo_demand("SA1", "2026-11-07", "2026-11-08", measure = "operational")
@@ -188,8 +189,8 @@ round(tapply(flow$meteredmwflow, flow$interconnectorid, mean))
 All three links run towards South Australia, so a negative number is
 power leaving. It sent 592 megawatts to Victoria and took 166 from New
 South Wales: 426 going out on balance. The pieces add up. The units in
-the table made 217 megawatts after charging the batteries, and homes and
-businesses sent back 206, which is 423.
+the table made 217 megawatts after charging the batteries, and homes,
+businesses and small generators sent back 206, which is 423.
 
 ## Functions
 
@@ -206,7 +207,7 @@ businesses sent back 206, which is 423.
 |----|----|----|
 | `aemo_dispatch_units()` | Output and targets of each generating unit, battery and large load | 5 minutes |
 | `aemo_interconnector()` | Flows, limits and losses between regions | 5 minutes |
-| `aemo_units()` | AEMO’s register of units: station, company, fuel and size, on any date since October 1998 | \- |
+| `aemo_units()` | AEMO’s register of units: station, company, fuel and size, on any date since 25 October 1998 | \- |
 
 ### Saved files
 
@@ -247,7 +248,7 @@ businesses sent back 206, which is 423.
   *Energy Policy*, 131, 358-369.
   [doi:10.1016/j.enpol.2019.04.007](https://doi.org/10.1016/j.enpol.2019.04.007).
   Measures how much an extra gigawatt of wind or solar lowers the price
-  in this market, from half-hourly data for 2010 to 2018.
+  in this market, from half-hourly and daily data for 2010 to 2018.
 - Rangarajan, A., Svec, J., Foley, S. and Trück, S. (2025). Revisiting
   the crisis: An empirical analysis of the NEM suspension. *Energy
   Economics*, 141, 107983.
@@ -259,8 +260,8 @@ businesses sent back 206, which is 423.
 
 | Package | What it adds |
 |----|----|
-| [cer](https://github.com/charlescoverdale/cer) | Renewable energy certificates, carbon credits and power station registers from the Clean Energy Regulator |
-| [carbondata](https://github.com/charlescoverdale/carbondata) | Carbon prices and markets around the world |
+| [cer](https://github.com/charlescoverdale/cer) | Australian carbon credit projects, emissions of companies and power stations, and small-scale solar and batteries |
+| [carbondata](https://github.com/charlescoverdale/carbondata) | Carbon markets of the EU, the UK, north-eastern US states and California: emissions, allowances or auction prices |
 | [readnoaa](https://github.com/charlescoverdale/readnoaa) | Weather station records, including temperature, which drives demand |
 | [readofgem](https://github.com/charlescoverdale/readofgem) | Energy price caps and market data for Great Britain |
 

@@ -29,8 +29,8 @@
 #' AEMO publishes the files on [NEMweb](https://nemweb.com.au/Reports/Current/),
 #' under its
 #' [copyright permissions](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions).
-#' Anyone may use them for any purpose if they name AEMO as the author. This
-#' package is not made or endorsed by AEMO.
+#' Anyone may use them for any purpose if they attribute them accurately to AEMO as
+#' their author. This package is not made or endorsed by AEMO.
 #'
 #' @importFrom rlang abort
 #' @keywords internal

@@ -68,7 +68,7 @@ A positive flow runs in the direction of the first column below.\tabular{lll}{
 \section{Missing periods}{
 
 If NEMweb lacks part of the period, a warning says which part. If it has none
-of it, there is an error. One month is a download of about 3 MB. A request
+of it, there is an error. One month is a download of about 2 MB. A request
 that needs more than 500 MB stops and says so: see
 \code{options(aemo.max_download_mb = )} in \link{aemo-package}.
 }

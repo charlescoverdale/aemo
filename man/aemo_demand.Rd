@@ -69,8 +69,8 @@ definition you choose.
 }
 \section{Which measure}{
 
-AEMO defines several kinds of demand. All of them leave out rooftop solar,
-which lowers the demand that the grid sees.
+AEMO defines several kinds of demand. All of them leave out rooftop solar
+and most other small generators, which lower the demand that the grid sees.
 \describe{
 \item{\code{"total"} (default)}{\code{TOTALDEMAND} from each five-minute dispatch
 run: the demand to be met at the end of the interval by the region's
@@ -91,7 +91,7 @@ AEMO's monthly archive, so older days may go.}
 \section{Missing periods}{
 
 If NEMweb lacks part of the period, a warning says which part. If it has none
-of it, there is an error. One month of total demand is a download of about 8
+of it, there is an error. One month of total demand is a download of about 6
 MB. A request that needs more than 500 MB stops and says so: see
 \code{options(aemo.max_download_mb = )} in \link{aemo-package}.
 }

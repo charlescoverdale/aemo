@@ -59,7 +59,8 @@ more than three months ago, there is a warning.
 AEMO starts a new record for a unit whenever a detail changes, such as its loss
 factor every 1 July. You get the record in force on \code{as_of}, so each unit has
 one row. Units that had closed by then are left out: to study Hazelwood, ask
-for a date before it closed. The register starts in October 1998.
+for a date before it closed. The register starts on
+25 October 1998.
 
 AEMO keeps only the newest names of stations and companies, and only the newest
 energy source, so those are today's even for an old date.
@@ -71,8 +72,8 @@ Not every row is a power station of its own. The register has entries of 3,000
 MW each for reserves that AEMO may contract (\code{RT_VIC1}, \code{DG_VIC1} and so on),
 and it lists the Snowy scheme's Murray and Tumut stations both whole and
 machine by machine. Before 2002 every Snowy station has the capacity of the
-whole scheme, and Basslink, Murraylink and Directlink were once listed as
-generators. \code{count_capacity} is \code{FALSE} for the entries to leave out, so add up
+whole scheme. The links Basslink (until June 2026), Murraylink and Directlink
+were listed as generators. \code{count_capacity} is \code{FALSE} for the entries to leave out, so add up
 only the rows where it is \code{TRUE}.
 }
 

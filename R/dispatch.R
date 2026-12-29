@@ -121,7 +121,7 @@ aemo_dispatch_units <- function(duid = NULL, start, end,
 #'
 #' @section Missing periods:
 #' If NEMweb lacks part of the period, a warning says which part. If it has none
-#' of it, there is an error. One month is a download of about 3 MB. A request
+#' of it, there is an error. One month is a download of about 2 MB. A request
 #' that needs more than 500 MB stops and says so: see
 #' `options(aemo.max_download_mb = )` in [aemo-package].
 #'

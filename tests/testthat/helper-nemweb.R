@@ -1,8 +1,8 @@
 # A small copy of NEMweb, so that these tests never use the internet.
 #
-# nemweb/ holds cuts of AEMO's own files: the header lines and a few rows, with
-# the line count at the end put right. index.csv gives the address, size and date
-# of the whole file. Files without a cut only appear in folder pages.
+# nemweb/ holds cuts of files that the Australian Energy Market Operator (AEMO)
+# publishes on NEMweb: the header lines and a few rows, with the line count at the
+# end put right. index.csv gives the address, size and date of the whole file. Files without a cut only appear in folder pages.
 
 market <- function(x) as.POSIXct(x, tz = "Australia/Brisbane")
 

@@ -11,7 +11,7 @@ changes its files.
 |---|---|
 | `aemo_fcas()` | `aemo_price(market = "fcas")` |
 | `aemo_participants()` | `aemo_units()`, which has the company of each unit |
-| `aemo_mlf()`, `aemo_dlf()` | `aemo_units(as_of = )`, which has both loss factors, or AEMO's [yearly files](https://nemweb.com.au/Reports/Current/Marginal_Loss_Factors/) |
+| `aemo_mlf()`, `aemo_dlf()` | `aemo_units(as_of = )`, which has both loss factors, or AEMO's [daily list](https://nemweb.com.au/Reports/Current/Marginal_Loss_Factors/) of transmission factors for this financial year and the last |
 | `aemo_regions()`, `aemo_interconnectors()` | `?aemo_price` and `?aemo_interconnector`, which list them |
 | `aemo_bids()`, `aemo_constraints()`, `aemo_gencon()`, `aemo_spd_constraints()`, `aemo_fcas_enablement()`, `aemo_rooftop_pv()` | [NEMOSIS](https://github.com/UNSW-CEEM/NEMOSIS), in Python, which reads these tables |
 | `aemo_predispatch()`, `aemo_pasa()` | [NEMSEER](https://github.com/UNSW-CEEM/NEMSEER), in Python, for past forecasts, or NEMweb's [newest runs](https://nemweb.com.au/Reports/Current/PredispatchIS_Reports/) |
@@ -19,7 +19,7 @@ changes its files.
 | `aemo_outages()` | NEMweb's [network outages](https://nemweb.com.au/Reports/Current/Network/) |
 | `aemo_gas()` | NEMweb's files for the [short term trading market](https://nemweb.com.au/Reports/Current/STTM/) and for [Victoria](https://nemweb.com.au/Reports/Current/VicGas/) |
 | `aemo_settlement()`, `aemo_price_caps()` | AEMO's [monthly archive](https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/): the tables that start with `SET`, and `MARKET_PRICE_THRESHOLDS` |
-| `aemo_nemweb_ls()`, `aemo_nemweb_download()`, `aemo_read_nemweb()` | The [folder pages](https://nemweb.com.au/Reports/Current/), `download.file()` and `unzip()` |
+| `aemo_nemweb_ls()`, `aemo_nemweb_download()` | The [folder pages](https://nemweb.com.au/Reports/Current/), `download.file()` and `unzip()` |
 | `aemo_throttle()` | `options(aemo.throttle_delay = )` |
 | `aemo_cache_info()` | `list.files(tools::R_user_dir("aemo", "cache"))` |
 | `aemo_snapshot()` | `attr(x, "aemo_source")`, which lists the files a table came from |
@@ -90,7 +90,7 @@ These faults are in version 0.4.3:
 * `aemo_outages()` ignored `region`, and half of what it returned had been
   withdrawn.
 * `aemo_settlement("fcas_recovery")` stacked every settlement run, so adding up
-  the rows counted each amount three or four times.
+  the rows could count an amount up to four times.
 * `aemo_bids()` returned the wrong market day for the hours before 04:00, and
   `resolution = "joined"` repeated a battery's rows.
 * `aemo_interconnectors()` had a code for Project EnergyConnect that AEMO does not
