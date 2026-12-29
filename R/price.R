@@ -28,6 +28,11 @@ AEMO_FCAS <- c("raise1secrrp", "raise6secrrp", "raise60secrrp", "raise5minrrp", 
 #' any cap or administered price. `rop` is the price before those were applied,
 #' and `apcflag` is above zero where one was.
 #'
+#' A suspension of the market is different. AEMO then replaces the price as well, but
+#' leaves `apcflag` at 0. In June 2022 `marketsuspendedflag` was 2 while AEMO replaced
+#' prices, and 1 in the last day and a half, when it did not. To find every price that
+#' was changed, compare `rrp` with `rop`.
+#'
 #' Prices come from AEMO's monthly archive when it has the month, because those
 #' include later revisions. It starts in January 2015, and a month usually appears
 #' there by the middle of the next one. Newer prices come from NEMweb's daily and

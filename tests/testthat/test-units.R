@@ -24,6 +24,16 @@ test_that("entries that are not power stations are marked", {
   expect_equal(count[["MURRAY"]], TRUE)
 })
 
+test_that("station supply, pumps and parts of a station are not counted", {
+  # Codes, types and capacities as in the register for November 2026
+  u <- data.frame(
+    duid = c("LIDDNL1", "TORNL1", "TUMT3NL3", "DRYCNL", "WYA252B1", "SNOWYGJP", "SNUG1", "SNUG2", "SNUG3", "BW01", "ANL1"),
+    dispatchtype = c(rep("GENERATOR", 10), "LOAD"),
+    schedule_type = c(rep("NON-SCHEDULED", 6), "SCHEDULED", rep("NON-SCHEDULED", 2), "SCHEDULED", "NON-SCHEDULED"),
+    participantid = "X", registeredcapacity = c(25, 100, 25, 25, 25, 70, 63, 21, 21, 660, 5))
+  expect_equal(u$duid[aemo_count_capacity(u)], c("SNUG1", "BW01", "ANL1"))
+})
+
 test_that("an old register gives a warning, and a day outside it an error", {
   local_nemweb()
   # The first record in AEMO's table starts on 25 October 1998

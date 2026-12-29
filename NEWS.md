@@ -31,7 +31,8 @@ If you have used 0.4.3 for anything that matters, run it again.
 * `aemo_units()` gave every record since 1998 (23,427 rows) as the current list.
   It gives one row for each unit on the date you ask for. A new column,
   `count_capacity`, marks the entries that would be counted twice or that stand
-  for no real plant: AEMO lists reserve contracts at 3,000 MW each.
+  for no real plant: AEMO lists reserve contracts at 3,000 MW each, and the supply
+  connections of 27 power stations at 25 to 100 MW, among them closed Liddell's.
 * `aemo_demand(measure = "native")` returned total demand, and `"operational"`
   was not AEMO's operational demand either. The measures are now `"total"` (the
   default, and the same figures as before), `"operational"` and

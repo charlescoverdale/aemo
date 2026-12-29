@@ -73,8 +73,16 @@ MW each for reserves that AEMO may contract (\code{RT_VIC1}, \code{DG_VIC1} and 
 and it lists the Snowy scheme's Murray and Tumut stations both whole and
 machine by machine. Before 2002 every Snowy station has the capacity of the
 whole scheme. The links Basslink (until June 2026), Murraylink and Directlink
-were listed as generators. \code{count_capacity} is \code{FALSE} for the entries to leave out, so add up
-only the rows where it is \code{TRUE}.
+were listed as generators.
+
+It also lists as generators the connections through which a power station draws
+its own supply, nearly all of them with 25 MW: \code{LIDDNL1} is still there though
+Liddell has closed. AEMO's reports on loss factors call them "PS Load". One
+"generator" is a pump (\code{SNOWYGJP}), and \code{SNUG2} and \code{SNUG3} are part of the
+capacity of \code{SNUG1}.
+
+\code{count_capacity} is \code{FALSE} for all of these. For the capacity of generators, add
+up the rows where it is \code{TRUE} and \code{dispatchtype} is \code{"GENERATOR"}.
 }
 
 \examples{

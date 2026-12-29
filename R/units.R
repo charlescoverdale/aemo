@@ -43,8 +43,16 @@ AEMO_REGISTER <- list(
 #' and it lists the Snowy scheme's Murray and Tumut stations both whole and
 #' machine by machine. Before 2002 every Snowy station has the capacity of the
 #' whole scheme. The links Basslink (until June 2026), Murraylink and Directlink
-#' were listed as generators. `count_capacity` is `FALSE` for the entries to leave out, so add up
-#' only the rows where it is `TRUE`.
+#' were listed as generators.
+#'
+#' It also lists as generators the connections through which a power station draws
+#' its own supply, nearly all of them with 25 MW: `LIDDNL1` is still there though
+#' Liddell has closed. AEMO's reports on loss factors call them "PS Load". One
+#' "generator" is a pump (`SNOWYGJP`), and `SNUG2` and `SNUG3` are part of the
+#' capacity of `SNUG1`.
+#'
+#' `count_capacity` is `FALSE` for all of these. For the capacity of generators, add
+#' up the rows where it is `TRUE` and `dispatchtype` is `"GENERATOR"`.
 #'
 #' @param as_of A date. `NULL` (default) is today.
 #'
@@ -174,12 +182,19 @@ aemo_latest_version <- function(df, day) {
 
 # FALSE for reserves that AEMO may contract, for links between regions, for
 # machines of the Snowy scheme that are also in the rows for MURRAY, UPPTUMUT and
-# TUMUT3, and for all but one of the entries that each carry the scheme's whole
-# 3,756 MW.
+# TUMUT3, for all but one of the entries that each carry the scheme's whole
+# 3,756 MW, for units two and three of Snuggery (SNUG1 has the capacity of all
+# three), for a pump, and for the connections that supply a power station's own
+# load. The last have a code that ends in NL and perhaps a digit, but for three in
+# Tasmania. AEMO's report on loss factors for 2018-19 describes them, such as
+# "Liddell 330 PS Load". They have no output readings.
 aemo_count_capacity <- function(df) {
   out <- !(df$participantid %in% "NEMRESTR") &
     !(df$duid %in% c("BLNKTAS", "BLNKVIC", "DLNKNSW", "DLNKQLD", "MLINKSA", "MLINKVIC")) &
-    !grepl("^(MURR[12]|TUMUT[123])-[0-9]+$", df$duid)
+    !grepl("^(MURR[12]|TUMUT[123])-[0-9]+$", df$duid) &
+    !(df$dispatchtype %in% "GENERATOR" & df$schedule_type %in% "NON-SCHEDULED" &
+        grepl("NL[0-9]?$", df$duid)) &
+    !(df$duid %in% c("GOVILLB1", "WYA252B1", "WYB252B1", "SNOWYGJP", "SNUG2", "SNUG3"))
   whole <- which(df$participantid %in% "SNOWY" & df$registeredcapacity %in% 3756)
   out[whole[-1L]] <- FALSE
   out

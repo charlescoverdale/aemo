@@ -143,7 +143,9 @@ aemo_dispatch_units <- function(duid = NULL, start, end,
 #'     \item{exportlimit, importlimit}{The most that could flow in the positive
 #'       direction, and the limit in the other direction, MW.}
 #'     \item{marginalvalue}{Shadow price of the interconnector's own limit, AUD
-#'       per MWh. It is zero unless that limit was reached.}
+#'       per MWh. It is nearly always zero, because the limits printed here come from
+#'       network constraints (`exportgenconid` and `importgenconid`), and what those
+#'       cost is not in this table.}
 #'     \item{marginalloss}{Marginal loss factor between the regions.}
 #'     \item{exportgenconid, importgenconid}{AEMO's code for the network
 #'       constraint that set each limit.}

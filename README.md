@@ -120,9 +120,10 @@ title("Average price of electricity, November 2026", adj = 0, font.main = 1)
 
 <img src="man/figures/README-price-1.png" alt="Line chart of the average price of electricity in each hour of the day in New South Wales and South Australia in November 2026"  />
 
-In South Australia the average price was below zero from 13:00 to 15:00.
-Taking the whole month, 27 per cent of its five-minute prices were
-negative: a generator had to pay to keep running.
+In South Australia the average price (a plain average, not weighted by
+output) was below zero from 13:00 to 15:00. Taking the whole month, 27
+per cent of its five-minute prices were negative: a generator had to pay
+to keep running.
 
 ### 2. How little does the grid have to supply?
 
@@ -235,8 +236,8 @@ businesses and small generators sent back 206, which is 423.
   NEMweb is down they are used, with a warning.
   `options(aemo.cache_dir = "path")` saves elsewhere
 - **The register of units** is from AEMO’s newest monthly file, so it is
-  a few weeks old. `count_capacity` marks the rows to leave out when you
-  add up capacity
+  a few weeks old. `count_capacity` is `FALSE` for the rows to leave out
+  when you add up capacity
 - **The name.** Versions 0.1.0 (2014) to 0.3.0 (2020) on CRAN are an
   earlier package by Imanuel Costigan. This one shares only the name,
   and starts at 0.4.0

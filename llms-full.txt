@@ -177,7 +177,7 @@ A data frame sorted by time and interconnector.
 - `mwflow`: Target flow for the end of the interval, MW.
 - `mwlosses`: Calculated losses, MW.
 - `exportlimit, importlimit`: The most that could flow in the positive direction, and the limit in the other direction, MW.
-- `marginalvalue`: Shadow price of the interconnector's own limit, AUD per MWh. It is zero unless that limit was reached.
+- `marginalvalue`: Shadow price of the interconnector's own limit, AUD per MWh. It is nearly always zero, because the limits printed here come from network constraints (`exportgenconid` and `importgenconid`), and what those cost is not in this table.
 - `marginalloss`: Marginal loss factor between the regions.
 - `exportgenconid, importgenconid`: AEMO's code for the network constraint that set each limit.
 - `violationdegree`: How far the interconnector's constraints were broken.
