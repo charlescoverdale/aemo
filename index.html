@@ -89,7 +89,8 @@
 <span></span>
 <span><span class="co"># With aemo</span></span>
 <span><span class="va">price</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aemo_price.html">aemo_price</a></span><span class="op">(</span><span class="st">"SA1"</span>, <span class="st">"2026-11-07"</span>, <span class="st">"2026-11-08"</span><span class="op">)</span></span></code></pre></div>
-<p><a href="https://github.com/UNSW-CEEM/NEMOSIS" class="external-link">NEMOSIS</a>, from the University of New South Wales, reads the same files and more of their tables, including bids and network constraints. It is in Python, so if you work in Python, use it. In R, <a href="https://github.com/aleemon/nemwebR" class="external-link">nemwebR</a> by Alex Leemon reads some of the monthly files, including bids. It is on GitHub only, was last changed in February 2022, and uses the file names from before August 2024.</p>
+<p>Two other tools read the same files. <a href="https://github.com/UNSW-CEEM/NEMOSIS" class="external-link">NEMOSIS</a>, from the University of New South Wales, covers more of the tables, including bids and network constraints. If you work in Python, use it. In R, <a href="https://github.com/aleemon/nemwebR" class="external-link">nemwebR</a> by Alex Leemon reads some of the monthly files, including bids. It is on GitHub, was last changed in February 2022, and uses the file names from before August 2024.</p>
+<p>We built <code>aemo</code> to make the tables that people use most easy to get in R. You name a state and the dates. The package finds the files, joins them up, sets the time zone and drops the repeated intervals.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>

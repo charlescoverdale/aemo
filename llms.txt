@@ -50,13 +50,17 @@ price <- read.csv(text = rows, header = FALSE)                      # no names y
 price <- aemo_price("SA1", "2026-11-07", "2026-11-08")
 ```
 
+Two other tools read the same files.
 [NEMOSIS](https://github.com/UNSW-CEEM/NEMOSIS), from the University of
-New South Wales, reads the same files and more of their tables,
-including bids and network constraints. It is in Python, so if you work
-in Python, use it. In R, [nemwebR](https://github.com/aleemon/nemwebR)
-by Alex Leemon reads some of the monthly files, including bids. It is on
-GitHub only, was last changed in February 2022, and uses the file names
-from before August 2024.
+New South Wales, covers more of the tables, including bids and network
+constraints. If you work in Python, use it. In R,
+[nemwebR](https://github.com/aleemon/nemwebR) by Alex Leemon reads some
+of the monthly files, including bids. It is on GitHub, was last changed
+in February 2022, and uses the file names from before August 2024.
+
+We built `aemo` to make the tables that people use most easy to get in
+R. You name a state and the dates. The package finds the files, joins
+them up, sets the time zone and drops the repeated intervals.
 
 ## Installation
 
