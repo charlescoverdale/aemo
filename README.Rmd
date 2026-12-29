@@ -8,8 +8,10 @@ output:
 <!-- README.md is made from README.Rmd by vignettes/precompute.R. Edit README.Rmd. -->
 
 ```{r, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, fig.path = "man/figures/README-",
-                      dev.args = list(type = "cairo"))
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, fig.path = "man/figures/README-")
+# The style of the charts. Their code is in the chunks with echo = FALSE
+source(".github/chart-style.R")
+knitr::opts_chunk$set(dev = "ragg_png", dpi = 200, fig.width = 8, fig.height = 4.6)
 options(width = 95)
 library(aemo)
 if (nzchar(Sys.getenv("AEMO_CACHE_DIR"))) options(aemo.cache_dir = Sys.getenv("AEMO_CACHE_DIR"))
@@ -17,8 +19,7 @@ fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
 
 story <- aemo_demand("SA1", "2026-11-07", "2026-11-08", "operational")
 low <- story[which.min(story$demand_mw), ]
-high <- story[which.max(story$demand_mw), ]
-stopifnot(low$demand_mw < 0, high$settlementdate > low$settlementdate,
+stopifnot(low$demand_mw < 0,
           format(low$settlementdate, "%A %H:%M") == "Saturday 14:30")
 
 # How long NEMweb keeps its files
@@ -31,23 +32,25 @@ stopifnot(round(span(five)) == 2, span(daily) > 350, span(daily) < 400)
 # aemo
 
 <!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/aemo)](https://CRAN.R-project.org/package=aemo) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/aemo)](https://CRAN.R-project.org/package=aemo) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/aemo)](https://CRAN.R-project.org/package=aemo) [![R-CMD-check](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CRAN status](https://www.r-pkg.org/badges/version/aemo)](https://CRAN.R-project.org/package=aemo) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/aemo)](https://CRAN.R-project.org/package=aemo) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/aemo)](https://CRAN.R-project.org/package=aemo) [![R-CMD-check](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/aemo/actions/workflows/R-CMD-check.yaml) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Electricity prices, demand, generation and flows for eastern Australia, from the Australian Energy Market Operator's files into R.
+**This package is experimental.** It reads files whose addresses and layouts change, so a function can stop working until the package is updated.
 
-## On a sunny Saturday, South Australia needs less than nothing from the grid
+Read electricity prices, demand, generation and flows for eastern Australia into R, from the files of the Australian Energy Market Operator (AEMO).
 
-On Saturday 7 November 2026, in the half-hour to 14:30 market time, demand on South Australia's grid was `r sub("-", "minus ", fmt(low$demand_mw))` megawatts. Rooftop solar and other small generators were making more than the whole state was using, leaving aside its large batteries. By `r format(high$settlementdate, "%H:%M")` the sun was down and demand was `r fmt(high$demand_mw)` megawatts.
+## About the data
 
-The Australian Energy Market Operator (AEMO) publishes figures like these every five minutes for the National Electricity Market, which joins Queensland, New South Wales, the ACT, Victoria, South Australia and Tasmania. They are free and need no password. The catch is how they come:
+AEMO runs the National Electricity Market, which joins Queensland, New South Wales, the ACT, Victoria, South Australia and Tasmania. It publishes prices, demand and generation every five minutes. The files are free and you don't need a password.
 
-- **The same table is in three places.** Files for each five minutes stay for two days, daily bundles for about a year, and monthly files go back to January 2015. Each has its own way of naming files, and the monthly names changed in August 2024
-- **One file holds several tables,** one after another, each with its own headings
-- **The clock is not the one on the wall.** Market time has no daylight saving, and an interval has the time it ends
-- **Some intervals are there twice,** because AEMO solves them again when it steps in to keep the system secure
+`aemo` returns the table you ask for, for the period you ask for, as a data frame. It handles these steps:
 
-`aemo` puts this behind a few functions. You ask for a table and a period. It finds the files, reads the right table, and warns you if part of the period is missing.
+- Recent data, the past year and older data are in three different places, with different file names
+- One file holds several tables
+- Times are in market time, which has no daylight saving, and each interval is labelled with the time it ends
+- Some intervals appear twice, because AEMO solves them again when it steps in to keep the system secure
+
+You get a warning if part of the period is missing.
 
 ## How is this different from what already exists?
 
@@ -89,7 +92,7 @@ What happens to a power grid when the sun does most of the work? Each example ad
 
 ### 1. When is power cheapest?
 
-```{r price, fig.width = 8, fig.height = 4.2, dpi = 150, fig.cap = "", fig.alt = "Line chart of the average price of electricity in each hour of the day in New South Wales and South Australia in November 2026"}
+```{r}
 library(aemo)
 
 price <- aemo_price(c("SA1", "NSW1"), "2026-11-01", "2026-12-01")
@@ -97,17 +100,28 @@ price <- aemo_price(c("SA1", "NSW1"), "2026-11-01", "2026-12-01")
 # An interval has the time it ends, so step back to its start to get the hour
 price$hour <- as.numeric(format(price$settlementdate - 300, "%H"))
 by_hour <- tapply(price$rrp, price[c("hour", "regionid")], mean)
-
-par(mar = c(4, 4, 2.5, 7.5), las = 1, bty = "l")
-matplot(0:23 + 0.5, by_hour, type = "l", lty = 1, lwd = 2, col = c("#1f4e79", "#c0504d"),
-        xlim = c(0, 24), xaxs = "i", xaxt = "n", ylim = c(-20, 150), yaxs = "i",
-        xlab = "Hour of the day, market time", ylab = "AUD per MWh")
-axis(1, seq(0, 24, 4))
-abline(h = 0, col = "grey60")
-mtext(c("New South Wales", "South Australia"), side = 4, at = by_hour["23", ] + c(-4, 4),
-      line = 0.3, cex = 0.85, col = c("#1f4e79", "#c0504d"))
-title("Average price of electricity, November 2026", adj = 0, font.main = 1)
 ```
+
+```{r price, echo = FALSE, fig.cap = "", fig.alt = "Line chart of the average price of electricity in each hour of the day in New South Wales and South Australia in November 2026"}
+local({
+  long <- data.frame(hour = rep(0:23 + 0.5, 2), state = rep(c("New South Wales", "South Australia"), each = 24),
+                     aud = c(by_hour[, "NSW1"], by_hour[, "SA1"]))
+  paint <- c("New South Wales" = blue, "South Australia" = red)
+  ggplot(long, aes(hour, aud, colour = state)) +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_line(linewidth = 1.1) +
+    tag(c(13, 12.2), c(88, 27), names(paint), paint, hjust = 0.5) +
+    scale_colour_manual(values = paint) +
+    scale_y_continuous(breaks = seq(0, 150, 50), limits = c(-8, 150), expand = c(0, 0)) +
+    scale_x_continuous(breaks = seq(0, 24, 4), limits = c(0, 24), expand = c(0, 0), labels = function(x) sprintf("%02d:00", x)) +
+    words("Power in South Australia is close to free in the middle of the day",
+          "Average price by hour of the day, November 2026, AUD per MWh, market time",
+          "Australian Energy Market Operator") +
+    theme_readme(right = 26)
+})
+```
+
+<sub>The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/aemo/blob/main/README.Rmd).</sub>
 
 ```{r, include = FALSE}
 sa <- by_hour[, "SA1"]
@@ -122,17 +136,28 @@ In South Australia the average price (a plain average, not weighted by output) w
 
 AEMO's operational demand is what large generators and imports must supply, averaged over each half-hour. Rooftop solar and other small generators lower it.
 
-```{r demand, fig.width = 8, fig.height = 4, dpi = 150, fig.cap = "", fig.alt = "Line chart of operational demand in South Australia through 7 November 2026, which falls below zero in the early afternoon"}
+```{r}
 demand <- aemo_demand("SA1", "2026-11-07", "2026-11-08", measure = "operational")
+```
 
-par(mar = c(4, 4.5, 2.5, 1), las = 1, bty = "l")
-hour <- as.numeric(difftime(demand$settlementdate, as.POSIXct("2026-11-07", tz = "Australia/Brisbane"),
-                            units = "hours"))
-plot(hour, demand$demand_mw, type = "l", lwd = 2, col = "#c0504d", xlim = c(0, 24), xaxs = "i",
-     xaxt = "n", ylim = c(-400, 1600), yaxs = "i", xlab = "Half-hour ending, market time", ylab = "MW")
-axis(1, seq(0, 24, 4))
-abline(h = 0, col = "grey60")
-title("Demand on South Australia's grid, Saturday 7 November 2026", adj = 0, font.main = 1)
+```{r demand, echo = FALSE, fig.cap = "", fig.alt = "Line chart of operational demand in South Australia through 7 November 2026, which falls below zero in the early afternoon"}
+local({
+  hour <- as.numeric(difftime(demand$settlementdate, as.POSIXct("2026-11-07", tz = "Australia/Brisbane"), units = "hours"))
+  d <- data.frame(hour = hour, mw = demand$demand_mw)
+  low <- d[which.min(d$mw), ]
+  ggplot(d, aes(hour, mw)) +
+    geom_area(aes(y = pmin(mw, 0)), fill = "#f0cfc9") +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_line(colour = red, linewidth = 1.1) +
+    geom_point(data = low, colour = red, size = 2.6) +
+    tag(low$hour, low$mw - 110, paste0(minus(round(low$mw)), " MW in the half-hour to 14:30"), red, hjust = 0.5) +
+    scale_y_continuous(breaks = seq(0, 1500, 500), limits = c(-420, 1600), expand = c(0, 0), labels = scales::comma) +
+    scale_x_continuous(breaks = seq(0, 24, 4), limits = c(0, 24), expand = c(0, 0), labels = function(x) sprintf("%02d:00", x)) +
+    words("South Australia's grid had more power than it could use",
+          "Demand after rooftop solar, megawatts, Saturday 7 November 2026, market time",
+          "Australian Energy Market Operator") +
+    theme_readme(right = 26)
+})
 ```
 
 ```{r, include = FALSE}
