@@ -47,13 +47,13 @@ If you have used 0.4.3 for anything that matters, run it again.
 
 ## Other changes
 
-* **Further back.** Prices, demand, output and flows stopped about 13 months ago.
+* **Further back.** Prices, demand, output and flows stopped about a year ago.
   They now go back to January 2015, from AEMO's monthly archive.
 * **Columns.** Each function returns the same columns with the same types every
   time, listed on its help page. A column or table that AEMO has renamed is an
   error that names it. Before, you got the first table in the file.
-* **Missing data.** A gap in the period gives a warning that says where. Before
-  this, one-second prices for October 2023 to July 2024 were blank without a word:
+* **Missing data.** A gap in the period gives a warning that says where. The
+  one-second prices for October 2023 to July 2024 are blank, with a warning:
   AEMO's monthly archive leaves them out until August 2024.
 * **Unknown codes.** A unit or interconnector that is not in the files is an
   error, not an empty table.
