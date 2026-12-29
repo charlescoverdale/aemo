@@ -90,10 +90,8 @@ With the other two, `demand_adjustment` is AEMO's estimate of load shedding and 
 **Example**
 
 ```r
-if (interactive()) withAutoprint({ # examplesIf
 d <- aemo_demand("VIC1", "2026-11-15", "2026-11-16")
 d[1:6, c("settlementdate", "regionid", "demand_mw")]
-}) # examplesIf
 ```
 
 ---
@@ -142,9 +140,7 @@ A data frame sorted by time and unit.
 **Example**
 
 ```r
-if (interactive()) withAutoprint({ # examplesIf
 aemo_dispatch_units("BW01", "2026-12-20", "2026-12-21")
-}) # examplesIf
 ```
 
 ---
@@ -186,10 +182,8 @@ A data frame sorted by time and interconnector.
 **Example**
 
 ```r
-if (interactive()) withAutoprint({ # examplesIf
 f <- aemo_interconnector("NSW1-QLD1", "2026-12-20", "2026-12-21")
 f[1:6, c("settlementdate", "meteredmwflow", "exportlimit", "importlimit")]
-}) # examplesIf
 ```
 
 ---
@@ -236,10 +230,8 @@ Five-minute tables also have `intervention`. Those for energy have `apcflag`, `m
 **Example**
 
 ```r
-if (interactive()) withAutoprint({ # examplesIf
 p <- aemo_price("NSW1", "2026-11-15", "2026-11-16")
 head(p)
-}) # examplesIf
 ```
 
 ---
@@ -281,7 +273,6 @@ A data frame with one row for each unit.
 **Example**
 
 ```r
-if (interactive()) withAutoprint({ # examplesIf
 u <- aemo_units()
 gen <- u[u$dispatchtype == "GENERATOR" & u$count_capacity, ]
 tapply(gen$registeredcapacity, gen[c("energy_source", "regionid")], sum)
@@ -289,7 +280,6 @@ tapply(gen$registeredcapacity, gen[c("energy_source", "regionid")], sum)
 # Before Liddell closed
 old <- aemo_units("2022-01-01")
 old[old$stationid == "LIDDELL", c("duid", "stationname", "maxcapacity")]
-}) # examplesIf
 ```
 
 ---
