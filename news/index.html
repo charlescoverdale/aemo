@@ -100,7 +100,7 @@
 <h3 id="results-that-were-wrong-development-version">Results that were wrong<a class="anchor" aria-label="anchor" href="#results-that-were-wrong-development-version"></a></h3>
 <p>If you have used 0.4.3 for anything that matters, run it again.</p>
 <ul><li>
-<code><a href="../reference/aemo_units.html">aemo_units()</a></code> gave every record since 1998 (23,427 rows) as the current list. It gives one row for each unit on the date you ask for. A new column, <code>count_capacity</code>, marks the entries that would be counted twice or that stand for no real plant: AEMO lists reserve contracts at 3,000 MW each, and the supply connections of 27 power stations at 25 to 100 MW, among them closed Liddell’s.</li>
+<code><a href="../reference/aemo_units.html">aemo_units()</a></code> gave every record since 1998 (23,427 rows) as the current list. It gives one row for each unit on the date you ask for. A new column, <code>count_capacity</code>, marks the entries that would be counted twice or that stand for no real plant: AEMO lists reserve contracts at 3,000 MW each, and 27 supply connections of 21 power stations at 25 to 100 MW, among them closed Liddell’s.</li>
 <li>
 <code>aemo_demand(measure = "native")</code> returned total demand, and <code>"operational"</code> was not AEMO’s operational demand either. The measures are now <code>"total"</code> (the default, and the same figures as before), <code>"operational"</code> and <code>"operational_less_snsg"</code>, each from its own table. <code>"native"</code> is an error.</li>
 <li>

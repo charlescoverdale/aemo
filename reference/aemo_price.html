@@ -138,9 +138,9 @@ five-minute intervals for each region. A date-time object such as
 any cap or administered price. <code>rop</code> is the price before those were applied,
 and <code>apcflag</code> is above zero where one was.</p>
 <p>A suspension of the market is different. AEMO then replaces the price as well, but
-leaves <code>apcflag</code> at 0. In June 2022 <code>marketsuspendedflag</code> was 2 while AEMO replaced
-prices, and 1 in the last day and a half, when it did not. To find every price that
-was changed, compare <code>rrp</code> with <code>rop</code>.</p>
+often leaves <code>apcflag</code> at 0: in June 2022 at two thirds of the prices that it replaced.
+<code>marketsuspendedflag</code> was 2 while AEMO replaced prices, and 1 in the last day and a
+half, when it did not. To find every price that was changed, compare <code>rrp</code> with <code>rop</code>.</p>
 <p>Prices come from AEMO's monthly archive when it has the month, because those
 include later revisions. It starts in January 2015, and a month usually appears
 there by the middle of the next one. Newer prices come from NEMweb's daily and
