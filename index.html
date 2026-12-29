@@ -131,7 +131,7 @@
 <span>      line <span class="op">=</span> <span class="fl">0.3</span>, cex <span class="op">=</span> <span class="fl">0.85</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#1f4e79"</span>, <span class="st">"#c0504d"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span><span class="st">"Average price of electricity, November 2026"</span>, adj <span class="op">=</span> <span class="fl">0</span>, font.main <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-price-1.png" alt="Line chart of the average price of electricity in each hour of the day in New South Wales and South Australia in November 2026"></p>
-<p>In South Australia the average price was below zero from 13:00 to 15:00. Taking the whole month, 27 per cent of its five-minute prices were negative: a generator had to pay to keep running.</p>
+<p>In South Australia the average price (a plain average, not weighted by output) was below zero from 13:00 to 15:00. Taking the whole month, 27 per cent of its five-minute prices were negative: a generator had to pay to keep running.</p>
 </div>
 <div class="section level3">
 <h3 id="id_2-how-little-does-the-grid-have-to-supply">2. How little does the grid have to supply?<a class="anchor" aria-label="anchor" href="#id_2-how-little-does-the-grid-have-to-supply"></a>
@@ -281,7 +281,7 @@
 <li>
 <strong>Saved files</strong> are in <code>tools::R_user_dir("aemo", "cache")</code>. When NEMweb is down they are used, with a warning. <code>options(aemo.cache_dir = "path")</code> saves elsewhere</li>
 <li>
-<strong>The register of units</strong> is from AEMO’s newest monthly file, so it is a few weeks old. <code>count_capacity</code> marks the rows to leave out when you add up capacity</li>
+<strong>The register of units</strong> is from AEMO’s newest monthly file, so it is a few weeks old. <code>count_capacity</code> is <code>FALSE</code> for the rows to leave out when you add up capacity</li>
 <li>
 <strong>The name.</strong> Versions 0.1.0 (2014) to 0.3.0 (2020) on CRAN are an earlier package by Imanuel Costigan. This one shares only the name, and starts at 0.4.0</li>
 </ul>

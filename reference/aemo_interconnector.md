@@ -66,7 +66,9 @@ A data frame sorted by time and interconnector.
 - marginalvalue:
 
   Shadow price of the interconnector's own limit, AUD per MWh. It is
-  zero unless that limit was reached.
+  nearly always zero, because the limits printed here come from network
+  constraints (`exportgenconid` and `importgenconid`), and what those
+  cost is not in this table.
 
 - marginalloss:
 
