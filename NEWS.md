@@ -38,9 +38,12 @@ If you have used 0.4.3 for anything that matters, run it again.
   `"operational_less_snsg"`, each from its own table. `"native"` is an error.
 * `aemo_price(interval = "30min")` gave a price for the first half-hour from only
   one of its six prices, and returned other columns that were not averages.
-* `aemo_dispatch_units()` and `aemo_interconnector()` gave the run that sets
-  prices. When AEMO intervenes, the run that was carried out is a different one,
-  and that is now the default for targets and flows.
+* `aemo_dispatch_units(measure = "target_mw")` gave solver statistics, with no
+  units or targets in the table. With `"both"` there were no targets either, and
+  if you named a unit the table was empty.
+* `aemo_interconnector()` gave the run that sets prices. When AEMO intervenes, the
+  run that was carried out is a different one, and that is now the default for
+  flows, and for the targets of units.
 * `start` and `end` now give the intervals that end after `start`, up to and
   including `end`. Before, the interval that ended at `start` was included, so an
   hour had 13 five-minute prices.
