@@ -2,7 +2,7 @@
 #
 # AEMO publishes the same tables in up to three places:
 #   Reports/Current   one small file for each run, kept for days to months
-#   Reports/Archive   the same files bundled by day or week, for about 13 months
+#   Reports/Archive   the same files bundled by day or week, for about a year
 #   MMSDM             one file for each table and month, from January 2015
 # All are found by name in NEMweb's own folder pages.
 
@@ -199,7 +199,7 @@ aemo_plan <- function(report, start, end, now = aemo_now()) {
     i <- which(month == months[m])
     over <- aemo_midnight(aemo_next_month(months[m]))
     monthly <- if (!is.null(report$monthly) && over < now) aemo_month_files(report$monthly, months[m])
-    # Recent files reach back about 13 months.
+    # Recent files reach back about a year.
     old <- over < now - 400 * 86400
     if (!is.null(monthly) && (isTRUE(report$final) || old)) {
       files[[length(files) + 1L]] <- take(monthly, from[min(i)], to[max(i)])

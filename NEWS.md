@@ -2,10 +2,10 @@
 
 ## Cut to six functions
 
-Version 0.4.3 had 30 functions. The package now does one job: read prices, demand, output
-and flows from AEMO's files, and the list of units they refer to. Fewer
-functions can be checked more thoroughly, and kept working when AEMO changes its
-files.
+Version 0.4.3 had 30 functions. The package now does one job: read prices,
+demand, output and flows from AEMO's files, and the list of units they refer to.
+Fewer functions can be checked more thoroughly, and kept working when AEMO
+changes its files.
 
 | Removed | Use instead |
 |---|---|
