@@ -66,8 +66,15 @@ that is in only one of them has \code{NA} in the columns of the other.}
 }
 AEMO publishes targets the morning after, for days that end at 04:00. So
 \code{"target_mw"} and \code{"both"} stop at 04:00 today or earlier, with a warning.
+}
 
-Batteries and pumps can be negative: they are then taking power from the grid.
+\section{Units that take power}{
+
+A battery that is one unit (\code{dispatchtype} \code{"BIDIRECTIONAL"} in \code{\link[=aemo_units]{aemo_units()}}) is
+negative while it charges. A unit that only takes power (\code{dispatchtype} \code{"LOAD"}) is
+\strong{positive} while it does: the pumps of a hydro station, and the charging half of a
+battery registered as two units, as batteries were until 2024. Take those away when you
+add up output.
 }
 
 \section{Download size}{

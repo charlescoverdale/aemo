@@ -2,6 +2,7 @@
 
 S3method("[",aemo_tbl)
 S3method(print,aemo_tbl)
+S3method(rbind,aemo_tbl)
 export(aemo_clear_cache)
 export(aemo_demand)
 export(aemo_dispatch_units)

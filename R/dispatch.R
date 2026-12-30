@@ -17,7 +17,12 @@
 #' AEMO publishes targets the morning after, for days that end at 04:00. So
 #' `"target_mw"` and `"both"` stop at 04:00 today or earlier, with a warning.
 #'
-#' Batteries and pumps can be negative: they are then taking power from the grid.
+#' @section Units that take power:
+#' A battery that is one unit (`dispatchtype` `"BIDIRECTIONAL"` in [aemo_units()]) is
+#' negative while it charges. A unit that only takes power (`dispatchtype` `"LOAD"`) is
+#' **positive** while it does: the pumps of a hydro station, and the charging half of a
+#' battery registered as two units, as batteries were until 2024. Take those away when you
+#' add up output.
 #'
 #' @section Download size:
 #' AEMO's files are not split by unit, so asking for one unit downloads the file

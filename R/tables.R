@@ -100,3 +100,30 @@ print.aemo_tbl <- function(x, n = 10L, ...) {
   }
   out
 }
+
+# rbind() would leave the first table's title and files on top of all the rows. The
+# heading of a stack names every table and has the files of all of them.
+#' @export
+rbind.aemo_tbl <- function(..., deparse.level = 1, make.row.names = TRUE,
+                           stringsAsFactors = FALSE, factor.exclude = TRUE) {
+  out    <- rbind.data.frame(..., make.row.names = make.row.names,
+                             stringsAsFactors = stringsAsFactors,
+                             factor.exclude = factor.exclude)
+  tables <- Filter(length, list(...))
+  titles <- lapply(tables, attr, "aemo_title")
+  if (any(vapply(titles, is.null, NA))) {
+    # Rows that did not come from this package
+    for (a in c("aemo_title", "aemo_source", "aemo_licence", "aemo_retrieved")) attr(out, a) <- NULL
+    class(out) <- "data.frame"
+    return(out)
+  }
+  titles <- unique(unlist(titles))
+  attr(out, "aemo_title") <- if (length(titles) > 2L) {
+    paste0(titles[1L], " and ", length(titles) - 1L, " other tables")
+  } else {
+    paste(titles, collapse = " + ")
+  }
+  attr(out, "aemo_source") <- unique(unlist(lapply(tables, attr, "aemo_source")))
+  attr(out, "aemo_retrieved") <- min(do.call(c, lapply(tables, attr, "aemo_retrieved")))
+  out
+}
