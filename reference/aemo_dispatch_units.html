@@ -141,7 +141,16 @@ that is in only one of them has <code>NA</code> in the columns of the other.</p>
 
 </dl><p>AEMO publishes targets the morning after, for days that end at 04:00. So
 <code>"target_mw"</code> and <code>"both"</code> stop at 04:00 today or earlier, with a warning.</p>
-<p>Batteries and pumps can be negative: they are then taking power from the grid.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="units-that-take-power">Units that take power<a class="anchor" aria-label="anchor" href="#units-that-take-power"></a></h2>
+
+
+<p>A battery that is one unit (<code>dispatchtype</code> <code>"BIDIRECTIONAL"</code> in <code><a href="aemo_units.html">aemo_units()</a></code>) is
+negative while it charges. A unit that only takes power (<code>dispatchtype</code> <code>"LOAD"</code>) is
+<strong>positive</strong> while it does: the pumps of a hydro station, and the charging half of a
+battery registered as two units, as batteries were until 2024. Take those away when you
+add up output.</p>
     </div>
     <div class="section level2">
     <h2 id="download-size">Download size<a class="anchor" aria-label="anchor" href="#download-size"></a></h2>

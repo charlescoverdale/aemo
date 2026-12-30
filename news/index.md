@@ -2,6 +2,19 @@
 
 ## aemo (development version)
 
+### Labels
+
+- [`rbind()`](https://rdrr.io/r/base/cbind.html) of two tables kept only
+  the first one’s heading, so prices for Victoria under prices for New
+  South Wales were labelled “NSW1”. The heading now names both, and
+  leaves out what the tables do not share. With rows from elsewhere the
+  result is a plain data frame.
+- The help of
+  [`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md)
+  said that pumps are negative while they take power. They are positive,
+  and so is the charging half of a battery registered as two units. Only
+  a battery that is one unit is negative while it charges.
+
 ### Cut to six functions
 
 Version 0.4.3 had 30 functions. The package now does one job: read
