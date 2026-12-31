@@ -45,6 +45,11 @@
 <li>The help of <code><a href="../reference/aemo_dispatch_units.html">aemo_dispatch_units()</a></code> said that pumps are negative while they take power. They are positive, and so is the charging half of a battery registered as two units. Only a battery that is one unit is negative while it charges.</li>
 </ul></div>
 <div class="section level3">
+<h3 id="capacity-on-past-dates-development-version">Capacity on past dates<a class="anchor" aria-label="anchor" href="#capacity-on-past-dates-development-version"></a></h3>
+<ul><li>
+<code>count_capacity</code> in <code><a href="../reference/aemo_units.html">aemo_units()</a></code> was <code>TRUE</code> for some stations twice, once whole and once as machines or under a second code: Gordon, Trevallyn, Poatina, Tungatinah, Catagunya and Lemonthyme in Tasmania (2005 to 2009 or 2010), Valley Power (2006 to 2015), Guthega (to 2011), Blowering (to 2010) and Shoalhaven (to 2003), a part of Upper Tumut’s supply (<code>SNUG4</code>, to 2000), and a pump until 2003. Tasmania came to 3,311 MW on 1 July 2005, and is 2,550. Lists for a day since July 2015 have not changed.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="cut-to-six-functions-development-version">Cut to six functions<a class="anchor" aria-label="anchor" href="#cut-to-six-functions-development-version"></a></h3>
 <p>Version 0.4.3 had 30 functions. The package now does one job: read prices, demand, output and flows from AEMO’s files, and the list of units they refer to. Fewer functions can be checked more thoroughly, and kept working when AEMO changes its files.</p>
 <table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Removed</th>

@@ -109,19 +109,29 @@ newest energy source, so those are today's even for an old date.
 Not every row is a power station of its own. The register has entries of
 3,000 MW each for reserves that AEMO may contract (`RT_VIC1`, `DG_VIC1`
 and so on), and it lists the Snowy scheme's Murray and Tumut stations
-both whole and machine by machine. Before 2002 every Snowy station has
-the capacity of the whole scheme. The links Basslink (until June 2026),
-Murraylink and Directlink were listed as generators.
+both whole and machine by machine. Until September 2001 each large Snowy
+station has the capacity of the whole scheme, 3,756 MW. The links
+Basslink (until June 2026), Murraylink and Directlink were listed as
+generators.
+
+Past dates have more stations that are there twice: Shoalhaven until
+2003, Blowering until 2010, Guthega until 2011, Valley Power from 2006
+to 2015, and in Tasmania Gordon, Trevallyn, Poatina, Tungatinah,
+Catagunya and Lemonthyme from 2005 to 2009 or 2010.
 
 It also lists as generators the connections through which a power
 station draws its own supply, nearly all of them with 25 MW: `LIDDNL1`
 is still there though Liddell has closed. AEMO's reports on loss factors
-call them "PS Load". One "generator" is a pump (`SNOWYGJP`), and `SNUG2`
-and `SNUG3` are part of the capacity of `SNUG1`.
+call them "PS Load". One "generator" is a pump (`SNOWYGJP`, once
+`SNWYGJP2`), and `SNUG2`, `SNUG3` and `SNUG4` are part of the capacity
+of `SNUG1`.
 
 `count_capacity` is `FALSE` for all of these. For the capacity of
 generators, add up the rows where it is `TRUE` and `dispatchtype` is
-`"GENERATOR"`.
+`"GENERATOR"`: no station is in that total twice. Do not add the
+batteries to it for a day from July to December 2024. AEMO was moving
+them from `"GENERATOR"` to `"BIDIRECTIONAL"`, and many are there as
+both.
 
 ## Examples
 

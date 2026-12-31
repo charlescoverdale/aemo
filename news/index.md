@@ -15,6 +15,18 @@
   and so is the charging half of a battery registered as two units. Only
   a battery that is one unit is negative while it charges.
 
+### Capacity on past dates
+
+- `count_capacity` in
+  [`aemo_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_units.md)
+  was `TRUE` for some stations twice, once whole and once as machines or
+  under a second code: Gordon, Trevallyn, Poatina, Tungatinah, Catagunya
+  and Lemonthyme in Tasmania (2005 to 2009 or 2010), Valley Power (2006
+  to 2015), Guthega (to 2011), Blowering (to 2010) and Shoalhaven (to
+  2003), a part of Upper Tumut’s supply (`SNUG4`, to 2000), and a pump
+  until 2003. Tasmania came to 3,311 MW on 1 July 2005, and is 2,550.
+  Lists for a day since July 2015 have not changed.
+
 ### Cut to six functions
 
 Version 0.4.3 had 30 functions. The package now does one job: read
