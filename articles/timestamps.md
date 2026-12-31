@@ -75,11 +75,11 @@ table(format(day$settlementdate, "%d %b"))
 #>    287      1
 ```
 
-One column works the other way. `scadavalue`, the metered output of a
-unit in
+Two columns work the other way, because they are measured at the
+**start** of the interval they are filed under: `scadavalue`, the
+metered output of a unit in
 [`aemo_dispatch_units()`](https://charlescoverdale.github.io/aemo/reference/aemo_dispatch_units.md),
-is measured at the **start** of the interval it is filed under. So is
-`meteredmwflow`, the metered flow in
+and `meteredmwflow`, the metered flow in
 [`aemo_interconnector()`](https://charlescoverdale.github.io/aemo/reference/aemo_interconnector.md).
 
 ## Half-hours until October 2021

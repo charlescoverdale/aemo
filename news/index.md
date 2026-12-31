@@ -14,6 +14,9 @@
   said that pumps are negative while they take power. They are positive,
   and so is the charging half of a battery registered as two units. Only
   a battery that is one unit is negative while it charges.
+- The help of
+  [`aemo_price()`](https://charlescoverdale.github.io/aemo/reference/aemo_price.md)
+  says that `marketsuspendedflag` is `NA` before January 2018.
 
 ### Capacity on past dates
 
